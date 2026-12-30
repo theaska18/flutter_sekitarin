@@ -6,6 +6,7 @@ import '../../l10n/ui_text.dart';
 import '../../services/location_service.dart';
 import '../../state/last_location.dart';
 import '../widgets/theme_map_tile_layer.dart';
+import '../theme.dart';
 
 class LocationPickerScreen extends StatefulWidget {
   const LocationPickerScreen({super.key, this.initial});
@@ -69,8 +70,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                       point: _selected!,
                       width: 44,
                       height: 44,
-                      child: const Icon(Icons.location_on,
-                          size: 44, color: Color(0xFFB91C1C)),
+                      child: Icon(Icons.location_on,
+                          size: 44, color: context.sekitar.danger),
                     ),
                   ],
                 ),

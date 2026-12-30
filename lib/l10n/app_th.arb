@@ -204,6 +204,7 @@
   "apiErrorForbidden": "คุณไม่มีสิทธิ์ดำเนินการนี้",
   "apiErrorNotFound": "ไม่พบข้อมูล",
   "apiErrorConflict": "ข้อมูลมีอยู่แล้วหรือขัดแย้ง",
+  "apiErrorBusy": "ผู้รับไม่ว่าง (กำลังโทรหรือไลฟ์สด)",
   "apiErrorValidation": "ข้อมูลที่ส่งไม่ถูกต้อง",
   "apiErrorRateLimited": "พยายามมากเกินไป โปรดรอสักครู่",
   "apiErrorServer": "เซิร์ฟเวอร์มีปัญหา ลองใหม่ภายหลัง",

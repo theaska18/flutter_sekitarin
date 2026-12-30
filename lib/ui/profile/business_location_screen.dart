@@ -12,6 +12,7 @@ import '../orders/location_picker_screen.dart';
 import '../widgets/account_avatar.dart';
 import 'business_verification_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class BusinessLocationScreen extends StatefulWidget {
   const BusinessLocationScreen({
@@ -164,9 +165,10 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
     if (picked == null || !mounted) return;
     setState(() => _avatarBusy = true);
     try {
-      final media = await context.read<AuthStore>().api.uploadFile(
+      final media = await context.read<AuthStore>().api.uploadBytes(
             'media',
-            filePath: picked.path,
+            bytes: await picked.readAsBytes(),
+            filename: picked.name,
             purpose: 'avatar',
           );
       final payload = media['media'];
@@ -832,7 +834,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           onTap: _openVerification,
           leading: Icon(
             _verified ? Icons.verified : Icons.verified_user_outlined,
-            color: _verified ? const Color(0xFF16A34A) : scheme.onSurfaceVariant,
+            color: _verified ? context.sekitar.success : scheme.onSurfaceVariant,
           ),
           title: Text(
             UiText.t(context, 'Verifikasi bisnis'),

@@ -88,5 +88,22 @@
 		<string>audio</string>
 		<string>voip</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.kamal.sekitarin</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>byderr</string>
+			</array>
+		</dict>
+	</array>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-5680796902898091~7177658453</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>ByDerr memakai IDFA untuk menampilkan iklan yang relevan dan mengukur kinerja iklan.</string>
 </dict>
 </plist>

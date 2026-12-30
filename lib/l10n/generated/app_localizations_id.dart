@@ -655,6 +655,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get apiErrorConflict => 'Data sudah ada atau bentrok.';
 
   @override
+  String get apiErrorBusy =>
+      'Penerima sedang sibuk (dalam panggilan atau siaran langsung).';
+
+  @override
   String get apiErrorValidation => 'Data yang dikirim tidak valid.';
 
   @override

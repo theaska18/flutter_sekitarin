@@ -204,6 +204,7 @@
   "apiErrorForbidden": "この操作を行う権限がありません。",
   "apiErrorNotFound": "データが見つかりません。",
   "apiErrorConflict": "データが既に存在するか競合しています。",
+  "apiErrorBusy": "相手は通話中またはライブ配信中です。",
   "apiErrorValidation": "送信されたデータが無効です。",
   "apiErrorRateLimited": "試行回数が多すぎます。少し待ってください。",
   "apiErrorServer": "サーバーに問題が発生しています。後でもう一度お試しください。",

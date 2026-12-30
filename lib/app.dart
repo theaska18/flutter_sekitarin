@@ -1,8 +1,13 @@
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'l10n/generated/app_localizations.dart';
 import 'services/call_service.dart';
+import 'services/notification_sound.dart';
+import 'services/push_service.dart';
 import 'services/live_host_service.dart';
+import 'state/auth_store.dart';
 import 'state/locale_controller.dart';
 import 'state/theme_controller.dart';
 import 'ui/auth/auth_gate.dart';
@@ -48,43 +53,63 @@ class _SekitarAppState extends State<SekitarApp> with WidgetsBindingObserver {
         ThemeController.instance,
         LocaleController.instance,
       ]),
-      builder: (context, _) => MaterialApp(
-        navigatorKey: CallService.navigatorKey,
-        navigatorObservers: [liveHostRouteTracker],
-        scaffoldMessengerKey: CallService.messengerKey,
-        debugShowCheckedModeBanner: false,
-        locale: LocaleController.instance.locale,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        // A device language outside the shipped list uses English.
-        localeListResolutionCallback: (locales, supported) {
-          for (final locale in locales ?? const <Locale>[]) {
-            for (final candidate in supported) {
-              if (candidate.languageCode == locale.languageCode) {
-                return candidate;
+      builder: (context, _) => DynamicColorBuilder(
+        builder: (lightDynamic, darkDynamic) => MaterialApp(
+          navigatorKey: CallService.navigatorKey,
+          navigatorObservers: [liveHostRouteTracker],
+          scaffoldMessengerKey: CallService.messengerKey,
+          debugShowCheckedModeBanner: false,
+          locale: LocaleController.instance.locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          // A device language outside the shipped list uses English.
+          localeListResolutionCallback: (locales, supported) {
+            for (final locale in locales ?? const <Locale>[]) {
+              for (final candidate in supported) {
+                if (candidate.languageCode == locale.languageCode) {
+                  return candidate;
+                }
               }
             }
-          }
-          return const Locale(LocaleController.fallbackLanguage);
-        },
-        onGenerateTitle: (context) => AppLocalizations.of(context).appName,
-        builder: (context, child) => Directionality(
-          textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
-          child: NetworkGate(
-            child: ChatWallpaper(
-              child: Stack(
-                children: [
-                  PinGate(child: child ?? const SizedBox.shrink()),
-                  const Positioned.fill(child: MiniLiveWindow()),
-                ],
+            return const Locale(LocaleController.fallbackLanguage);
+          },
+          onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+          builder: (context, child) => Directionality(
+            textDirection:
+                Directionality.maybeOf(context) ?? TextDirection.ltr,
+            child: NetworkGate(
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (_) {
+                  try {
+                    NotificationSound.stopOrderLoop();
+                    if (context.read<AuthStore>().signedIn) {
+                      PushService.requestWebPermission();
+                    }
+                  } catch (_) {}
+                },
+                child: ChatWallpaper(
+                  child: Stack(
+                    children: [
+                      PinGate(child: child ?? const SizedBox.shrink()),
+                      const Positioned.fill(child: MiniLiveWindow()),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
+          theme: buildSekitarTheme(
+            Brightness.light,
+            colorScheme: lightDynamic,
+          ),
+          darkTheme: buildSekitarTheme(
+            Brightness.dark,
+            colorScheme: darkDynamic,
+          ),
+          themeMode: ThemeController.instance.mode,
+          home: const OnboardingGate(child: AuthGate()),
         ),
-        theme: buildSekitarTheme(Brightness.light),
-        darkTheme: buildSekitarTheme(Brightness.dark),
-        themeMode: ThemeController.instance.mode,
-        home: const OnboardingGate(child: AuthGate()),
       ),
     );
   }

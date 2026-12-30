@@ -11,6 +11,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_client.dart';
+import '../core/client_platform.dart';
+import '../services/desktop_notifier.dart';
+import '../services/notification_sound.dart';
 import '../core/api_exception.dart';
 import '../core/token_store.dart';
 import '../core/ws_client.dart';
@@ -95,6 +98,33 @@ class AuthStore extends ChangeNotifier {
       return;
     }
     if (name != 'message.created' && name != 'notification.created') return;
+    if (name == 'notification.created' && isNativeDesktop) {
+      final payload = event['payload'];
+      if (payload is Map) {
+        final type = '${payload['type'] ?? ''}';
+        final rawData = payload['data'];
+        final data = rawData is Map
+            ? Map<String, dynamic>.from(rawData)
+            : <String, dynamic>{};
+        final kind = '${data['kind'] ?? ''}';
+        if (type.startsWith('order') ||
+            type.contains('offer') ||
+            kind.contains('order') ||
+            kind.contains('offer')) {
+          unawaited(NotificationSound.startOrderLoop());
+          final orderId = data['order_id'] ?? data['job_id'];
+          final parsedOrderId =
+              orderId is int ? orderId : int.tryParse('${orderId ?? ''}');
+          final id = '${payload['notification_id'] ?? orderId ?? DateTime.now().millisecondsSinceEpoch}';
+          unawaited(showDesktopOrderNotification(
+            id: 'order-$id',
+            title: '${payload['title'] ?? 'Order baru'}',
+            body: '${payload['body'] ?? ''}',
+            orderId: parsedOrderId,
+          ));
+        }
+      }
+    }
     _scheduleBadgeRefresh();
   }
 
@@ -199,7 +229,7 @@ class AuthStore extends ChangeNotifier {
     return accounts.isEmpty ? null : accounts.first;
   }
 
-  String get devicePlatform => Platform.isIOS ? 'ios' : 'android';
+  String get devicePlatform => clientPlatform;
 
   Future<void> bootstrap() async {
     loading = true;
@@ -240,7 +270,7 @@ class AuthStore extends ChangeNotifier {
     await bootstrap();
   }
 
-  Future<void> login(String email, String password) async {
+  Future<void> login(String email, String password, {String? totp}) async {
     loading = true;
     lastError = null;
     notifyListeners();
@@ -248,6 +278,7 @@ class AuthStore extends ChangeNotifier {
       final data = await api.post('auth/login', {
         'email': email.trim(),
         'password': password,
+        if (totp != null && totp.trim().isNotEmpty) 'totp': totp.trim(),
         'device': await _devicePayload(),
       });
       await _applySession(data);
@@ -260,12 +291,55 @@ class AuthStore extends ChangeNotifier {
     }
   }
 
+  /// Creates a short-lived QR session for signing in on the web.
+  Future<Map<String, dynamic>> startQrLogin() async {
+    return api.post('auth/qr/start', {'device': await _devicePayload()});
+  }
+
+  /// Polls a QR login session; applies the session once the phone approves.
+  Future<Map<String, dynamic>> pollQrLogin(
+    String qrId,
+    String claimToken,
+  ) async {
+    final data = await api.post('auth/qr/poll', {
+      'qr_id': qrId,
+      'claim_token': claimToken,
+    });
+    if ('${data['status'] ?? ''}' == 'approved' &&
+        '${data['access_token'] ?? ''}'.isNotEmpty) {
+      loading = true;
+      notifyListeners();
+      try {
+        await _applySession(data);
+      } finally {
+        loading = false;
+        notifyListeners();
+      }
+    }
+    return data;
+  }
+
+  /// Approves a QR login from an already signed-in phone.
+  Future<void> approveQrLogin(String qrId, String token) async {
+    await api.post('auth/qr/approve', {
+      'qr_id': qrId,
+      'token': token,
+      if (activeAccountId != null) 'account_id': activeAccountId,
+    });
+  }
+
+  /// Rejects a QR login request from the phone.
+  Future<void> denyQrLogin(String qrId, String token) async {
+    await api.post('auth/qr/deny', {'qr_id': qrId, 'token': token});
+  }
+
   Future<void> register({
     required String email,
     required String password,
     required String passwordConfirmation,
     required String displayName,
     required String username,
+    String referralCode = '',
   }) async {
     loading = true;
     lastError = null;
@@ -277,6 +351,7 @@ class AuthStore extends ChangeNotifier {
         'password_confirmation': passwordConfirmation,
         'display_name': displayName.trim(),
         'username': username.trim().toLowerCase(),
+        if (referralCode.trim().isNotEmpty) 'referral_code': referralCode.trim(),
         'device': await _devicePayload(),
       });
       await _applySession(data);
@@ -655,6 +730,7 @@ class AuthStore extends ChangeNotifier {
   /// Enables or disables background updates, asking for the "always" location
   /// permission (and the battery optimisation exemption on Android).
   Future<bool> setBackgroundLocation(bool enabled) async {
+    if (isDesktopClient) return false;
     if (enabled) {
       var status = await Permission.locationAlways.status;
       if (!status.isGranted) {
@@ -724,6 +800,7 @@ class AuthStore extends ChangeNotifier {
   }
 
   void _startBackgroundStream() {
+    if (isDesktopClient) return;
     if (!signedIn || !_locationConsent || _backgroundSub != null) return;
     final LocationSettings settings = Platform.isAndroid
         ? AndroidSettings(

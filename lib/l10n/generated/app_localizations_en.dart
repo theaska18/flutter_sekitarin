@@ -658,6 +658,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apiErrorConflict => 'The data already exists or conflicts.';
 
   @override
+  String get apiErrorBusy =>
+      'The recipient is busy (in a call or live stream).';
+
+  @override
   String get apiErrorValidation => 'The submitted data is invalid.';
 
   @override

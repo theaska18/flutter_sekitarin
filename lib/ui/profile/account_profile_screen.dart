@@ -21,6 +21,7 @@ import '../widgets/follow_button.dart';
 import '../widgets/profile_stats.dart';
 
 import 'follow_list_screen.dart';
+import '../theme.dart';
 
 /// Read-only profile for another account. Mirrors the post grid on the
 /// owner's Profile tab and is used from posts and comments.
@@ -374,9 +375,9 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                       radius: 28,
                                       token: token,
                                       fallbackIcon: typeIcon(type),
-                                      backgroundColor: typeColor(type)
+                                      backgroundColor: typeColor(context, type)
                                           .withValues(alpha: 0.15),
-                                      foregroundColor: typeColor(type),
+                                      foregroundColor: typeColor(context, type),
                                     ),
                                   )
                                 else
@@ -386,8 +387,8 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                     token: token,
                                     fallbackIcon: typeIcon(type),
                                     backgroundColor:
-                                        typeColor(type).withValues(alpha: 0.15),
-                                    foregroundColor: typeColor(type),
+                                        typeColor(context, type).withValues(alpha: 0.15),
+                                    foregroundColor: typeColor(context, type),
                                   ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -466,10 +467,10 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                     Semantics(
                                       label: UiText.t(
                                           context, 'Terverifikasi'),
-                                      child: const Icon(
+                                      child: Icon(
                                         Icons.verified,
                                         size: 14,
-                                        color: Color(0xFF16A34A),
+                                        color: context.sekitar.success,
                                       ),
                                     ),
                                   ],

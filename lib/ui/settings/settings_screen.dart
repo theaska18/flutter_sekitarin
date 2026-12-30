@@ -8,6 +8,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/locale_controller.dart';
+import '../../services/push_service.dart';
 import '../../state/theme_controller.dart';
 import '../common.dart';
 import '../profile/business_location_screen.dart';
@@ -15,6 +16,9 @@ import '../auth/change_password_screen.dart';
 import '../auth/change_pin_screen.dart';
 import '../auth/verify_email_screen.dart';
 import 'session_devices_screen.dart';
+import 'safety_screen.dart';
+import 'two_factor_screen.dart';
+import 'support_screen.dart';
 import 'appearance_settings_screen.dart';
 import '../profile/business_verification_screen.dart';
 import '../profile/create_account_screen.dart';
@@ -25,6 +29,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, this.highlightRealtimeLocation = false});
@@ -62,7 +67,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     UpdateService.instance.addListener(_onUpdateChanged);
     UpdateService.instance.refreshStatus();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) {
       if (!mounted) return;
       setState(() {});
       final now = DateTime.now();
@@ -132,6 +137,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _setConsent(String scope, bool value) async {
+    if (scope == 'notifications' && value) {
+      unawaited(PushService.requestWebPermission());
+    }
     setState(() => _consents[scope] = value);
     try {
       final auth = context.read<AuthStore>();
@@ -201,7 +209,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: CircularProgressIndicator(strokeWidth: 2),
         );
       case UpdatePhase.idle:
-        return const Icon(Icons.chevron_right, size: 18);
+        return Icon(Icons.chevron_right, size: 18);
     }
   }
 
@@ -382,9 +390,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _contactSupport() async {
-    await launchUrl(
-      Uri.parse('mailto:support@byderr.com?subject=ByDerr%20Help'),
-      mode: LaunchMode.externalApplication,
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const SupportScreen()),
     );
   }
 
@@ -489,7 +496,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: ListTile(
             leading: Icon(
               identityVerified ? Icons.verified : Icons.verified_user_outlined,
-              color: identityVerified ? const Color(0xFF16A34A) : null,
+              color: identityVerified ? context.sekitar.success : null,
             ),
             title: Text(UiText.t(context, 'Verifikasi identitas')),
             subtitle: Text(
@@ -498,7 +505,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   : UiText.t(context, 'Belum terverifikasi'),
               style: TextStyle(
                 fontSize: 11,
-                color: identityVerified ? const Color(0xFF16A34A) : null,
+                color: identityVerified ? context.sekitar.success : null,
               ),
             ),
             trailing: const Icon(Icons.chevron_right),
@@ -552,10 +559,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           if (auth.user?['email_verified'] == true) ...[
                             const SizedBox(width: 4),
-                            const Icon(
+                            Icon(
                               Icons.verified,
                               size: 13,
-                              color: Color(0xFF16A34A),
+                              color: context.sekitar.success,
                             ),
                           ],
                         ],
@@ -625,9 +632,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     radius: 20,
                     token: auth.api.accessToken,
                     fallbackIcon: typeIcon(account['type_code'] as String?),
-                    backgroundColor: typeColor(account['type_code'] as String?)
+                    backgroundColor: typeColor(context, account['type_code'] as String?)
                         .withValues(alpha: 0.15),
-                    foregroundColor: typeColor(account['type_code'] as String?),
+                    foregroundColor: typeColor(context, account['type_code'] as String?),
                   ),
                   title: Row(
                     children: [
@@ -643,10 +650,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _ActiveBadge(active: account['is_active'] != false),
                       if (account['verified'] == true) ...[
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           Icons.verified,
                           size: 14,
-                          color: Color(0xFF16A34A),
+                          color: context.sekitar.success,
                         ),
                       ],
                     ],
@@ -682,10 +689,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 2),
                           child: Tooltip(
                             message: UiText.t(context, 'Live GPS'),
-                            child: const Icon(
+                            child: Icon(
                               Icons.gps_fixed,
                               size: 16,
-                              color: Color(0xFF047857),
+                              color: context.sekitar.successText,
                             ),
                           ),
                         ),
@@ -724,7 +731,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 value: 'verify',
                                 child: Row(
                                   children: [
-                                    _businessVerifyIcon(account),
+                                    _businessVerifyIcon(context, account),
                                     const SizedBox(width: 8),
                                     Text(
                                       UiText.t(
@@ -800,7 +807,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 key: _realtimeKey,
                 duration: const Duration(milliseconds: 300),
                 color: _realtimeHighlighted
-                    ? const Color(0xFFFFE082).withValues(alpha: 0.28)
+                    ? context.sekitar.warningContainer.withValues(alpha: 0.28)
                     : Colors.transparent,
                 child: SwitchListTile(
                   dense: true,
@@ -874,6 +881,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const SessionDevicesScreen(),
+                  ),
+                ),
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                leading: const Icon(Icons.verified_user_outlined, size: 20),
+                title: Text(
+                  UiText.t(context, 'Autentikasi dua faktor (2FA)'),
+                  style: const TextStyle(fontSize: 13),
+                ),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const TwoFactorScreen(),
+                  ),
+                ),
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                leading: const Icon(Icons.health_and_safety_outlined, size: 20),
+                title: Text(
+                  UiText.t(context, 'Keselamatan & darurat'),
+                  style: const TextStyle(fontSize: 13),
+                ),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SafetyScreen(),
                   ),
                 ),
               ),
@@ -1090,18 +1127,18 @@ bool _isDriverAccount(Map<String, dynamic> account) {
   return type.startsWith('driver_') || type == 'courier';
 }
 
-Widget _businessVerifyIcon(Map<String, dynamic> account) {
+Widget _businessVerifyIcon(BuildContext context, Map<String, dynamic> account) {
   if (account['verified'] == true) {
-    return const Icon(Icons.verified, size: 20, color: Color(0xFF16A34A));
+    return Icon(Icons.verified, size: 20, color: context.sekitar.success);
   }
   final status = '${account['business_verify_status'] ?? 'none'}';
   if (status == 'pending') {
-    return const Icon(Icons.hourglass_top, size: 20, color: Color(0xFFB45309));
+    return Icon(Icons.hourglass_top, size: 20, color: context.sekitar.warning);
   }
   if (status == 'rejected') {
-    return const Icon(Icons.error_outline, size: 20, color: Color(0xFFDC2626));
+    return Icon(Icons.error_outline, size: 20, color: context.sekitar.danger);
   }
-  return const Icon(Icons.shield_outlined, size: 20, color: Color(0xFF2563EB));
+  return Icon(Icons.shield_outlined, size: 20, color: context.sekitar.info);
 }
 
 class _ActiveBadge extends StatelessWidget {
@@ -1112,7 +1149,7 @@ class _ActiveBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final color = active ? const Color(0xFF047857) : Colors.blueGrey;
+    final color = active ? context.sekitar.successText : Colors.blueGrey;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(

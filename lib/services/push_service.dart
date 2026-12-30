@@ -10,10 +10,13 @@ import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
+import '../core/client_platform.dart';
 import '../l10n/ui_text.dart';
+import 'notification_sound.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  if (isDesktopClient) return;
   try {
     if (AppConfig.firebaseConfigured) {
       await Firebase.initializeApp(options: PushService.options);
@@ -25,10 +28,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   }
   try {
     final data = message.data;
-    if (('${data['kind'] ?? ''}' == 'chat_order' ||
-            '${data['kind'] ?? ''}' == 'marketplace_order') &&
-        data['order_id'] != null) {
-      await _showBackgroundIncomingOrder(data);
+    final kind = '${data['kind'] ?? ''}';
+    if (kind.contains('order') || kind.contains('offer')) {
+      // Orders are shown by the system as a high-priority notification using
+      // the dedicated order channel and custom sound (Shopee-like).
       return;
     }
     final callEvent = data['call_event'];
@@ -129,54 +132,6 @@ Future<void> _showBackgroundIncomingCall(Map<String, dynamic> data) async {
   unawaited(_ackRinging(callId, data['ring_token']));
 }
 
-Future<void> _showBackgroundIncomingOrder(Map<String, dynamic> data) async {
-  await _applyBackgroundLocale();
-  final isOffer = '${data['kind'] ?? ''}' == 'broadcast_offer';
-  final orderId = isOffer ? data['job_id'] : data['order_id'];
-  if (orderId == null) return;
-  final params = CallKitParams(
-    id: 'order-$orderId',
-    nameCaller:
-        UiText.global(isOffer ? 'Tawaran baru' : 'Order baru'),
-    appName: 'ByDerr Beta',
-    handle:
-        '${data['order_label'] ?? UiText.global('Pesanan masuk')}',
-    type: 0,
-    duration: 60000,
-    extra: {
-      'kind': '${data['kind'] ?? 'chat_order'}',
-      'order_id': '$orderId',
-      'conversation_id': '${data['conversation_id'] ?? 0}',
-      'driver_account_id': '${data['driver_account_id'] ?? 0}',
-      'provider_account_id': '${data['provider_account_id'] ?? 0}',
-      'job_id': '${data['job_id'] ?? 0}',
-    },
-    missedCallNotification: NotificationParams(
-      showNotification: true,
-      isShowCallback: false,
-      subtitle: UiText.global('Order menunggu'),
-    ),
-    android: AndroidParams(
-      isCustomNotification: true,
-      isShowLogo: false,
-      ringtonePath: 'system_ringtone_default',
-      backgroundColor: '#0F6B57',
-      actionColor: '#0F6B57',
-      textAccept: 'OK',
-      textDecline: '__hide__',
-      incomingCallNotificationChannelName: UiText.global('Order masuk'),
-      missedCallNotificationChannelName: UiText.global('Order menunggu'),
-    ),
-    ios: const IOSParams(
-      handleType: 'generic',
-      supportsVideo: false,
-      maximumCallGroups: 1,
-      maximumCallsPerCallGroup: 1,
-    ),
-  );
-  await FlutterCallkitIncoming.showCallkitIncoming(params);
-}
-
 /// Tells the backend that the incoming notification is actually visible on
 /// this device (the caller then shows "Berdering"). Runs in the background
 /// isolate, so it uses the per-call token instead of the API session.
@@ -241,6 +196,11 @@ class PushService {
   static Stream<String> get tokenRefreshes => _tokenRefreshes.stream;
 
   static Future<void> initialize() async {
+    if (kIsWeb) {
+      await _initializeWeb();
+      return;
+    }
+    if (isDesktopClient) return;
     if (_initialized) return;
     try {
       await _initializeFirebase();
@@ -259,13 +219,9 @@ class PushService {
         firebaseMessagingBackgroundHandler,
       );
       FirebaseMessaging.onMessage.listen((message) {
-        final data = message.data;
-        if (('${data['kind'] ?? ''}' == 'chat_order' ||
-                '${data['kind'] ?? ''}' == 'marketplace_order') &&
-            data['order_id'] != null) {
-          unawaited(_showBackgroundIncomingOrder(
-            Map<String, dynamic>.from(data),
-          ));
+        final kind = '${message.data['kind'] ?? ''}';
+        if (kind.contains('order') || kind.contains('offer')) {
+          unawaited(NotificationSound.startOrderLoop());
         }
         _foreground.add(message);
       });
@@ -279,11 +235,86 @@ class PushService {
     }
   }
 
+  /// Web Push via Firebase JS SDK (FCM). The service worker
+  /// `firebase-messaging-sw.js` displays notifications when the tab is closed
+  /// or in the background.
+  static Future<void> _initializeWeb() async {
+    if (_initialized || !AppConfig.firebaseWebConfigured) return;
+    try {
+      await Firebase.initializeApp(
+        options: FirebaseOptions(
+          apiKey: AppConfig.firebaseWebApiKey,
+          appId: AppConfig.firebaseWebAppId,
+          messagingSenderId: AppConfig.firebaseWebMessagingSenderId,
+          projectId: AppConfig.firebaseWebProjectId,
+          authDomain: AppConfig.firebaseAuthDomain,
+          storageBucket: AppConfig.firebaseStorageBucket.isNotEmpty
+              ? AppConfig.firebaseStorageBucket
+              : '${AppConfig.firebaseWebProjectId}.firebasestorage.app',
+        ),
+      );
+      final messaging = FirebaseMessaging.instance;
+      try {
+        await messaging.setForegroundNotificationPresentationOptions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      } catch (_) {}
+      FirebaseMessaging.onMessage.listen((message) {
+        final kind = '${message.data['kind'] ?? ''}';
+        if (kind.contains('order') || kind.contains('offer')) {
+          unawaited(NotificationSound.startOrderLoop());
+        }
+        _foreground.add(message);
+      });
+      FirebaseMessaging.onMessageOpenedApp.listen(_handleOpened);
+      final initial = await messaging.getInitialMessage();
+      if (initial != null) _handleOpened(initial);
+      messaging.onTokenRefresh.listen(_tokenRefreshes.add);
+      _initialized = true;
+    } catch (error) {
+      debugPrint('Web push initialization failed: $error');
+    }
+  }
+
+  static bool _webPermissionAsked = false;
+
+  /// Asks for browser notification permission on a user gesture (tap/click)
+  /// and registers the resulting FCM web token with the backend.
+  static Future<void> requestWebPermission() async {
+    if (!kIsWeb || !_initialized || _webPermissionAsked) return;
+    _webPermissionAsked = true;
+    try {
+      final settings = await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        _webPermissionAsked = false;
+        return;
+      }
+      final token = await getToken();
+      if (token != null && token.isNotEmpty) {
+        _tokenRefreshes.add(token);
+      }
+    } catch (_) {
+      _webPermissionAsked = false;
+    }
+  }
+
   /// Forces FCM to discard the cached token and issue a new one.
   static Future<String?> refreshToken() async {
+    if (isDesktopClient && !kIsWeb) return null;
     if (!_initialized) return null;
     try {
       await FirebaseMessaging.instance.deleteToken();
+      if (kIsWeb) {
+        final vapid = AppConfig.firebaseWebVapidKey;
+        if (vapid.isEmpty) return null;
+        return await FirebaseMessaging.instance.getToken(vapidKey: vapid);
+      }
       return await FirebaseMessaging.instance.getToken();
     } catch (error) {
       debugPrint('FCM token refresh failed: $error');
@@ -292,8 +323,14 @@ class PushService {
   }
 
   static Future<String?> getToken() async {
+    if (isDesktopClient && !kIsWeb) return null;
     if (!_initialized) return null;
     try {
+      if (kIsWeb) {
+        final vapid = AppConfig.firebaseWebVapidKey;
+        if (vapid.isEmpty) return null;
+        return await FirebaseMessaging.instance.getToken(vapidKey: vapid);
+      }
       return await FirebaseMessaging.instance.getToken();
     } catch (error) {
       debugPrint('FCM token unavailable: $error');

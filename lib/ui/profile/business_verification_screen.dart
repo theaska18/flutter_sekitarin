@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,9 +9,9 @@ import '../../config.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/local_image.dart';
 import 'identity_verification_screen.dart';
-
-const Color _verifiedGreen = Color(0xFF16A34A);
+import '../theme.dart';
 
 /// Driver/courier business verification.
 ///
@@ -42,9 +41,9 @@ class _BusinessVerificationScreenState
   String? _error;
   Map<String, dynamic>? _account;
   String? _identityStatus;
-  String? _stnkPath;
-  String? _vehiclePath;
-  String? _selfiePath;
+  XFile? _stnkFile;
+  XFile? _vehicleFile;
+  XFile? _selfieFile;
   Timer? _poll;
 
   @override
@@ -146,13 +145,13 @@ class _BusinessVerificationScreenState
     setState(() {
       switch (field) {
         case 'stnk':
-          _stnkPath = file.path;
+          _stnkFile = file;
           break;
         case 'vehicle':
-          _vehiclePath = file.path;
+          _vehicleFile = file;
           break;
         default:
-          _selfiePath = file.path;
+          _selfieFile = file;
       }
     });
   }
@@ -173,15 +172,15 @@ class _BusinessVerificationScreenState
           _t('Isi plat nomor di pengaturan akun sebelum mengirim verifikasi.'));
       return;
     }
-    if (_stnkPath == null) {
+    if (_stnkFile == null) {
       showErrorSnack(context, _t('Foto STNK wajib diunggah.'));
       return;
     }
-    if (_vehiclePath == null) {
+    if (_vehicleFile == null) {
       showErrorSnack(context, _t('Foto kendaraan wajib diunggah.'));
       return;
     }
-    if (_selfiePath == null) {
+    if (_selfieFile == null) {
       showErrorSnack(context, _t('Selfie dengan kendaraan wajib diunggah.'));
       return;
     }
@@ -192,19 +191,22 @@ class _BusinessVerificationScreenState
     setState(() => _submitting = true);
     final api = context.read<AuthStore>().api;
     try {
-      final stnk = await api.uploadFile(
+      final stnk = await api.uploadBytes(
         'media',
-        filePath: _stnkPath!,
+        bytes: await _stnkFile!.readAsBytes(),
+        filename: _stnkFile!.name,
         purpose: 'document',
       );
-      final vehicle = await api.uploadFile(
+      final vehicle = await api.uploadBytes(
         'media',
-        filePath: _vehiclePath!,
+        bytes: await _vehicleFile!.readAsBytes(),
+        filename: _vehicleFile!.name,
         purpose: 'document',
       );
-      final selfie = await api.uploadFile(
+      final selfie = await api.uploadBytes(
         'media',
-        filePath: _selfiePath!,
+        bytes: await _selfieFile!.readAsBytes(),
+        filename: _selfieFile!.name,
         purpose: 'document',
       );
       int mediaId(Map<String, dynamic> response) {
@@ -228,9 +230,9 @@ class _BusinessVerificationScreenState
         ),
       );
       setState(() {
-        _stnkPath = null;
-        _vehiclePath = null;
-        _selfiePath = null;
+        _stnkFile = null;
+        _vehicleFile = null;
+        _selfieFile = null;
         _consent = false;
       });
       await context.read<AuthStore>().refresh();
@@ -300,9 +302,9 @@ class _BusinessVerificationScreenState
                             ? Icons.error_outline
                             : Icons.shield_outlined,
                 color: approved
-                    ? _verifiedGreen
+                    ? context.sekitar.success
                     : pending
-                        ? const Color(0xFFB45309)
+                        ? context.sekitar.warning
                         : rejected
                             ? scheme.error
                             : scheme.onSurfaceVariant,
@@ -358,7 +360,7 @@ class _BusinessVerificationScreenState
       if (approved)
         Card(
           child: ListTile(
-            leading: const Icon(Icons.check_circle, color: _verifiedGreen),
+            leading: Icon(Icons.check_circle, color: context.sekitar.success),
             title: Text(_t('Akun bisnis terverifikasi')),
             subtitle: Text(
               _t('Dokumen dan wajah sudah cocok. Badge hijau aktif.'),
@@ -378,7 +380,7 @@ class _BusinessVerificationScreenState
       else ...[
         if (plate.isEmpty)
           Card(
-            color: const Color(0xFFFFF7ED),
+            color: context.sekitar.warningContainer,
             child: ListTile(
               leading: const Icon(Icons.directions_car_outlined),
               title: Text(_t('Plat nomor belum diisi')),
@@ -398,21 +400,21 @@ class _BusinessVerificationScreenState
         _PhotoField(
           label: _t('Foto STNK'),
           hint: _t('Seluruh halaman STNK terlihat jelas'),
-          path: _stnkPath,
+          path: _stnkFile?.path,
           onPick: () => _pickPhoto('stnk'),
         ),
         const SizedBox(height: 10),
         _PhotoField(
           label: _t('Foto kendaraan (plat terlihat)'),
           hint: _t('Ambil dari depan, plat nomor terbaca'),
-          path: _vehiclePath,
+          path: _vehicleFile?.path,
           onPick: () => _pickPhoto('vehicle'),
         ),
         const SizedBox(height: 10),
         _PhotoField(
           label: _t('Selfie dengan kendaraan'),
           hint: _t('Wajah harus sama dengan verifikasi identitas'),
-          path: _selfiePath,
+          path: _selfieFile?.path,
           onPick: () => _pickPhoto('selfie'),
         ),
         const SizedBox(height: 8),
@@ -576,7 +578,7 @@ class _PhotoField extends StatelessWidget {
                           child: Icon(Icons.add_a_photo_outlined,
                               color: scheme.onSurfaceVariant),
                         )
-                      : Image.file(File(path!), fit: BoxFit.cover),
+                      : LocalImage(path!, fit: BoxFit.cover),
                 ),
               ),
               const SizedBox(width: 12),

@@ -10,6 +10,7 @@ import '../../services/live_guest_room.dart';
 import '../../state/auth_store.dart';
 import 'live_guest_tiles.dart';
 import 'live_widgets.dart';
+import '../theme.dart';
 
 /// Dedicated video screen shown to an approved guest who joined a live.
 /// The host stream stays full-screen (WHEP) while the guest publishes their
@@ -405,7 +406,7 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
             _control(
               icon: Icons.call_end,
               tooltip: UiText.t(context, 'Keluar'),
-              background: const Color(0xFF991B1B).withValues(alpha: 0.9),
+              background: context.sekitar.dangerOverlay.withValues(alpha: 0.9),
               onTap: _leave,
             ),
           ],

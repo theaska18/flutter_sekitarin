@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/ui_text.dart';
 import 'app_dialog.dart';
+import '../theme.dart';
 
 /// Compact rating dialog shown to the requester when an order is completed.
 Future<({int stars, String body})?> showRateOrderDialog(
@@ -30,9 +31,9 @@ Future<({int stars, String body})?> showRateOrderDialog(
                     CircleAvatar(
                       radius: 18,
                       backgroundColor:
-                          const Color(0xFFF59E0B).withValues(alpha: 0.16),
-                      child: const Icon(Icons.star,
-                          color: Color(0xFFF59E0B), size: 20),
+                          context.sekitar.warningBright.withValues(alpha: 0.16),
+                      child: Icon(Icons.star,
+                          color: context.sekitar.warningBright, size: 20),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -80,7 +81,7 @@ Future<({int stars, String body})?> showRateOrderDialog(
                             icon: Icon(
                               i <= stars ? Icons.star : Icons.star_border,
                               size: 32,
-                              color: const Color(0xFFF59E0B),
+                              color: context.sekitar.warningBright,
                             ),
                           ),
                       ],

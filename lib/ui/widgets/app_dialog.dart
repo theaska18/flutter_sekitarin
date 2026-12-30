@@ -14,10 +14,10 @@ class AppDialogTheme extends StatelessWidget {
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             shape: const StadiumBorder(),
             textStyle: const TextStyle(
-              fontSize: 13.5,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -25,10 +25,10 @@ class AppDialogTheme extends StatelessWidget {
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             shape: const StadiumBorder(),
             textStyle: const TextStyle(
-              fontSize: 13.5,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -36,13 +36,18 @@ class AppDialogTheme extends StatelessWidget {
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
             minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             shape: const StadiumBorder(),
             textStyle: const TextStyle(
-              fontSize: 13.5,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
           ),
+        ),
+        inputDecorationTheme: base.inputDecorationTheme.copyWith(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          constraints: const BoxConstraints(minHeight: 40),
         ),
       ),
       child: child,
@@ -75,9 +80,9 @@ class AppAlertDialog extends StatelessWidget {
         content: content,
         actions: actions,
         actionsPadding:
-            actionsPadding ?? const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            actionsPadding ?? const EdgeInsets.fromLTRB(12, 0, 12, 10),
         contentPadding:
-            contentPadding ?? const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            contentPadding ?? const EdgeInsets.fromLTRB(18, 0, 18, 8),
       ),
     );
   }

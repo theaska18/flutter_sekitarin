@@ -14,6 +14,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class LiveAvatar extends StatelessWidget {
   const LiveAvatar({
@@ -91,12 +92,12 @@ class LiveProfileRing extends StatelessWidget {
             width: size,
             height: size,
             padding: const EdgeInsets.all(2.5),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFF43F5E), Color(0xFFF59E0B)],
+                colors: [context.sekitar.accent, context.sekitar.warningBright],
               ),
             ),
             child: Container(
@@ -153,7 +154,7 @@ class LiveBadge extends StatelessWidget {
         vertical: compact ? 2 : 3,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFFE11D48),
+        color: context.sekitar.accent,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
@@ -237,7 +238,7 @@ class _LiveLikeButtonState extends State<LiveLikeButton> {
                       duration: const Duration(milliseconds: 110),
                       child: Icon(
                         Icons.favorite,
-                        color: const Color(0xFFFB7185),
+                        color: context.sekitar.accent,
                         size: circle * 0.52,
                         shadows: const [
                           Shadow(color: Colors.black54, blurRadius: 4),
@@ -318,12 +319,12 @@ class _HeartParticle {
 }
 
 class _LiveLikeOverlayState extends State<LiveLikeOverlay> {
-  static const List<Color> _colors = [
-    Color(0xFFFB7185),
-    Color(0xFFF43F5E),
-    Color(0xFFEC4899),
-    Color(0xFFFF8FA3),
-  ];
+  List<Color> get _colors => [
+        context.sekitar.accent,
+        context.sekitar.accent,
+        context.sekitar.accent,
+        context.sekitar.accent,
+      ];
   final math.Random _random = math.Random();
   final List<_HeartParticle> _hearts = [];
   int _nextId = 0;
@@ -752,7 +753,7 @@ class LivePinnedProductCard extends StatelessWidget {
                               fontSize: 12,
                               fontWeight: FontWeight.w900,
                               color: activeFlash
-                                  ? const Color(0xFFDC2626)
+                                  ? context.sekitar.danger
                                   : scheme.primary,
                             ),
                           ),
@@ -793,18 +794,18 @@ class LivePinnedProductCard extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 2),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.bolt_rounded,
                               size: 12,
-                              color: Color(0xFFDC2626),
+                              color: context.sekitar.danger,
                             ),
                             const SizedBox(width: 2),
                             Text(
                               UiText.t(context, 'Flash sale'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w900,
-                                color: Color(0xFFDC2626),
+                                color: context.sekitar.danger,
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -812,10 +813,10 @@ class LivePinnedProductCard extends StatelessWidget {
                               endAt: DateTime.tryParse(
                                 '${flashSale!['ends_at'] ?? ''}',
                               )?.toLocal(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFFDC2626),
+                                color: context.sekitar.danger,
                               ),
                             ),
                           ],
@@ -914,7 +915,7 @@ class LiveCommentList extends StatelessWidget {
           );
           return _LiveFeedRow(
             icon: Icons.shopping_bag_outlined,
-            iconColor: const Color(0xFF22C55E),
+            iconColor: context.sekitar.success,
             child: Text(
               '${UiText.t(context, '{0} baru saja order', [name])} · $total',
               style: const TextStyle(
@@ -928,7 +929,7 @@ class LiveCommentList extends StatelessWidget {
         if (type == 'join') {
           return _LiveFeedRow(
             icon: Icons.person_add_alt_1,
-            iconColor: const Color(0xFF60A5FA),
+            iconColor: context.sekitar.info,
             child: Text(
               UiText.t(context, '{0} penonton bergabung', ['${entry['data']}']),
               style: const TextStyle(
@@ -1764,7 +1765,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                         color: active != null
-                            ? const Color(0xFFDC2626)
+                            ? context.sekitar.danger
                             : scheme.primary,
                       ),
                     ),

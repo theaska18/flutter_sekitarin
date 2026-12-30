@@ -5,6 +5,7 @@ import 'dart:ui';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -60,7 +61,7 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
   static UpdateService get _self => instance;
 
   Future<void> init() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     _prefs = await SharedPreferences.getInstance();
     WidgetsBinding.instance.addObserver(this);
     try {
@@ -103,7 +104,7 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
   /// Checks the manifest and queues a Wi-Fi-only background download.
   /// Returns 'latest', 'queued' or 'ready'.
   Future<String> checkForUpdate({bool manual = false}) async {
-    if (!Platform.isAndroid) {
+    if (kIsWeb || !Platform.isAndroid) {
       if (manual) {
         phase = UpdatePhase.error;
         error = 'Update APK hanya tersedia di Android.';
@@ -235,7 +236,7 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> refreshStatus({bool silent = false}) async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     _prefs ??= await SharedPreferences.getInstance();
     final raw = _prefs?.getString(_statusKey);
     if (raw == null) {
@@ -358,7 +359,7 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> cancelDownload() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     _cancelRequested = true;
     _foregroundClient?.close(force: true);
     _foregroundClient = null;
@@ -469,7 +470,7 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
   /// Called on app start/resume: refreshes local state and checks at most
   /// once every 6 hours.
   Future<void> maybeAutoCheck() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     await refreshStatus(silent: true);
     if (ready ||
         phase == UpdatePhase.queued ||

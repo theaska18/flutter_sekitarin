@@ -130,9 +130,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final auth = context.read<AuthStore>();
     final uploadFailed = UiText.t(context, 'Upload foto gagal.');
     try {
-      final media = await auth.api.uploadFile(
+      final media = await auth.api.uploadBytes(
         'media',
-        filePath: picked.path,
+        bytes: await picked.readAsBytes(),
+        filename: picked.name,
         purpose: 'avatar',
       );
       final mediaData = media['media'];

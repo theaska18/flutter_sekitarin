@@ -27,6 +27,8 @@ Future<bool> showReportAccountDialog(
           'other': UiText.t(dialogContext, 'Lainnya'),
         }.entries)
           SimpleDialogOption(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             onPressed: () => Navigator.of(dialogContext).pop(entry.key),
             child: Text(entry.value),
           ),

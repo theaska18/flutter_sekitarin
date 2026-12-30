@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/client_platform.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
 import 'pin_pad.dart';
@@ -25,6 +26,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
   String? _errorText;
   int _attempts = 0;
   bool _saving = false;
+  int _webEpoch = 0;
 
   void _onDigit(String digit) {
     if (_saving || _entry.length >= 6) return;
@@ -72,6 +74,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
           setState(() {
             _errorText = l10n.pinWrong;
             _entry = '';
+            _webEpoch++;
           });
           return;
         }
@@ -79,6 +82,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
           _step = _PinStep.next;
           _entry = '';
           _errorText = null;
+          _webEpoch++;
         });
         return;
       case _PinStep.next:
@@ -87,6 +91,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
           _step = _PinStep.confirm;
           _entry = '';
           _errorText = null;
+          _webEpoch++;
         });
         return;
       case _PinStep.confirm:
@@ -97,6 +102,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
             _step = _PinStep.next;
             _newPin = null;
             _entry = '';
+            _webEpoch++;
           });
           return;
         }
@@ -110,6 +116,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
             _entry = '';
             _step = _PinStep.next;
             _newPin = null;
+            _webEpoch++;
           });
           return;
         }
@@ -132,10 +139,102 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
     }
   }
 
+  Widget _buildWeb(
+    BuildContext context,
+    AppLocalizations l10n,
+    ColorScheme scheme,
+  ) {
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.changePin)),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(Icons.lock_outline, size: 40, color: scheme.primary),
+                  const SizedBox(height: 14),
+                  Text(
+                    _title(l10n),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _step == _PinStep.current
+                        ? l10n.pinEnterBody
+                        : l10n.pinSetupBody,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    l10n.pinDeviceNote,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.35,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  PinBoxField(
+                    key: ValueKey('${_step}_$_webEpoch'),
+                    enabled: !_saving,
+                    hasError: _errorText != null,
+                    onChanged: (value) {
+                      _entry = value;
+                    },
+                    onCompleted: (value) {
+                      _entry = value;
+                      _complete();
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 20,
+                    child: _errorText != null
+                        ? Text(
+                            _errorText!,
+                            style: TextStyle(fontSize: 13, color: scheme.error),
+                          )
+                        : null,
+                  ),
+                  if (_saving)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    if (isDesktopClient) return _buildWeb(context, l10n, scheme);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.changePin)),
       body: SafeArea(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../common.dart';
 import 'account_avatar.dart';
+import '../theme.dart';
 
 /// Account avatar with a small badge for non-personal accounts showing the
 /// account type (driver car, warung, restaurant, etc.) and an optional
@@ -16,6 +17,7 @@ class AccountTypeAvatar extends StatelessWidget {
     this.showStatusDot = false,
     this.backgroundColor,
     this.foregroundColor,
+    this.persist = true,
   });
 
   final Map<String, dynamic>? account;
@@ -25,6 +27,7 @@ class AccountTypeAvatar extends StatelessWidget {
   final bool showStatusDot;
   final Color? backgroundColor;
   final Color? foregroundColor;
+  final bool persist;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +45,7 @@ class AccountTypeAvatar extends StatelessWidget {
           decoration: busy
               ? BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFDC2626), width: 2),
+                  border: Border.all(color: context.sekitar.danger, width: 2),
                 )
               : null,
           child: AccountAvatar(
@@ -52,6 +55,7 @@ class AccountTypeAvatar extends StatelessWidget {
             fallbackIcon: typeIcon(type),
             backgroundColor: backgroundColor,
             foregroundColor: foregroundColor,
+            persist: persist,
           ),
         ),
         if (showBadge && isBusiness)
@@ -62,10 +66,10 @@ class AccountTypeAvatar extends StatelessWidget {
               padding: EdgeInsets.all(radius * 0.1 + 0.8),
               decoration: BoxDecoration(
                 color: busy
-                    ? const Color(0xFFDC2626)
+                    ? context.sekitar.danger
                     : verified
-                        ? const Color(0xFF16A34A)
-                        : const Color(0xFF2563EB),
+                        ? context.sekitar.success
+                        : context.sekitar.info,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: Theme.of(context).colorScheme.surface,
@@ -88,10 +92,10 @@ class AccountTypeAvatar extends StatelessWidget {
               height: radius * 0.6,
               decoration: BoxDecoration(
                 color: busy
-                    ? const Color(0xFFDC2626)
+                    ? context.sekitar.danger
                     : active
-                        ? const Color(0xFF22C55E)
-                        : const Color(0xFF94A3B8),
+                        ? context.sekitar.success
+                        : context.sekitar.muted,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: Theme.of(context).colorScheme.surface,

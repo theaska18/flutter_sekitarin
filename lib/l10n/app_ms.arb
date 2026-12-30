@@ -204,6 +204,7 @@
   "apiErrorForbidden": "Anda tiada kebenaran untuk tindakan ini.",
   "apiErrorNotFound": "Data tidak ditemui.",
   "apiErrorConflict": "Data sudah wujud atau bercanggah.",
+  "apiErrorBusy": "Penerima sedang sibuk (dalam panggilan atau siaran langsung).",
   "apiErrorValidation": "Data yang dihantar tidak sah.",
   "apiErrorRateLimited": "Terlalu banyak percubaan. Tunggu sebentar.",
   "apiErrorServer": "Pelayan menghadapi masalah. Cuba lagi nanti.",

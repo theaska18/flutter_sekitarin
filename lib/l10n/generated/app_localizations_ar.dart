@@ -652,6 +652,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get apiErrorConflict => 'البيانات موجودة بالفعل أو متعارضة.';
 
   @override
+  String get apiErrorBusy => 'المستلم مشغول (في مكالمة أو بث مباشر).';
+
+  @override
   String get apiErrorValidation => 'البيانات المرسلة غير صالحة.';
 
   @override

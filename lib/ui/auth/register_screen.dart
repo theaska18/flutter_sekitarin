@@ -14,6 +14,7 @@ import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/byderr_logo.dart';
 import '../widgets/language_sheet.dart';
+import '../theme.dart';
 
 enum _HandleStatus { none, checking, available, taken }
 
@@ -28,6 +29,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _username = TextEditingController();
+  final _referral = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
@@ -67,6 +69,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _handleTimer?.cancel();
     _name.dispose();
     _username.dispose();
+    _referral.dispose();
     _email.dispose();
     _password.dispose();
     _confirm.dispose();
@@ -139,6 +142,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             passwordConfirmation: _confirm.text,
             displayName: _name.text,
             username: _username.text,
+            referralCode: _referral.text,
           );
       if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     } on ApiException catch (error) {
@@ -277,7 +281,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final statusColor = _handleStatus == _HandleStatus.taken
         ? scheme.error
         : _handleStatus == _HandleStatus.available
-            ? const Color(0xFF16A34A)
+            ? context.sekitar.success
             : scheme.onSurfaceVariant;
     final strength = _strength;
     final strengthLabel = strength == 1
@@ -288,8 +292,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final strengthColor = strength == 1
         ? scheme.error
         : strength == 2
-            ? const Color(0xFFF59E0B)
-            : const Color(0xFF16A34A);
+            ? context.sekitar.warningBright
+            : context.sekitar.success;
     return Form(
       key: _formKey,
       child: Column(
@@ -344,8 +348,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     )
                   : _handleStatus == _HandleStatus.available
-                      ? const Icon(Icons.check_circle,
-                          color: Color(0xFF16A34A), size: 20)
+                      ? Icon(Icons.check_circle,
+                          color: context.sekitar.success, size: 20)
                       : _handleStatus == _HandleStatus.taken
                           ? Icon(Icons.cancel, color: scheme.error, size: 20)
                           : null,
@@ -359,6 +363,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
               }
               return null;
             },
+          ),
+          SizedBox(height: gap),
+          TextFormField(
+            controller: _referral,
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: UiText.t(context, 'Kode undangan (opsional)'),
+              prefixIcon: const Icon(Icons.card_giftcard_outlined),
+              helperText: UiText.t(
+                context,
+                'Dapatkan hadiah untuk pengundang setelah transaksi pertama selesai.',
+              ),
+              helperMaxLines: 2,
+              helperStyle: const TextStyle(fontSize: 10.5),
+            ),
           ),
           SizedBox(height: gap),
           TextFormField(

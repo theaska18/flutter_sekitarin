@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/ui_text.dart';
 import '../../services/call_service.dart';
 import '../widgets/account_type_avatar.dart';
+import '../theme.dart';
 
 /// Outgoing direct call screen. Once the callee answers it opens the WebRTC
 /// call UI and closes when the call ends.
@@ -28,7 +29,7 @@ class CallStatusScreen extends StatefulWidget {
 
 class _CallStatusScreenState extends State<CallStatusScreen> {
   static const Color _surface = Color(0xFF111214);
-  static const Color _danger = Color(0xFFE5484D);
+  Color get _danger => context.sekitar.danger;
 
   bool _joined = false;
   bool _closing = false;
@@ -151,7 +152,7 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
                               : UiText.t(context, 'Memanggil…')),
                       style: TextStyle(
                         color: CallService.instance.outgoingRinging
-                            ? const Color(0xFF44D483)
+                            ? context.sekitar.success
                             : Colors.white60,
                         fontSize: 14,
                       ),

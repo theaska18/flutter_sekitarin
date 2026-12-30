@@ -14,6 +14,7 @@ import '../common.dart';
 import '../widgets/pulse_builder.dart';
 import '../widgets/side_vehicle_icon.dart';
 import '../widgets/theme_map_tile_layer.dart';
+import '../theme.dart';
 
 /// Live order tracking: driver position, pickup point and destination with the
 /// road route between them. Read-only (no Start button).
@@ -38,6 +39,8 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
   final MapController _map = MapController();
   final Distance _distance = const Distance();
   LatLng? _driver;
+  DateTime? _lastFixAt;
+  double _liveSpeedMps = 0;
   List<LatLng> _route = const [];
   List<LatLng> _toPickup = const [];
   List<LatLng> _toDrop = const [];
@@ -132,7 +135,21 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
         return;
       }
       final moved = _driver == null ||
-          _distance.as(LengthUnit.Meter, _driver!, next) > 40;
+          _distance.as(LengthUnit.Meter, _driver!, next) > 20;
+      if (moved && _driver != null && _lastFixAt != null) {
+        final elapsed =
+            DateTime.now().difference(_lastFixAt!).inMilliseconds / 1000.0;
+        if (elapsed >= 1.0) {
+          final meters = _distance.as(LengthUnit.Meter, _driver!, next);
+          final measured = (meters / elapsed).clamp(0.0, 40.0);
+          _liveSpeedMps = _liveSpeedMps <= 0
+              ? measured
+              : _liveSpeedMps * 0.55 + measured * 0.45;
+        }
+      }
+      if (moved) {
+        _lastFixAt = DateTime.now();
+      }
       setState(() {
         _loading = false;
         _error = null;
@@ -247,12 +264,31 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
     );
   }
 
+  String? _etaLabelFor(LatLng target) {
+    if (_driver == null) return null;
+    final meters = _distance.as(LengthUnit.Meter, _driver!, target);
+    if (meters <= 0) return null;
+    double seconds;
+    final fresh = _lastFixAt != null &&
+        DateTime.now().difference(_lastFixAt!).inSeconds <= 45;
+    if (fresh && _liveSpeedMps >= 1.2 && _liveSpeedMps <= 35) {
+      seconds = meters / _liveSpeedMps * 1.05;
+      final realistic = realisticRouteSeconds(meters, meters / 8.3);
+      // Clamp a noisy GPS sample to a sane range around the traffic model.
+      seconds = seconds.clamp(realistic * 0.45, realistic * 1.6);
+    } else {
+      seconds = realisticRouteSeconds(meters, meters / 8.3);
+    }
+    final minutes = (seconds / 60).ceil().clamp(1, 999);
+    return UiText.t(context, '{0} mnt', ['$minutes']);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final blueText =
-        dark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
+        dark ? context.sekitar.info : context.sekitar.info;
     final delivering = _isDelivering;
     final phaseColor = delivering ? scheme.primary : blueText;
     final vehicleType =
@@ -288,7 +324,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                       Polyline(
                         points: _toPickup,
                         strokeWidth: 5,
-                        color: const Color(0xFF2563EB),
+                        color: context.sekitar.info,
                         borderStrokeWidth: 2,
                         borderColor: Colors.white,
                       ),
@@ -318,7 +354,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                             color: Colors.white,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFF2563EB),
+                              color: context.sekitar.info,
                               width: 2.2,
                             ),
                             boxShadow: const [
@@ -332,7 +368,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                           child: Center(
                             child: SideVehicleIcon(
                               type: vehicleType,
-                              color: const Color(0xFF2563EB),
+                              color: context.sekitar.info,
                               size: 22,
                             ),
                           ),
@@ -349,9 +385,9 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                         offset: Offset(0, driverNearStart ? 22 : 0),
                         child: Semantics(
                           label: UiText.t(context, 'Titik awal'),
-                          child: const Icon(
+                          child: Icon(
                             Icons.trip_origin,
-                            color: Color(0xFF2563EB),
+                            color: context.sekitar.info,
                             size: 28,
                             shadows: [
                               Shadow(color: Colors.white, blurRadius: 3),
@@ -367,8 +403,8 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                       width: 40,
                       height: 40,
                       alignment: Alignment.topCenter,
-                      child: const Icon(Icons.location_on,
-                          color: Color(0xFFE11D48),
+                      child: Icon(Icons.location_on,
+                          color: context.sekitar.accent,
                           size: 40,
                           shadows: [
                             Shadow(color: Colors.white, blurRadius: 3),
@@ -585,15 +621,32 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                                     final meters = _distance
                                         .as(LengthUnit.Meter, _driver!, target)
                                         .round();
-                                    return Text(
-                                      '$meters m',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: toPickup > 60
-                                            ? blueText
-                                            : scheme.primary,
-                                      ),
+                                    final eta = _etaLabelFor(target);
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          '$meters m',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: toPickup > 60
+                                                ? blueText
+                                                : scheme.primary,
+                                          ),
+                                        ),
+                                        if (eta != null)
+                                          Text(
+                                            '${UiText.t(context, 'Perkiraan tiba')}: $eta',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                      ],
                                     );
                                   }),
                               ],

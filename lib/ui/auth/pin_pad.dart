@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/client_platform.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
 import '../widgets/app_dialog.dart';
@@ -141,6 +142,127 @@ class PinKeypad extends StatelessWidget {
   }
 }
 
+
+/// Six PIN boxes typed from the keyboard (used on web instead of the mobile
+/// numeric keypad). Input is captured by an invisible text field so paste,
+/// backspace and focus work naturally.
+class PinBoxField extends StatefulWidget {
+  const PinBoxField({
+    super.key,
+    required this.onChanged,
+    this.onCompleted,
+    this.enabled = true,
+    this.autofocus = true,
+    this.hasError = false,
+  });
+
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onCompleted;
+  final bool enabled;
+  final bool autofocus;
+  final bool hasError;
+
+  @override
+  State<PinBoxField> createState() => _PinBoxFieldState();
+}
+
+class _PinBoxFieldState extends State<PinBoxField> {
+  final _controller = TextEditingController();
+  final _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_handle);
+    if (widget.autofocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focusNode.requestFocus();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_handle);
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _handle() {
+    final value = _controller.text;
+    if (mounted) setState(() {});
+    widget.onChanged(value);
+    if (value.length == 6) widget.onCompleted?.call(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final value = _controller.text;
+    final borderColor =
+        widget.hasError ? scheme.error : scheme.outlineVariant;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.enabled ? () => _focusNode.requestFocus() : null,
+      child: Stack(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < 6; i++)
+                Container(
+                  width: 46,
+                  height: 54,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: i == value.length && widget.enabled
+                          ? scheme.primary
+                          : borderColor,
+                      width: i == value.length && widget.enabled ? 1.8 : 1.2,
+                    ),
+                  ),
+                  child: Text(
+                    i < value.length ? '●' : '',
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: widget.hasError
+                          ? scheme.error
+                          : scheme.onSurface,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0,
+              child: TextField(
+                controller: _controller,
+                focusNode: _focusNode,
+                enabled: widget.enabled,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                showCursor: false,
+                enableInteractiveSelection: false,
+                decoration: const InputDecoration(
+                  counterText: '',
+                  border: InputBorder.none,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Full-screen PIN challenge used when opening a saved account.
 class PinEntryScreen extends StatefulWidget {
   const PinEntryScreen({super.key, required this.userId});
@@ -158,6 +280,7 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
   bool _error = false;
   bool _checking = false;
   int _attempts = 0;
+  int _webEpoch = 0;
 
   void _onDigit(String digit) {
     if (_checking || _pin.length >= 6) return;
@@ -206,13 +329,115 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
       _checking = false;
       _error = true;
       _pin = '';
+      _webEpoch++;
     });
+  }
+
+  Widget _buildWeb(
+    BuildContext context,
+    AppLocalizations l10n,
+    ColorScheme scheme,
+  ) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(Icons.lock_outline, size: 40, color: scheme.primary),
+                  const SizedBox(height: 14),
+                  Text(
+                    l10n.pinEnterTitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.pinEnterBody,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    l10n.pinDeviceNote,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.35,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  PinBoxField(
+                    key: ValueKey(_webEpoch),
+                    enabled: !_checking,
+                    hasError: _error,
+                    onChanged: (value) {
+                      _pin = value;
+                    },
+                    onCompleted: (value) {
+                      _pin = value;
+                      _submit();
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 20,
+                    child: _error
+                        ? Text(
+                            l10n.pinWrong,
+                            style: TextStyle(fontSize: 13, color: scheme.error),
+                          )
+                        : null,
+                  ),
+                  if (_checking)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed:
+                        _checking ? null : () => Navigator.of(context).pop(false),
+                    child: Text(l10n.pinForgot),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    if (isDesktopClient) return _buildWeb(context, l10n, scheme);
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(

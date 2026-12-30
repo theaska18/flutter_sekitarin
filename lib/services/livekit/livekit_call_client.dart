@@ -51,6 +51,7 @@ class LiveKitCallClient {
   bool audioMuted = false;
   bool videoMuted = true;
   bool speakerOn = true;
+  bool screenSharing = false;
 
   /// Whether the active local camera is front-facing (mirror the preview)
   /// or rear-facing (do not mirror). Derived from the actual camera track
@@ -246,6 +247,7 @@ class LiveKitCallClient {
     VideoTrack? found;
     var muted = true;
     for (final publication in local.videoTrackPublications) {
+      if (publication.source == TrackSource.screenShareVideo) continue;
       final track = publication.track;
       if (track is VideoTrack) {
         found = track;
@@ -332,13 +334,19 @@ class LiveKitCallClient {
       _peerAudioMuted[identity] = audioMuted;
       var videoMuted = true;
       VideoTrack? videoTrack;
-      for (final publication in participant.videoTrackPublications) {
-        final track = publication.track;
-        if (track is VideoTrack) {
-          videoTrack = track;
-          if (!publication.muted) videoMuted = false;
-          break;
+      for (final pass in [false, true]) {
+        for (final publication in participant.videoTrackPublications) {
+          final isScreen =
+              publication.source == TrackSource.screenShareVideo;
+          if ((!isScreen) != (!pass)) continue;
+          final track = publication.track;
+          if (track is VideoTrack) {
+            videoTrack = track;
+            if (!publication.muted) videoMuted = false;
+            break;
+          }
         }
+        if (videoTrack != null) break;
       }
       _peerVideoMuted[identity] = videoMuted;
       list.add(LiveKitParticipant(
@@ -518,6 +526,21 @@ class LiveKitCallClient {
       }
       _notify();
     } catch (_) {}
+  }
+
+  Future<void> toggleScreenShare() async {
+    final local = _room?.localParticipant;
+    if (local == null) return;
+    final next = !screenSharing;
+    try {
+      await local.setScreenShareEnabled(next);
+      screenSharing = next;
+      _syncParticipants();
+    } catch (error) {
+      screenSharing = false;
+      onFailed?.call(UiText.global('Gagal membagikan layar.'));
+    }
+    _notify();
   }
 
   Future<void> toggleSpeaker() async {

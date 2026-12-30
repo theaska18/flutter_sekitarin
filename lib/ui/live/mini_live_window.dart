@@ -7,6 +7,7 @@ import 'live_host_preview.dart';
 import 'live_host_screen.dart';
 import 'live_widgets.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 /// Draggable floating mini live window shown after leaving the host screen
 /// with the back button. Streaming keeps running in [LiveHostService].
@@ -203,7 +204,7 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
                                   width: 26,
                                   height: 26,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF991B1B)
+                                    color: context.sekitar.dangerOverlay
                                         .withValues(alpha: 0.9),
                                     shape: BoxShape.circle,
                                   ),

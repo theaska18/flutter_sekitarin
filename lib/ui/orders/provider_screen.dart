@@ -15,6 +15,7 @@ import '../widgets/app_network_image.dart';
 import '../feed/post_detail_screen.dart';
 import 'create_order_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class ProviderScreen extends StatefulWidget {
   const ProviderScreen({
@@ -190,7 +191,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                       onPressed: () => setDialogState(() => rating = star),
                       icon: Icon(
                         star <= rating ? Icons.star : Icons.star_border,
-                        color: const Color(0xFFF59E0B),
+                        color: context.sekitar.warningBright,
                       ),
                     ),
                 ],
@@ -248,9 +249,94 @@ class _ProviderScreenState extends State<ProviderScreen> {
           Icon(
             i <= rating.round() ? Icons.star : Icons.star_border,
             size: size,
-            color: const Color(0xFFF59E0B),
+            color: context.sekitar.warningBright,
           ),
       ],
+    );
+  }
+
+  Future<void> _openRoute(Map<String, dynamic> account) async {
+    final loc = account['location'];
+    if (loc is! Map) return;
+    final lat = loc['lat'];
+    final lng = loc['lng'];
+    if (lat is! num || lng is! num) return;
+    final target = DirectionTarget(
+      accountId: widget.accountId,
+      name: '${account['display_name'] ?? ''}',
+      lat: lat.toDouble(),
+      lng: lng.toDouble(),
+    );
+    final active = DirectionService.instance.active;
+    if (active != null && active.accountId != target.accountId) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AppAlertDialog(
+          content: Text(
+            UiText.t(
+              dialogContext,
+              'Rute ke {0} sedang aktif. Matikan rute itu dan buat rute baru ke {1}?',
+              [active.name, target.name],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Ya')),
+            ),
+          ],
+        ),
+      );
+      if (replace != true || !mounted) return;
+    }
+    DirectionService.instance.start(target);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DirectionsScreen(target: target),
+      ),
+    );
+  }
+
+  Widget _compactAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+    bool filled = false,
+  }) {
+    final child = Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: 17),
+        const SizedBox(height: 1),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11, height: 1.1),
+        ),
+      ],
+    );
+    final style = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      ),
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+    return Expanded(
+      child: SizedBox(
+        height: 46,
+        child: filled
+            ? FilledButton(onPressed: onTap, style: style, child: child)
+            : OutlinedButton(onPressed: onTap, style: style, child: child),
+      ),
     );
   }
 
@@ -294,7 +380,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 22),
               children: [
                 if (account == null)
                   Center(child: Text(UiText.t(context, 'Akun tidak ditemukan')))
@@ -303,7 +389,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                     margin: EdgeInsets.zero,
                     clipBehavior: Clip.antiAlias,
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(10),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -312,7 +398,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                             children: [
                               AccountTypeAvatar(
                                 account: account,
-                                radius: 34,
+                                radius: 28,
                                 token:
                                     context.read<AuthStore>().api.accessToken,
                                 showStatusDot: true,
@@ -330,18 +416,18 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontSize: 20,
+                                              fontSize: 18,
                                               fontWeight: FontWeight.w800,
-                                              height: 1.15,
+                                              height: 1.1,
                                             ),
                                           ),
                                         ),
                                         if (verified) ...[
                                           const SizedBox(width: 4),
-                                          const Icon(
+                                          Icon(
                                             Icons.verified,
                                             size: 18,
-                                            color: Color(0xFF16A34A),
+                                            color: context.sekitar.success,
                                           ),
                                         ],
                                       ],
@@ -354,7 +440,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                       style:
                                           Theme.of(context).textTheme.bodySmall,
                                     ),
-                                    const SizedBox(height: 5),
+                                    const SizedBox(height: 3),
                                     Text(
                                       businessTypeName(
                                         context,
@@ -433,93 +519,37 @@ class _ProviderScreenState extends State<ProviderScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _chat,
-                          icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                          label: Text(UiText.t(context, 'Chat')),
-                        ),
+                      _compactAction(
+                        icon: Icons.chat_bubble_outline,
+                        label: UiText.t(context, 'Chat'),
+                        onTap: _chat,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: isDriver || orderServices.isNotEmpty
-                              ? _order
-                              : null,
-                          icon: Icon(
-                            isDriver
-                                ? Icons.local_taxi_outlined
-                                : Icons.shopping_bag_outlined,
-                            size: 18,
-                          ),
-                          label: Text(orderLabel),
-                        ),
+                      const SizedBox(width: 6),
+                      _compactAction(
+                        icon: isDriver
+                            ? Icons.local_taxi_outlined
+                            : Icons.shopping_bag_outlined,
+                        label: orderLabel,
+                        onTap: isDriver || orderServices.isNotEmpty
+                            ? _order
+                            : null,
+                        filled: true,
                       ),
+                      if (account['location'] is Map) ...[
+                        const SizedBox(width: 6),
+                        _compactAction(
+                          icon: Icons.directions,
+                          label: UiText.t(context, 'Rute'),
+                          onTap: () => _openRoute(account),
+                        ),
+                      ],
                     ],
                   ),
-                  if (account['location'] is Map) ...[
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          final loc = account['location'] as Map;
-                          final lat = loc['lat'];
-                          final lng = loc['lng'];
-                          if (lat is! num || lng is! num) return;
-                          final target = DirectionTarget(
-                            accountId: widget.accountId,
-                            name: '${account['display_name'] ?? ''}',
-                            lat: lat.toDouble(),
-                            lng: lng.toDouble(),
-                          );
-                          final active = DirectionService.instance.active;
-                          if (active != null &&
-                              active.accountId != target.accountId) {
-                            final replace = await showDialog<bool>(
-                              context: context,
-                              builder: (dialogContext) => AppAlertDialog(
-                                content: Text(
-                                  UiText.t(
-                                    dialogContext,
-                                    'Rute ke {0} sedang aktif. Matikan rute itu dan buat rute baru ke {1}?',
-                                    [active.name, target.name],
-                                  ),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.of(dialogContext).pop(false),
-                                    child:
-                                        Text(UiText.t(dialogContext, 'Batal')),
-                                  ),
-                                  FilledButton(
-                                    onPressed: () =>
-                                        Navigator.of(dialogContext).pop(true),
-                                    child: Text(UiText.t(dialogContext, 'Ya')),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (replace != true || !mounted) return;
-                          }
-                          DirectionService.instance.start(target);
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => DirectionsScreen(target: target),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.directions, size: 18),
-                        label: Text(UiText.t(context, 'Rute')),
-                      ),
-                    ),
-                  ],
                   if (!isDriver && _services.isNotEmpty) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
                     Text(
                       serviceHeading,
                       style: Theme.of(context)
@@ -527,7 +557,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                           .titleSmall
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Card(
                       margin: EdgeInsets.zero,
                       child: Column(
@@ -559,12 +589,16 @@ class _ProviderScreenState extends State<ProviderScreen> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   SegmentedButton<int>(
                     showSelectedIcon: false,
                     style: const ButtonStyle(
                       visualDensity: VisualDensity.compact,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: WidgetStatePropertyAll(Size(0, 36)),
+                      padding: WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 10),
+                      ),
                     ),
                     segments: [
                       ButtonSegment(
@@ -583,7 +617,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                     onSelectionChanged: (value) =>
                         setState(() => _tab = value.first),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 6),
                   if (_tab == 0) ...[
                     if (_posts.isEmpty)
                       Padding(
@@ -678,7 +712,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                       const SizedBox(height: 2),
                       for (final review in _reviews.take(5))
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

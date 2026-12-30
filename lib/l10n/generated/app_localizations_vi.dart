@@ -656,6 +656,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get apiErrorConflict => 'Dữ liệu đã tồn tại hoặc xung đột.';
 
   @override
+  String get apiErrorBusy =>
+      'Người nhận đang bận (đang gọi hoặc phát trực tiếp).';
+
+  @override
   String get apiErrorValidation => 'Dữ liệu gửi không hợp lệ.';
 
   @override

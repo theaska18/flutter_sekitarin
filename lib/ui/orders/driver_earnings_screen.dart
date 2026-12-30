@@ -10,6 +10,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/app_dialog.dart';
 import 'order_payment_screen.dart';
+import '../theme.dart';
 
 /// Driver/courier earnings and payout requests.
 class DriverEarningsScreen extends StatefulWidget {
@@ -33,6 +34,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
   List<Map<String, String>> _banks = [];
   String? _bankCode;
   bool _hideAccount = true;
+  String? _coolingUntil;
   String _payoutFilter = 'all';
 
   String _t(String text) => UiText.t(context, text);
@@ -96,6 +98,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             .map((row) => Map<String, dynamic>.from(row))
             .toList();
         _banks = banks;
+        _coolingUntil = data['cooling_until'] is String && '${data['cooling_until']}'.isNotEmpty ? '${data['cooling_until']}' : null;
         if (bank is Map) {
           final code = '${bank['bank_code'] ?? ''}';
           _bankCode = banks.any((row) => row['code'] == code) ? code : null;
@@ -135,6 +138,60 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       if (mounted) await _load();
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<String?> _securityOtp(String purpose, String title) async {
+    try {
+      final sent = await context.read<AuthStore>().api.post('me/security/otp', {
+        'purpose': purpose,
+      });
+      final masked = '${sent['masked_email'] ?? ''}';
+      if (!mounted) return null;
+      final controller = TextEditingController();
+      final code = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AppAlertDialog(
+          title: Text(title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                masked.isEmpty
+                    ? _t('Kode 6 digit dikirim ke email Anda.')
+                    : UiText.t(dialogContext, 'Kode 6 digit dikirim ke email Anda.', [masked]).replaceAll('{0}', masked),
+                style: const TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                decoration: const InputDecoration(labelText: 'OTP', counterText: ''),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: Text(UiText.t(dialogContext, 'Ya')),
+            ),
+          ],
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      controller.dispose();
+      if (code == null || code.trim().length != 6) return null;
+      return code.trim();
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+      return null;
     }
   }
 
@@ -209,12 +266,15 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     );
     if (ok != true) return;
     if (!await _confirmPin()) return;
+    final otp = await _securityOtp('payout', _t('Verifikasi pencairan'));
+    if (otp == null) return;
     setState(() => _busy = true);
     try {
       await context.read<AuthStore>().api.post('me/payouts', {
         'bank_code': _bankCode,
         'account_number': _accountNumber.text.trim(),
         'account_name': _accountName.text.trim(),
+        'otp': otp,
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -276,14 +336,20 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       showErrorSnack(context, _t('Lengkapi data rekening terlebih dahulu.'));
       return;
     }
+    final otp = await _securityOtp('payout_account', _t('Verifikasi perubahan rekening'));
+    if (otp == null) return;
     setState(() => _busy = true);
     try {
-      await context.read<AuthStore>().api.post('me/payout-account', {
+      final saved = await context.read<AuthStore>().api.post('me/payout-account', {
         'bank_code': _bankCode,
         'account_number': _accountNumber.text.trim(),
         'account_name': _accountName.text.trim(),
+        'otp': otp,
       });
       if (!mounted) return;
+      if (saved['cooling_until'] is String) {
+        setState(() => _coolingUntil = '${saved['cooling_until']}');
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_t('Rekening tersimpan.'))),
       );
@@ -460,8 +526,8 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                   fontWeight: FontWeight.w800,
                   color: _available < 0
                       ? (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFFF8A80)
-                          : const Color(0xFFB91C1C))
+                          ? context.sekitar.danger
+                          : context.sekitar.danger)
                       : null),
             ),
             if (_debt > 0) ...[
@@ -472,8 +538,8 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFFF8A80)
-                      : const Color(0xFFB91C1C),
+                      ? context.sekitar.danger
+                      : context.sekitar.danger,
                 ),
               ),
               Text(
@@ -631,6 +697,13 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
               style:
                   TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
+            if (_coolingUntil != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                _t('Rekening baru diubah. Pencairan dapat dilakukan 24 jam setelah perubahan terakhir.'),
+                style: TextStyle(fontSize: 11, color: scheme.error),
+              ),
+            ],
           ],
         ),
       ),
@@ -917,19 +990,19 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     final (label, color) = switch (status) {
       'paid' => (
           _t('Dibayar'),
-          dark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A)
+          dark ? context.sekitar.success : context.sekitar.success
         ),
       'failed' => (
           _t('Gagal'),
-          dark ? const Color(0xFFFF8A80) : const Color(0xFFDC2626)
+          dark ? context.sekitar.danger : context.sekitar.danger
         ),
       'cancelled' => (
           _t('Dibatalkan'),
-          dark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280)
+          dark ? context.sekitar.muted : context.sekitar.muted
         ),
       _ => (
           _t('Menunggu'),
-          dark ? const Color(0xFFF59E0B) : const Color(0xFFB45309)
+          dark ? context.sekitar.warningBright : context.sekitar.warning
         ),
     };
     return Container(

@@ -323,6 +323,39 @@ class LiveHostService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateModeration({
+    required int slowModeSeconds,
+    required String blockedWords,
+  }) async {
+    final api = _api;
+    final id = liveId;
+    if (api == null || id == null) return;
+    final data = await api.post(
+      'live/$id/moderation',
+      {
+        'slow_mode_seconds': slowModeSeconds,
+        'blocked_words': blockedWords,
+      },
+      '$accountId',
+    );
+    if (data['live'] is Map) {
+      applyLivePayload(Map<String, dynamic>.from(data['live'] as Map));
+    }
+  }
+
+  Future<void> banUser(int userId) async {
+    final api = _api;
+    final id = liveId;
+    if (api == null || id == null || userId <= 0) return;
+    await api.post(
+      'live/$id/ban',
+      {'user_id': userId},
+      '$accountId',
+    );
+    comments.removeWhere((c) => c['user_id'] == userId);
+    notifyListeners();
+  }
+
   Future<void> pinProduct(Map<String, dynamic> product) async {
     final api = _api;
     final id = liveId;

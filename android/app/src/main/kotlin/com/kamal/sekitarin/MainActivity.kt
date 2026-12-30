@@ -332,6 +332,42 @@ class MainActivity : FlutterActivity() {
                 .build()
             channel.setSound(soundUri, attributes)
             manager.createNotificationChannel(channel)
+
+            // High-priority order channel with the bundled ByDerr chime
+            // (Shopee-like heads-up notification with a custom sound).
+            val orderChannel = NotificationChannel(
+                "sekitar_order",
+                "Order & Pesanan",
+                NotificationManager.IMPORTANCE_HIGH
+            )
+            orderChannel.description = "Order baru, tawaran, dan pembaruan pesanan"
+            orderChannel.enableVibration(true)
+            orderChannel.vibrationPattern = longArrayOf(0, 350, 150, 350)
+            orderChannel.enableLights(true)
+            orderChannel.setShowBadge(true)
+            val orderSound = android.net.Uri.parse(
+                "android.resource://" + packageName + "/raw/order_chime"
+            )
+            orderChannel.setSound(orderSound, attributes)
+            manager.createNotificationChannel(orderChannel)
+
+            // v2: looping chime for order/offer alerts (channel sounds are
+            // immutable after creation, hence the new id).
+            val orderLoopChannel = NotificationChannel(
+                "sekitar_order_v2",
+                "Order & Pesanan (Berulang)",
+                NotificationManager.IMPORTANCE_HIGH
+            )
+            orderLoopChannel.description = "Order baru dan tawaran dengan nada berulang"
+            orderLoopChannel.enableVibration(true)
+            orderLoopChannel.vibrationPattern = longArrayOf(0, 350, 150, 350, 150, 350)
+            orderLoopChannel.enableLights(true)
+            orderLoopChannel.setShowBadge(true)
+            val orderLoopSound = android.net.Uri.parse(
+                "android.resource://" + packageName + "/raw/order_chime_loop"
+            )
+            orderLoopChannel.setSound(orderLoopSound, attributes)
+            manager.createNotificationChannel(orderLoopChannel)
         }
     }
 }

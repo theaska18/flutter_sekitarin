@@ -20,6 +20,8 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
   ];
   final List<FocusNode> _focus = [FocusNode(), FocusNode()];
   bool _multiple = false;
+  bool _anonymous = false;
+  int _durationMinutes = 0;
 
   @override
   void dispose() {
@@ -72,6 +74,13 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
       'question': question,
       'options': options,
       'multiple': _multiple,
+      'anonymous': _anonymous,
+      'closes_at': _durationMinutes > 0
+          ? DateTime.now()
+              .toUtc()
+              .add(Duration(minutes: _durationMinutes))
+              .toIso8601String()
+          : null,
     });
   }
 
@@ -181,16 +190,56 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
               ),
             const SizedBox(height: 6),
             Card(
-              child: SwitchListTile(
-                dense: true,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-                title: Text(
-                  UiText.t(context, 'Izinkan lebih dari satu jawaban'),
-                  style: const TextStyle(fontSize: 13),
-                ),
-                value: _multiple,
-                onChanged: (value) => setState(() => _multiple = value),
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    dense: true,
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                    title: Text(
+                      UiText.t(context, 'Izinkan lebih dari satu jawaban'),
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    value: _multiple,
+                    onChanged: (value) => setState(() => _multiple = value),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    dense: true,
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                    secondary: const Icon(Icons.visibility_off_outlined, size: 19),
+                    title: Text(
+                      UiText.t(context, 'Poll anonim'),
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    value: _anonymous,
+                    onChanged: (value) => setState(() => _anonymous = value),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    dense: true,
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                    leading: const Icon(Icons.timer_outlined, size: 19),
+                    title: Text(
+                      UiText.t(context, 'Batas waktu'),
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    trailing: DropdownButton<int>(
+                      value: _durationMinutes,
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        DropdownMenuItem(value: 0, child: Text(UiText.t(context, 'Tanpa batas'))),
+                        DropdownMenuItem(value: 60, child: Text(UiText.t(context, '1 jam'))),
+                        DropdownMenuItem(value: 1440, child: Text(UiText.t(context, '24 jam'))),
+                        DropdownMenuItem(value: 10080, child: Text(UiText.t(context, '7 hari'))),
+                      ],
+                      onChanged: (value) =>
+                          setState(() => _durationMinutes = value ?? 0),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

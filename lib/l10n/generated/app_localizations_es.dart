@@ -662,6 +662,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get apiErrorConflict => 'Los datos ya existen o entran en conflicto.';
 
   @override
+  String get apiErrorBusy =>
+      'El destinatario está ocupado (en una llamada o transmisión en vivo).';
+
+  @override
   String get apiErrorValidation => 'Los datos enviados no son válidos.';
 
   @override

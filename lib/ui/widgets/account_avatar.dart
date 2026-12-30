@@ -12,6 +12,7 @@ class AccountAvatar extends StatelessWidget {
     this.fallbackIcon = Icons.person,
     this.backgroundColor,
     this.foregroundColor,
+    this.persist = true,
   });
 
   final Map<String, dynamic>? account;
@@ -20,6 +21,7 @@ class AccountAvatar extends StatelessWidget {
   final IconData fallbackIcon;
   final Color? backgroundColor;
   final Color? foregroundColor;
+  final bool persist;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +59,7 @@ class AccountAvatar extends StatelessWidget {
                 lowQuality: true,
                 thumbnailWidth: (radius * 2).round(),
                 errorWidget: const SizedBox.shrink(),
-                persist: true,
+                persist: persist,
               ),
             ],
           ),

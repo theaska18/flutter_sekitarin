@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -20,6 +22,12 @@ import 'live_guest_tiles.dart';
 import 'live_host_preview.dart';
 import 'live_widgets.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
+
+bool _nativeMediaPermission() =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
 
 class LiveHostScreen extends StatefulWidget {
   const LiveHostScreen({
@@ -538,8 +546,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
 
   Future<void> _refreshPreflight() async {
     try {
-      final cam = await Permission.camera.status;
-      final mic = await Permission.microphone.status;
+      final nativeGate = _nativeMediaPermission();
+      final cam = nativeGate
+          ? await Permission.camera.status
+          : PermissionStatus.granted;
+      final mic = nativeGate
+          ? await Permission.microphone.status
+          : PermissionStatus.granted;
       List<ConnectivityResult> results;
       try {
         results = await Connectivity().checkConnectivity();
@@ -556,7 +569,9 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   }
 
   Future<void> _requestPreflightPermissions() async {
-    await [Permission.camera, Permission.microphone].request();
+    if (_nativeMediaPermission()) {
+      await [Permission.camera, Permission.microphone].request();
+    }
     await _refreshPreflight();
   }
 
@@ -617,15 +632,17 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       if (title.isEmpty) return;
       if (_selected.isEmpty) return;
     }
-    final statuses = await [Permission.camera, Permission.microphone].request();
-    if (!mounted) return;
+    if (_nativeMediaPermission()) {
+      final statuses = await [Permission.camera, Permission.microphone].request();
+      if (!mounted) return;
+      if (statuses[Permission.camera] != PermissionStatus.granted ||
+          statuses[Permission.microphone] != PermissionStatus.granted) {
+        showErrorSnack(context, UiText.t(context, 'Kamera tidak dapat dimulai'));
+        return;
+      }
+    }
     await _refreshPreflight();
     if (!mounted) return;
-    if (statuses[Permission.camera] != PermissionStatus.granted ||
-        statuses[Permission.microphone] != PermissionStatus.granted) {
-      showErrorSnack(context, UiText.t(context, 'Kamera tidak dapat dimulai'));
-      return;
-    }
     setState(() => _starting = true);
     final editing = _editingLive;
     try {
@@ -723,17 +740,178 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         top: false,
-        child: ListTile(
-          dense: true,
-          leading: const Icon(Icons.delete_outline, color: Colors.red),
-          title: Text(UiText.t(sheetContext, 'Hapus komentar')),
-          onTap: () {
-            Navigator.of(sheetContext).pop();
-            _deleteComment(comment);
-          },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              dense: true,
+              leading: Icon(Icons.delete_outline, color: context.sekitar.danger),
+              title: Text(UiText.t(sheetContext, 'Hapus komentar')),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _deleteComment(comment);
+              },
+            ),
+            if (comment['user_id'] is int)
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.block, color: context.sekitar.danger),
+                title: Text(UiText.t(sheetContext, 'Blokir pengguna ini')),
+                subtitle: Text(
+                  UiText.t(
+                    sheetContext,
+                    'Pengguna tidak bisa mengirim komentar di live ini.',
+                  ),
+                  style: const TextStyle(fontSize: 11),
+                ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _banCommentUser(comment);
+                },
+              ),
+          ],
         ),
       ),
     );
+  }
+
+  Future<void> _banCommentUser(Map<String, dynamic> comment) async {
+    final userId = comment['user_id'];
+    if (userId is! int) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Blokir pengguna ini?')),
+        content: Text(
+          '${comment['display_name'] ?? ''}',
+          style: const TextStyle(fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Blokir')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await _s.banUser(userId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Pengguna diblokir.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _openModeration() async {
+    final live = _s.live ?? _live ?? const <String, dynamic>{};
+    var slow = (live['slow_mode_seconds'] as num?)?.toInt() ?? 0;
+    final words = TextEditingController(
+      text: '${live['blocked_words'] ?? ''}',
+    );
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Moderasi komentar')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  UiText.t(dialogContext, 'Mode lambat'),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final option in const [0, 5, 10, 30, 60])
+                      ChoiceChip(
+                        label: Text(
+                          option == 0
+                              ? UiText.t(dialogContext, 'Mati')
+                              : '$option ${UiText.t(dialogContext, 'dtk')}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        selected: slow == option,
+                        onSelected: (_) =>
+                            setDialogState(() => slow = option),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  UiText.t(
+                    dialogContext,
+                    'Penonton harus menunggu sebelum komentar berikutnya.',
+                  ),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: words,
+                  maxLines: 2,
+                  maxLength: 500,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Kata terlarang'),
+                    hintText: UiText.t(
+                      dialogContext,
+                      'Pisahkan dengan koma, mis. judi, spam',
+                    ),
+                    isDense: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Simpan')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final wordsValue = words.text.trim();
+    words.dispose();
+    if (saved != true || !mounted) return;
+    try {
+      await _s.updateModeration(
+        slowModeSeconds: slow,
+        blockedWords: wordsValue,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(UiText.t(context, 'Pengaturan moderasi disimpan.')),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
   }
 
   Future<void> _pinProduct(Map<String, dynamic> product) async {
@@ -1229,7 +1407,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           Icon(
             ok ? Icons.check_circle : Icons.error_outline,
             size: 15,
-            color: ok ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+            color: ok ? context.sekitar.success : context.sekitar.danger,
           ),
           const SizedBox(width: 4),
           Text(
@@ -1239,7 +1417,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
-              color: ok ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+              color: ok ? context.sekitar.success : context.sekitar.danger,
             ),
           ),
         ],
@@ -2058,10 +2236,10 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     final connected = _streamConnected && _streamError == null;
     final hasError = _streamError != null;
     final color = connected
-        ? const Color(0xFF22C55E)
+        ? context.sekitar.success
         : hasError
-            ? const Color(0xFFEF4444)
-            : const Color(0xFFF59E0B);
+            ? context.sekitar.danger
+            : context.sekitar.warningBright;
     final label = connected
         ? UiText.t(context, 'Terhubung')
         : hasError
@@ -2253,8 +2431,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             constraints: const BoxConstraints.tightFor(width: 36, height: 36),
             padding: EdgeInsets.zero,
             onPressed: () => _decideGuest(id, true),
-            icon: const Icon(Icons.check_rounded,
-                color: Color(0xFF4ADE80), size: 20),
+            icon: Icon(Icons.check_rounded,
+                color: context.sekitar.success, size: 20),
           ),
         ],
       ],
@@ -2292,7 +2470,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       tooltip: UiText.t(context, _muted ? 'Aktifkan mic' : 'Bisu mic'),
       color: _muted ? const Color(0xFFFCA5A5) : Colors.white,
       background: _muted
-          ? const Color(0xFF991B1B).withValues(alpha: 0.88)
+          ? context.sekitar.dangerOverlay.withValues(alpha: 0.88)
           : Colors.black.withValues(alpha: 0.34),
       onPressed: _toggleMute,
     );
@@ -2367,6 +2545,14 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             ],
           ),
         ),
+        if (showEnd) ...[
+          const SizedBox(width: 4),
+          _roundControl(
+            icon: Icons.shield_outlined,
+            tooltip: UiText.t(context, 'Moderasi komentar'),
+            onPressed: _openModeration,
+          ),
+        ],
         if (showShare) ...[
           const SizedBox(width: 4),
           _roundControl(
@@ -2390,8 +2576,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           _roundControl(
             icon: Icons.stop_circle_outlined,
             tooltip: UiText.t(context, 'Akhiri Live'),
-            color: const Color(0xFFFFD1D1),
-            background: const Color(0xFF991B1B).withValues(alpha: 0.85),
+            color: context.sekitar.onDangerContainer,
+            background: context.sekitar.dangerOverlay.withValues(alpha: 0.85),
             onPressed: _endLive,
           ),
         ],
@@ -2404,7 +2590,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 7, 6, 7),
       decoration: BoxDecoration(
-        color: const Color(0xFF991B1B).withValues(alpha: 0.94),
+        color: context.sekitar.dangerOverlay.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -2561,13 +2747,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           Icons.shopping_bag_outlined,
           '$_orderCount',
           UiText.t(context, 'Order dari live'),
-          color: const Color(0xFF4ADE80),
+          color: context.sekitar.success,
         ),
         _statPill(
           Icons.payments_outlined,
           formatMoney(_currency, _gmv),
           '',
-          color: const Color(0xFFFBBF24),
+          color: context.sekitar.warning,
         ),
       ],
       if (_peakViewerCount > 0 && _peakViewerCount > _viewerCount)
@@ -2575,7 +2761,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           Icons.trending_up,
           '$_peakViewerCount',
           UiText.t(context, 'Penonton puncak'),
-          color: const Color(0xFF60A5FA),
+          color: context.sekitar.info,
         ),
     ];
     if (wrap) {

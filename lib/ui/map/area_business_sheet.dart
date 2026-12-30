@@ -10,6 +10,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 /// Bottom sheet that lists the businesses inside one map area.
 ///
@@ -229,7 +230,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
     final area = widget.area;
     final type = '${area['type'] ?? 'building'}';
     final color =
-        type == 'area' ? const Color(0xFF16A34A) : const Color(0xFF2563EB);
+        type == 'area' ? context.sekitar.success : context.sekitar.info;
     final count = area['business_count'];
     final height = MediaQuery.sizeOf(context).height * 0.72;
     return SafeArea(
@@ -418,7 +419,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                                                       ),
                                                     ),
                                                     if (row['verified'] == true)
-                                                      const Padding(
+                                                      Padding(
                                                         padding:
                                                             EdgeInsets.only(
                                                                 left: 4),
@@ -426,7 +427,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                                                           Icons.verified,
                                                           size: 15,
                                                           color:
-                                                              Color(0xFF16A34A),
+                                                              context.sekitar.success,
                                                         ),
                                                       ),
                                                   ],

@@ -658,6 +658,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get apiErrorConflict => 'De gegevens bestaan al of conflicteren.';
 
   @override
+  String get apiErrorBusy =>
+      'De ontvanger is bezet (in een gesprek of livestream).';
+
+  @override
   String get apiErrorValidation => 'De verzonden gegevens zijn ongeldig.';
 
   @override

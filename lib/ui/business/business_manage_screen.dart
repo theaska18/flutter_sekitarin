@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -17,10 +18,28 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../orders/business_catalog_screen.dart';
+import '../orders/pos_screen.dart';
+import 'staff_screen.dart';
+import 'outlets_screen.dart';
+import 'loyalty_screen.dart';
+import 'analytics_screen.dart';
+import 'stock_movements_screen.dart';
+import 'booking_manage_screen.dart';
+import 'finance_screen.dart';
+import 'purchases_screen.dart';
+import 'recipe_screen.dart';
+import 'self_order_screen.dart';
+import 'payroll_screen.dart';
+import 'webhooks_screen.dart';
+import 'auto_reply_screen.dart';
+import 'events_screen.dart';
+import 'stock_forecast_screen.dart';
+import 'staff_shift_screen.dart';
 import '../profile/business_location_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/app_search_field.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 /// Business workspace opened from the Akun tab. Non-driver businesses manage
 /// their products/services here; the gear in the app bar opens the full
@@ -37,6 +56,7 @@ class BusinessManageScreen extends StatefulWidget {
 class _BusinessManageScreenState extends State<BusinessManageScreen> {
   Map<String, dynamic>? _account;
   List<Map<String, dynamic>> _services = [];
+  List<Map<String, dynamic>> _outlets = [];
   final Map<int, TextEditingController> _stockControllers = {};
   final TextEditingController _filterController = TextEditingController();
   final FocusNode _filterFocus = FocusNode();
@@ -335,7 +355,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         days.map((day) => dayLabels[day - 1]).join(', '),
       if (from.isNotEmpty && to.isNotEmpty) '$from–$to',
     ].join(' · ');
-    final amber = const Color(0xFFD97706);
+    final amber = context.sekitar.warningStrong;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -505,11 +525,21 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           'accounts/${widget.accountId}/services',
           query: {'include_inactive': '1'},
         ),
+        api.get(
+          'accounts/${widget.accountId}/outlets',
+          accountId: '${widget.accountId}',
+        ),
       ]);
       if (!mounted) return;
       final account = results[0] is Map ? results[0]['account'] : null;
       final services = results[1] is Map && results[1]['data'] is List
           ? (results[1]['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : <Map<String, dynamic>>[];
+      final outlets = results[2] is Map && (results[2] as Map)['data'] is List
+          ? ((results[2] as Map)['data'] as List)
               .whereType<Map>()
               .map((item) => Map<String, dynamic>.from(item))
               .toList()
@@ -522,6 +552,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             ? Map<String, dynamic>.from(account)
             : _account;
         _services = services;
+        _outlets = outlets;
         _loading = false;
       });
     } catch (error) {
@@ -541,6 +572,20 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     if (mounted) await _load();
   }
 
+  Future<void> _openRecipe(Map<String, dynamic> service) async {
+    final id = service['service_id'];
+    if (id is! int) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => RecipeScreen(
+          accountId: widget.accountId,
+          serviceId: id,
+          serviceName: '${service['name'] ?? ''}',
+        ),
+      ),
+    );
+  }
+
   Future<void> _editService([
     Map<String, dynamic>? service,
     bool duplicate = false,
@@ -557,6 +602,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             service: service,
             duplicate: duplicate,
             currency: _currency,
+            outlets: _outlets,
           ),
         ),
       );
@@ -569,6 +615,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             duplicate: duplicate,
             currency: _currency,
             fullScreen: true,
+            outlets: _outlets,
           ),
         ),
       );
@@ -877,6 +924,175 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     );
   }
 
+  Future<void> _downloadCatalogTemplate() async {
+    final csv = [
+      'name,price,kind,unit,stock_quantity,discount_price,min_order,is_active,category,sku,weight_grams',
+      'Kopi Susu,18000,product,gelas,50,,1,true,Minuman,KOPI-01,250',
+      'Servis AC,75000,service,,, ,1,true,Jasa,AC-01,',
+    ].join('\n');
+    try {
+      await Share.shareXFiles(
+        [
+          XFile.fromData(
+            Uint8List.fromList(utf8.encode(csv)),
+            mimeType: 'text/csv',
+            name: 'template-katalog.csv',
+          ),
+        ],
+        subject: 'Template Katalog CSV',
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Template katalog diunduh.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _importFromPhotoAi() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+      maxWidth: 1600,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _loading = true);
+    try {
+      final api = context.read<AuthStore>().api;
+      final media = await api.uploadFile(
+        'media',
+        filePath: picked.path,
+        purpose: 'service',
+      );
+      final mediaId = media['media_id'] ??
+          (media['media'] is Map ? (media['media'] as Map)['media_id'] : null);
+      if (mediaId is! num) {
+        throw Exception(UiText.t(context, 'Upload gagal.'));
+      }
+      final data = await api.post(
+        'accounts/${widget.accountId}/services/import-ai',
+        {'media_id': mediaId.toInt()},
+        '${widget.accountId}',
+      );
+      if (!mounted) return;
+      final raw = data['item'];
+      if (raw is! Map) {
+        showErrorSnack(
+          context,
+          UiText.t(context, 'AI belum dapat membaca produk dari foto. Isi manual atau coba foto lain.'),
+        );
+        return;
+      }
+      final item = Map<String, dynamic>.from(raw);
+      final nameController = TextEditingController(text: '${item['name'] ?? ''}');
+      final priceController = TextEditingController(
+        text: '${item['price'] ?? 0}',
+      );
+      final descriptionController = TextEditingController(
+        text: '${item['description'] ?? ''}',
+      );
+      final categoryController = TextEditingController(
+        text: '${item['category'] ?? ''}',
+      );
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Produk dari foto')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  UiText.t(dialogContext, 'Foto produk berhasil dibaca. Periksa lalu simpan.'),
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: nameController,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(dialogContext).serviceName,
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: priceController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(dialogContext).servicePrice,
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: categoryController,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(dialogContext).catalogCategory,
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: descriptionController,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(dialogContext).serviceDescription,
+                    isDense: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Simpan produk')),
+            ),
+          ],
+        ),
+      );
+      final body = {
+        'name': nameController.text.trim(),
+        'price': double.tryParse(
+              priceController.text.replaceAll(RegExp(r'[^0-9.]'), ''),
+            ) ??
+            0,
+        'description': descriptionController.text.trim(),
+        'category': categoryController.text.trim(),
+        'kind': '${item['kind'] ?? 'product'}',
+        'unit': '${item['kind'] == 'service' ? '' : (item['unit'] ?? 'pcs')}',
+        'image_media_id': mediaId.toInt(),
+        'is_active': true,
+      };
+      nameController.dispose();
+      priceController.dispose();
+      descriptionController.dispose();
+      categoryController.dispose();
+      if (saved != true || !mounted || '${body['name']}'.isEmpty) return;
+      await api.post(
+        'accounts/${widget.accountId}/services',
+        body,
+        '${widget.accountId}',
+      );
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).serviceSaved)),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _importCsv() async {
     final l10n = AppLocalizations.of(context);
     final picked = await FilePicker.platform.pickFiles(
@@ -1130,6 +1346,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       onSelected: (value) {
         if (value == 'edit') {
           _editService(service);
+        } else if (value == 'recipe') {
+          _openRecipe(service);
         } else if (value == 'duplicate') {
           _editService(service, true);
         } else if (value == 'delete') {
@@ -1143,6 +1361,12 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             icon: Icons.edit_outlined,
             label: l10n.editService
           ),
+          if ('${service['kind']}' != 'ride')
+            (
+              value: 'recipe',
+              icon: Icons.restaurant_menu_outlined,
+              label: UiText.t(context, 'Resep & HPP')
+            ),
           (
             value: 'duplicate',
             icon: Icons.copy_all_outlined,
@@ -1473,6 +1697,147 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                         _importCsv();
                       } else if (value == 'preview') {
                         _openPreview();
+                      } else if (value == 'template') {
+                        _downloadCatalogTemplate();
+                      } else if (value == 'import_ai') {
+                        _importFromPhotoAi();
+                      } else if (value == 'staff') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => StaffScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'outlets') {
+                        Navigator.of(context)
+                            .push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => OutletsScreen(
+                                  accountId: widget.accountId,
+                                  accountName: '${_account?['display_name'] ?? ''}',
+                                ),
+                              ),
+                            )
+                            .then((_) => _load());
+                      } else if (value == 'loyalty') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => LoyaltyScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'analytics') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => AnalyticsScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'stock_movements') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => StockMovementsScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'booking') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => BookingManageScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'finance') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => FinanceScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'events') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ManageEventsScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'stock_forecast') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => StockForecastScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'auto_reply') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => AutoReplyScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'webhooks') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => WebhooksScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'payroll') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => PayrollScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'self_order') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => SelfOrderScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'purchases') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => PurchasesScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
+                      } else if (value == 'shifts') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => StaffShiftScreen(
+                              accountId: widget.accountId,
+                              accountName: '${_account?['display_name'] ?? ''}',
+                            ),
+                          ),
+                        );
                       }
                     },
                     itemBuilder: (_) => [
@@ -1515,7 +1880,229 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                           ],
                         ),
                       ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'template',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.description_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Template CSV')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'import_ai',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.auto_awesome_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Impor dari foto (AI)')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'staff',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.group_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Anggota & staf')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'outlets',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.storefront_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Outlet')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'loyalty',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.loyalty_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Loyalty pelanggan')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'analytics',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.insights_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Analitik bisnis')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'stock_movements',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.swap_vert, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Mutasi stok')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'booking',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.event_available_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Booking')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'finance',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Keuangan')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'events',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.event_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Event & tiket')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'stock_forecast',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.trending_down, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Prakiraan stok')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'auto_reply',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.quickreply_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Balasan otomatis')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'webhooks',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.webhook_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Integrasi & webhook')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'payroll',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.payments_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Payroll & absensi')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'self_order',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.qr_code_2, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Self-order QR & KDS')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'purchases',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.inventory_2_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Supplier & pembelian')),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        value: 'shifts',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.access_time_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(UiText.t(context, 'Absensi & shift')),
+                          ],
+                        ),
+                      ),
                     ],
+                  ),
+                if (!isDriver)
+                  IconButton(
+                    tooltip: UiText.t(context, 'Kasir'),
+                    onPressed: _account == null
+                        ? null
+                        : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => PosScreen(
+                                  accountId: widget.accountId,
+                                  account: _account!,
+                                ),
+                              ),
+                            ),
+                    icon: const Icon(Icons.point_of_sale_outlined),
                   ),
                 if (!isDriver)
                   IconButton(
@@ -1631,12 +2218,14 @@ class _ServiceDialog extends StatefulWidget {
     this.duplicate = false,
     this.currency = 'IDR',
     this.fullScreen = false,
+    this.outlets = const [],
   });
 
   final Map<String, dynamic>? service;
   final bool duplicate;
   final String currency;
   final bool fullScreen;
+  final List<Map<String, dynamic>> outlets;
 
   @override
   State<_ServiceDialog> createState() => _ServiceDialogState();
@@ -1665,6 +2254,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         : '${widget.service?['weight_grams']}',
   );
   late String _kind = '${widget.service?['kind'] ?? 'product'}';
+  late int? _outletId = (widget.service?['outlet_id'] as num?)?.toInt();
   late bool _trackStock = widget.service?['track_stock'] == true;
   late bool _active = widget.service?['is_active'] != false;
   late final TextEditingController _stock = TextEditingController(
@@ -1903,9 +2493,10 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       _dirty = true;
     });
     try {
-      final media = await context.read<AuthStore>().api.uploadFile(
+      final media = await context.read<AuthStore>().api.uploadBytes(
             'media',
-            filePath: picked.path,
+            bytes: await picked.readAsBytes(),
+            filename: picked.name,
             purpose: 'service',
           );
       final payload = media['media'];
@@ -1965,6 +2556,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       'duration_minutes': _kind == 'service'
           ? (int.tryParse(_duration.text) ?? 0)
           : null,
+      'outlet_id': _outletId,
       'is_active': _active,
       'available_days':
           _days.isEmpty ? null : (_days.toList()..sort()).join(','),
@@ -2404,6 +2996,35 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             }
           },
         ),
+        if (widget.outlets.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          DropdownButtonFormField<int?>(
+            initialValue: _outletId,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: UiText.t(context, 'Outlet')),
+            items: [
+              DropdownMenuItem<int?>(
+                value: null,
+                child: Text(UiText.t(context, 'Tanpa outlet')),
+              ),
+              for (final outlet in widget.outlets)
+                if (outlet['is_active'] != false)
+                  DropdownMenuItem<int?>(
+                    value: (outlet['outlet_id'] as num).toInt(),
+                    child: Text(
+                      '${outlet['name'] ?? ''}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+            ],
+            onChanged: (value) {
+              setState(() {
+                _outletId = value;
+                _dirty = true;
+              });
+            },
+          ),
+        ],
         const SizedBox(height: 8),
         TextField(
           controller: _category,

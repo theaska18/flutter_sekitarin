@@ -6,12 +6,16 @@ import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../config.dart';
+import '../core/client_platform.dart';
 import '../state/auth_store.dart';
 import '../l10n/ui_text.dart';
+import '../ui/calls/incoming_call_screen.dart';
 import '../ui/calls/webrtc_call_screen.dart';
+import 'call_notifier.dart';
 import 'call_session.dart';
 import 'pip_service.dart';
 import 'push_service.dart';
@@ -42,6 +46,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   int _screenRetries = 0;
   Timer? _heartbeat;
   bool _clearedStaleCallkit = false;
+  bool _incomingRouteOpen = false;
   bool _foreground = true;
   final Set<int> _seenIncoming = {};
 
@@ -186,8 +191,13 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _subscriptions.add(auth.ws.events.listen(_onWsEvent));
     _subscriptions.add(PushService.foregroundMessages.listen(_onPushMessage));
-    _subscriptions.add(FlutterCallkitIncoming.onEvent.listen(_onCallKitEvent));
-    _prepareCallKit();
+    if (!isDesktopClient) {
+      _subscriptions
+          .add(FlutterCallkitIncoming.onEvent.listen(_onCallKitEvent));
+      _prepareCallKit();
+    } else if (kIsWeb) {
+      _handleWebCallAction();
+    }
     if (_pendingAccept != null) {
       final pending = _pendingAccept!;
       _pendingAccept = null;
@@ -200,7 +210,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     _foreground = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) {
       // Drop any CallKit UI left behind by a declined/cancelled call.
-      if (_incoming == null && _active == null && _outgoing == null) {
+      if (!isDesktopClient && _incoming == null && _active == null && _outgoing == null) {
         unawaited(() async {
           try {
             await FlutterCallkitIncoming.endAllCalls();
@@ -265,6 +275,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _prepareCallKit() async {
+    if (isDesktopClient) return;
     try {
       await FlutterCallkitIncoming.requestNotificationPermission({
         'title': 'Izin notifikasi',
@@ -286,6 +297,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Dismiss call UI left behind by a previous crashed/killed call.
   Future<void> _clearStaleCallkit() async {
+    if (isDesktopClient) return;
     if (_clearedStaleCallkit) return;
     _clearedStaleCallkit = true;
     if (_incoming != null || _active != null || _outgoing != null || _joining) {
@@ -300,6 +312,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The app may have been killed when the user accepted a call. Resume it.
   Future<void> _resumeAcceptedCall() async {
+    if (isDesktopClient) return;
     try {
       final calls = await FlutterCallkitIncoming.activeCalls();
       for (final call in calls) {
@@ -377,7 +390,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
         // treated as a user hang-up; the in-app media takes over.
         if (answeredId != null) {
           _acceptedCalls.add(answeredId);
-          if (wasOutgoing) {
+          if (wasOutgoing && !isDesktopClient) {
             unawaited(FlutterCallkitIncoming.setCallConnected('call-$answeredId')
                 .catchError((_) {}));
           }
@@ -407,7 +420,10 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     final wasOutgoing =
         callId != null && _outgoing?['call_id'] == callId;
     final wasActive = callId != null && _active?['call_id'] == callId;
-    if (wasIncoming) _incoming = null;
+    if (wasIncoming) {
+      _incoming = null;
+      unawaited(closeCallNotification('call-$callId'));
+    }
     if (wasOutgoing) _outgoing = null;
     if (wasActive) _active = null;
     if (wasIncoming || wasOutgoing || wasActive) {
@@ -468,7 +484,10 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _presentIncoming(Map<String, dynamic> call) async {
-    if (!_foreground) return; // The FCM background handler rings instead.
+    // Mobile rings through the FCM background handler; web/desktop only have
+    // the WebSocket, so keep handling calls while the tab/window is in the
+    // background.
+    if (!_foreground && !isDesktopClient) return;
     final callId = _asInt(call['call_id']);
     if (callId != null &&
         (_seenIncoming.contains(callId) || _acceptedCalls.contains(callId))) {
@@ -511,6 +530,10 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _showCallKit(Map<String, dynamic> call) async {
     final callId = call['call_id'];
     unawaited(_ackRinging(callId, '${call['ring_token'] ?? ''}'));
+    if (isDesktopClient) {
+      await _showDesktopIncoming(call);
+      return;
+    }
     try {
       final active = await FlutterCallkitIncoming.activeCalls();
       if (active.any((item) => item.id == 'call-$callId')) return;
@@ -583,6 +606,78 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Handles notification click actions (`?call_action=accept|decline&call_id=`)
+  /// when the web app is opened from a push notification.
+  void _handleWebCallAction() {
+    final params = Uri.base.queryParameters;
+    final action = params['call_action'];
+    final callId = int.tryParse(params['call_id'] ?? '');
+    if (action == null || callId == null) return;
+    clearCallActionUrl();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final auth = _auth;
+      if (auth == null) return;
+      if (!auth.signedIn) {
+        // Wait briefly for session restore before acting on the call.
+        for (var i = 0; i < 30 && !auth.signedIn; i++) {
+          await Future.delayed(const Duration(milliseconds: 200));
+        }
+      }
+      if (action == 'accept') {
+        await acceptIncomingCall(callId);
+      } else if (action == 'decline') {
+        await declineIncomingCall(callId);
+      }
+    });
+  }
+
+  Future<void> _showDesktopIncoming(Map<String, dynamic> call) async {
+    final callId = _asInt(call['call_id']);
+    final caller = call['caller'] is Map
+        ? Map<String, dynamic>.from(call['caller'] as Map)
+        : <String, dynamic>{};
+    final name = '${caller['display_name'] ?? 'Panggilan'}';
+    final video = '${call['kind'] ?? 'voice'}' == 'video';
+    unawaited(showCallNotification(
+      id: 'call-$callId',
+      title: UiText.global(
+        video ? 'Panggilan video masuk' : 'Panggilan suara masuk',
+      ),
+      body: name,
+    ));
+    unawaited(() async {
+      try {
+        await SystemSound.play(SystemSoundType.alert);
+      } catch (_) {}
+    }());
+    if (_incomingRouteOpen) return;
+    final nav = navigatorKey.currentState;
+    if (nav == null) return;
+    _incomingRouteOpen = true;
+    try {
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) => IncomingCallScreen(call: call),
+        ),
+      );
+    } finally {
+      _incomingRouteOpen = false;
+    }
+  }
+
+  /// Accept an incoming call from the web/desktop incoming-call screen.
+  Future<void> acceptIncomingCall(int callId) async {
+    await closeCallNotification('call-$callId');
+    await _acceptIncoming({'call_id': callId});
+  }
+
+  /// Decline an incoming call from the web/desktop incoming-call screen.
+  Future<void> declineIncomingCall(int callId) async {
+    await closeCallNotification('call-$callId');
+    await _declineCallId(callId);
+  }
+
   Future<void> _ackRinging(dynamic callId, [String? ringToken]) async {
     final id = _asInt(callId);
     if (id == null) return;
@@ -594,6 +689,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _endCallKit(int callId) async {
+    if (isDesktopClient) return;
     _programmaticCallKitEnds.add(callId);
     try {
       await FlutterCallkitIncoming.endCall('call-$callId');
@@ -656,6 +752,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     _acceptedCalls.add(callId);
     _seenIncoming.add(callId);
     _incoming = null;
+    unawaited(closeCallNotification('call-$callId'));
     notifyListeners();
     try {
       final data = await auth.api.post('calls/$callId/answer');
@@ -693,6 +790,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _declineCallId(int callId) async {
     _incoming = null;
+    unawaited(closeCallNotification('call-$callId'));
     notifyListeners();
     try {
       await _auth?.api.post('calls/$callId/decline');
@@ -775,7 +873,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     _outgoing = call;
     notifyListeners();
     final callId = _asInt(call['call_id']);
-    if (callId != null) {
+    if (!isDesktopClient && callId != null) {
       final peer = call['peer'] is Map
           ? Map<String, dynamic>.from(call['peer'] as Map)
           : <String, dynamic>{};
@@ -817,6 +915,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _updateOutgoingNotification() async {
+    if (isDesktopClient) return;
     final params = _outgoingParams;
     if (params == null) return;
     try {
@@ -868,7 +967,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
         _active = call;
         _incoming = null;
         _acceptedCalls.add(callId);
-        if (wasOutgoing) {
+        if (wasOutgoing && !isDesktopClient) {
           unawaited(FlutterCallkitIncoming.setCallConnected('call-$callId')
               .catchError((_) {}));
         }
@@ -1017,7 +1116,11 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
     }
     var keepAlive = false;
     try {
-      await [Permission.microphone, Permission.camera].request();
+      if (!kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS)) {
+        await [Permission.microphone, Permission.camera].request();
+      }
       final host = Uri.tryParse(serverUrl)?.host ?? '';
       final closeReason = await _joinWebrtc(
         serverUrl: serverUrl,
@@ -1043,9 +1146,11 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
       if (_activeMeetCallId == callId) _activeMeetCallId = null;
       if (callId != null) {
         _mediaReadyCalls.remove(callId);
-        try {
-          await FlutterCallkitIncoming.endCall('call-$callId');
-        } catch (_) {}
+        if (!isDesktopClient) {
+          try {
+            await FlutterCallkitIncoming.endCall('call-$callId');
+          } catch (_) {}
+        }
       }
       if (group && callId != null) {
         final conversationId = _groupConversationForCall(callId);
@@ -1157,6 +1262,7 @@ class CallService extends ChangeNotifier with WidgetsBindingObserver {
           onConnected: () async {
             if (callId == null) return;
             _mediaReadyCalls.add(callId);
+            if (isDesktopClient) return;
             try {
               await FlutterCallkitIncoming.setCallConnected('call-$callId');
             } catch (_) {}

@@ -1,6 +1,7 @@
 import 'dart:ui' show FontVariation;
 
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 /// ByDerr wordmark: the blue app icon next to the app name.
 /// Uses the launcher icon asset so the in-app logo matches the home-screen icon.
@@ -67,7 +68,7 @@ class ByderrLogo extends StatelessWidget {
             vertical: height * 0.035,
           ),
           decoration: BoxDecoration(
-            color: const Color(0xFFF59E0B),
+            color: context.sekitar.warningBright,
             borderRadius: BorderRadius.circular(height * 0.14),
           ),
           child: Text(

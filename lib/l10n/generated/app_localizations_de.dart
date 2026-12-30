@@ -661,6 +661,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Daten existieren bereits oder stehen im Konflikt.';
 
   @override
+  String get apiErrorBusy =>
+      'Der Empfänger ist besetzt (in einem Anruf oder Livestream).';
+
+  @override
   String get apiErrorValidation => 'Die übermittelten Daten sind ungültig.';
 
   @override

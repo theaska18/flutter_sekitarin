@@ -14,6 +14,7 @@ import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import 'order_track_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 /// Personal-account chat order history (orders this user placed).
 class OrderHistoryScreen extends StatefulWidget {
@@ -109,9 +110,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final status = '${job['status'] ?? ''}';
     final statusLabel = broadcastStatusLabel(context, job);
     final statusColor = switch (status) {
-      'selesai' => const Color(0xFF16A34A),
+      'selesai' => context.sekitar.success,
       'batal' || 'kedaluwarsa' => scheme.error,
-      'mencari' || 'ditahan' => const Color(0xFFF59E0B),
+      'mencari' || 'ditahan' => context.sekitar.warningBright,
       _ => scheme.primary,
     };
     final driverMap = job['driver'] is Map
@@ -288,7 +289,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                       ? Icons.star
                                       : Icons.star_border,
                                   size: 15,
-                                  color: const Color(0xFFF59E0B),
+                                  color: context.sekitar.warningBright,
                                 ),
                             ],
                           ),
@@ -450,7 +451,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                       onPressed: () => setDialogState(() => stars = i),
                       icon: Icon(
                         i <= stars ? Icons.star : Icons.star_border,
-                        color: const Color(0xFFF59E0B),
+                        color: context.sekitar.warningBright,
                       ),
                     ),
                 ],
@@ -519,10 +520,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   Color _statusColor(ColorScheme scheme, String status) {
     return switch (status) {
-      'selesai' => const Color(0xFF16A34A),
+      'selesai' => context.sekitar.success,
       'dibatalkan' => scheme.error,
       'disetujui' => scheme.primary,
-      'ditawar' => const Color(0xFFF59E0B),
+      'ditawar' => context.sekitar.warningBright,
       _ => scheme.onSurfaceVariant,
     };
   }
@@ -579,7 +580,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                       onPressed: () => setDialogState(() => stars = i),
                       icon: Icon(
                         i <= stars ? Icons.star : Icons.star_border,
-                        color: const Color(0xFFF59E0B),
+                        color: context.sekitar.warningBright,
                       ),
                     ),
                 ],
@@ -779,10 +780,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                         if (order['driver_verified'] ==
                                             true) ...[
                                           const SizedBox(width: 4),
-                                          const Icon(
+                                          Icon(
                                             Icons.verified,
                                             size: 16,
-                                            color: Color(0xFF16A34A),
+                                            color: context.sekitar.success,
                                           ),
                                         ],
                                       ],
@@ -921,7 +922,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                                     ? Icons.star
                                                     : Icons.star_border,
                                                 size: 15,
-                                                color: const Color(0xFFF59E0B),
+                                                color: context.sekitar.warningBright,
                                               ),
                                           ],
                                         ),

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../core/api_exception.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../l10n/ui_text.dart';
+import './theme.dart';
 
 String accountName(Map<String, dynamic>? account) {
   if (account == null) return 'Akun';
@@ -71,40 +72,40 @@ IconData typeIcon(String? type) {
   }
 }
 
-Color typeColor(String? type) {
+Color typeColor(BuildContext context, String? type) {
   switch (type) {
     case 'driver_motor':
     case 'driver_mobil':
-      return const Color(0xFF1D4ED8);
+      return context.sekitar.info;
     case 'warung':
     case 'restoran':
-      return const Color(0xFFB45309);
+      return context.sekitar.warning;
     case 'tambal_ban':
     case 'jasa_umum':
-      return const Color(0xFF7C3AED);
+      return context.sekitar.accent;
     case 'terapis':
-      return const Color(0xFFBE185D);
+      return context.sekitar.accent;
     case 'jasa_panggilan':
-      return const Color(0xFF0F766E);
+      return context.sekitar.info;
     case 'kurir_makanan':
     case 'kurir_barang':
-      return const Color(0xFF047857);
+      return context.sekitar.successText;
     case 'apotek':
     case 'klinik':
-      return const Color(0xFFDC2626);
+      return context.sekitar.danger;
     case 'laundry':
     case 'cuci_kendaraan':
-      return const Color(0xFF0284C7);
+      return context.sekitar.info;
     case 'salon':
     case 'petshop':
-      return const Color(0xFFDB2777);
+      return context.sekitar.accent;
     case 'katering':
-      return const Color(0xFFB45309);
+      return context.sekitar.warning;
     case 'teknisi':
     case 'bengkel':
-      return const Color(0xFF7C3AED);
+      return context.sekitar.accent;
     default:
-      return const Color(0xFF0F766E);
+      return context.sekitar.info;
   }
 }
 
@@ -316,6 +317,24 @@ double realisticRouteSeconds(double meters, double routerSeconds) {
     traffic = 1.0; // malam
   }
   return base * 1.06 * traffic;
+}
+
+/// Traffic condition used for the ETA estimate (time-of-day congestion).
+/// Returns 0 = lancar, 1 = ramai, 2 = padat.
+int trafficLevel([DateTime? at]) {
+  final now = at ?? DateTime.now();
+  final hour = now.hour + now.minute / 60;
+  if ((hour >= 6 && hour < 9) || (hour >= 16 && hour < 19.5)) return 2;
+  if ((hour >= 9 && hour < 11) || (hour >= 11 && hour < 16)) return 1;
+  if (hour >= 19.5 && hour < 22) return 1;
+  return 0;
+}
+
+double trafficFactor([DateTime? at]) {
+  final level = trafficLevel(at);
+  if (level == 2) return 1.35;
+  if (level == 1) return 1.15;
+  return 1.0;
 }
 
 String formatDistance(dynamic meters) {
@@ -586,7 +605,13 @@ String messagePreview(Map<String, dynamic>? message) {
       return callMessagePreview(
           UiText.global, decodeOrderMessageBody(message['body']));
     default:
-      return '${message['body'] ?? ''}';
+      final body = '${message['body'] ?? ''}';
+      if (body.startsWith('e2ee:v1:')) {
+        return UiText.global('Pesan terenkripsi');
+      }
+      if (body.startsWith('sticker:')) return body.substring(8);
+      if (body.startsWith('gif:')) return 'GIF';
+      return body;
   }
 }
 
@@ -697,21 +722,21 @@ String orderStatusLabel(String? status) {
   }
 }
 
-Color orderStatusColor(String? status) {
+Color orderStatusColor(BuildContext context, String? status) {
   switch (status) {
     case 'pending':
-      return const Color(0xFFB45309);
+      return context.sekitar.warning;
     case 'accepted':
-      return const Color(0xFF1D4ED8);
+      return context.sekitar.info;
     case 'in_progress':
     case 'delivering':
-      return const Color(0xFF7C3AED);
+      return context.sekitar.accent;
     case 'completed':
-      return const Color(0xFF047857);
+      return context.sekitar.successText;
     case 'cancelled':
-      return const Color(0xFFB91C1C);
+      return context.sekitar.danger;
     default:
-      return const Color(0xFF475569);
+      return context.sekitar.muted;
   }
 }
 
@@ -763,6 +788,8 @@ String apiErrorMessage(BuildContext context, Object error) {
         return l10n.apiErrorNotFound;
       case 'conflict':
         return l10n.apiErrorConflict;
+      case 'busy':
+        return l10n.apiErrorBusy;
       case 'validation_error':
       case 'unprocessable':
         return l10n.apiErrorValidation;
@@ -856,18 +883,18 @@ String broadcastStatusLabel(
   final dark = Theme.of(context).brightness == Brightness.dark;
   if (dark) {
     return (
-      bg: const Color(0xFF3A2E12),
-      border: const Color(0xFF8A6A1F),
-      icon: const Color(0xFFFBBF24),
-      title: const Color(0xFFFDE68A),
-      body: const Color(0xFFE8D9A8),
+      bg: context.sekitar.warningContainer,
+      border: context.sekitar.warningBorder,
+      icon: context.sekitar.warning,
+      title: context.sekitar.onWarningContainer,
+      body: context.sekitar.warningBody,
     );
   }
   return (
-    bg: const Color(0xFFFFF3CD),
-    border: const Color(0xFFF0C36D),
-    icon: const Color(0xFF8A5A00),
-    title: const Color(0xFF5C4200),
-    body: const Color(0xFF6B5200),
+    bg: context.sekitar.warningContainer,
+    border: context.sekitar.warningBorder,
+    icon: context.sekitar.warningIcon,
+    title: context.sekitar.onWarningContainer,
+    body: context.sekitar.warningBody,
   );
 }

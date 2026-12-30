@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,9 +9,9 @@ import '../../config.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/local_image.dart';
 import '../widgets/app_dialog.dart';
-
-const Color _verifiedGreen = Color(0xFF16A34A);
+import '../theme.dart';
 
 /// Identity verification: a person verifies once with an identity card or
 /// driver's license and a selfie holding it. Approval verifies every account
@@ -38,8 +37,8 @@ class _IdentityVerificationScreenState
   String? _error;
   Map<String, dynamic>? _status;
   DateTime? _birthDate;
-  String? _ktpPath;
-  String? _selfiePath;
+  XFile? _ktpFile;
+  XFile? _selfieFile;
 
   @override
   void initState() {
@@ -109,9 +108,9 @@ class _IdentityVerificationScreenState
     if (file == null || !mounted) return;
     setState(() {
       if (selfie) {
-        _selfiePath = file.path;
+        _selfieFile = file;
       } else {
-        _ktpPath = file.path;
+        _ktpFile = file;
       }
     });
   }
@@ -132,12 +131,12 @@ class _IdentityVerificationScreenState
       showErrorSnack(context, l10nNik);
       return;
     }
-    if (_ktpPath == null) {
+    if (_ktpFile == null) {
       showErrorSnack(
           context, UiText.t(context, 'Foto dokumen identitas wajib diunggah.'));
       return;
     }
-    if (_selfiePath == null) {
+    if (_selfieFile == null) {
       showErrorSnack(
         context,
         UiText.t(context, 'Selfie memegang dokumen identitas wajib diunggah.'),
@@ -152,14 +151,16 @@ class _IdentityVerificationScreenState
     setState(() => _submitting = true);
     final api = context.read<AuthStore>().api;
     try {
-      final ktp = await api.uploadFile(
+      final ktp = await api.uploadBytes(
         'media',
-        filePath: _ktpPath!,
+        bytes: await _ktpFile!.readAsBytes(),
+        filename: _ktpFile!.name,
         purpose: 'document',
       );
-      final selfie = await api.uploadFile(
+      final selfie = await api.uploadBytes(
         'media',
-        filePath: _selfiePath!,
+        bytes: await _selfieFile!.readAsBytes(),
+        filename: _selfieFile!.name,
         purpose: 'document',
       );
       final ktpId = (ktp['media'] as Map?)?['media_id'];
@@ -196,8 +197,8 @@ class _IdentityVerificationScreenState
       await context.read<AuthStore>().refresh();
       if (!mounted) return;
       setState(() {
-        _ktpPath = null;
-        _selfiePath = null;
+        _ktpFile = null;
+        _selfieFile = null;
         _consent = false;
       });
       await _load();
@@ -293,7 +294,7 @@ class _IdentityVerificationScreenState
                   children: [
                     if (verified)
                       _StatusCard(
-                        color: _verifiedGreen,
+                        color: context.sekitar.success,
                         icon: Icons.verified,
                         title: UiText.t(context, 'Identitas terverifikasi'),
                         body: UiText.t(
@@ -303,7 +304,7 @@ class _IdentityVerificationScreenState
                       )
                     else if (pending)
                       _StatusCard(
-                        color: const Color(0xFFB45309),
+                        color: context.sekitar.warning,
                         icon: Icons.hourglass_top,
                         title: UiText.t(context, 'Menunggu peninjauan'),
                         body: UiText.t(
@@ -313,7 +314,7 @@ class _IdentityVerificationScreenState
                       )
                     else if (rejected) ...[
                       _StatusCard(
-                        color: const Color(0xFFB91C1C),
+                        color: context.sekitar.danger,
                         icon: Icons.error_outline,
                         title: UiText.t(context, 'Pengajuan ditolak'),
                         body: rejectReason.isNotEmpty
@@ -443,7 +444,7 @@ class _IdentityVerificationScreenState
                           Expanded(
                             child: _PhotoField(
                               label: UiText.t(context, 'Foto dokumen identitas'),
-                              path: _ktpPath,
+                              path: _ktpFile?.path,
                               onTap: () => _pickPhoto(selfie: false),
                               replaceLabel: UiText.t(context, 'Ganti foto'),
                             ),
@@ -452,7 +453,7 @@ class _IdentityVerificationScreenState
                           Expanded(
                             child: _PhotoField(
                               label: UiText.t(context, 'Selfie memegang dokumen identitas'),
-                              path: _selfiePath,
+                              path: _selfieFile?.path,
                               onTap: () => _pickPhoto(selfie: true),
                               replaceLabel: UiText.t(context, 'Ganti foto'),
                             ),
@@ -509,8 +510,8 @@ class _IdentityVerificationScreenState
                             context,
                             'Batas percobaan tercapai. Hubungi dukungan.',
                           ),
-                          style: const TextStyle(
-                            color: Color(0xFFB91C1C),
+                          style: TextStyle(
+                            color: context.sekitar.danger,
                             fontSize: 12,
                           ),
                         ),
@@ -528,7 +529,7 @@ class _IdentityVerificationScreenState
                           ),
                         ),
                         style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFFB91C1C),
+                          foregroundColor: context.sekitar.danger,
                         ),
                       ),
                     ],
@@ -568,8 +569,8 @@ class _StepTile extends StatelessWidget {
             width: 22,
             height: 22,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Color(0xFF16A34A),
+            decoration: BoxDecoration(
+              color: context.sekitar.success,
               shape: BoxShape.circle,
             ),
             child: Text(
@@ -687,7 +688,7 @@ class _PhotoField extends StatelessWidget {
             : Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.file(File(path!), fit: BoxFit.cover),
+                  LocalImage(path!, fit: BoxFit.cover),
                   Positioned(
                     left: 0,
                     right: 0,

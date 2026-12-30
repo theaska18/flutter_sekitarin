@@ -638,6 +638,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get apiErrorConflict => '데이터가 이미 있거나 충돌합니다.';
 
   @override
+  String get apiErrorBusy => '상대방이 통화 중이거나 라이브 방송 중입니다.';
+
+  @override
   String get apiErrorValidation => '보낸 데이터가 올바르지 않습니다.';
 
   @override

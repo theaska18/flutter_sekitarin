@@ -14,6 +14,7 @@ import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
 import 'add_member_sheet.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class GroupInfoScreen extends StatefulWidget {
   const GroupInfoScreen({
@@ -180,9 +181,10 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     final auth = context.read<AuthStore>();
     final uploadFailed = UiText.t(context, 'Upload foto grup gagal.');
     try {
-      final media = await auth.api.uploadFile(
+      final media = await auth.api.uploadBytes(
         'media',
-        filePath: picked.path,
+        bytes: await picked.readAsBytes(),
+        filename: picked.name,
         purpose: 'avatar',
       );
       final payload = media['media'];
@@ -433,7 +435,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     color: _shareHighlighted
-                        ? const Color(0xFFFFE082).withValues(alpha: 0.3)
+                        ? context.sekitar.warningContainer.withValues(alpha: 0.3)
                         : Colors.transparent,
                   ),
                   child: Card(

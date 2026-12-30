@@ -2,10 +2,13 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../../config.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
@@ -13,12 +16,17 @@ import '../chat/chat_room_screen.dart';
 import '../map/directions_screen.dart';
 import '../../services/direction_service.dart';
 import '../../services/receipt_printer.dart';
+import '../../services/receipt_pdf.dart';
 import '../../services/thermal_printer_service.dart';
 import '../business/order_track_screen.dart';
 import '../common.dart';
+import 'tax_invoice_screen.dart';
 import '../widgets/rate_order_dialog.dart';
 import 'order_payment_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/app_network_image.dart';
+import '../widgets/signature_pad.dart';
+import '../theme.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   const OrderDetailScreen({
@@ -43,6 +51,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   String? _deliveryAddressLabel;
   String? _reverseCoords;
   bool _reverseBusy = false;
+  List<Map<String, dynamic>> _disputes = [];
+  bool _proofBusy = false;
 
   @override
   void initState() {
@@ -50,6 +60,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     _order = widget.initial;
     chatOrdersRefreshTick.addListener(_onOrdersTick);
     _load();
+    _loadDisputes();
     if (widget.initial != null) {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _ensureDeliveryAddress());
@@ -92,6 +103,918 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     } finally {
       if (mounted && !silent) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _loadDisputes() async {
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'orders/${widget.orderId}/disputes',
+          );
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : <Map<String, dynamic>>[];
+      if (mounted) setState(() => _disputes = rows);
+    } catch (_) {}
+  }
+
+  String _disputeReasonLabel(String reason) {
+    return switch (reason) {
+      'not_received' => UiText.t(context, 'Pesanan tidak diterima'),
+      'wrong_item' => UiText.t(context, 'Barang/jasa tidak sesuai'),
+      'damaged' => UiText.t(context, 'Barang rusak'),
+      'late' => UiText.t(context, 'Terlambat'),
+      'overcharge' => UiText.t(context, 'Biaya tidak sesuai'),
+      _ => UiText.t(context, 'Lainnya'),
+    };
+  }
+
+  String _refundMethodLabel(String? method) {
+    return switch (method) {
+      'cash_return' => UiText.t(context, 'Kembali tunai'),
+      'other' => UiText.t(context, 'Lainnya'),
+      _ => UiText.t(context, 'Transfer manual'),
+    };
+  }
+
+  String _disputeStatusLabel(String status) {
+    return switch (status) {
+      'accepted' => UiText.t(context, 'Diterima'),
+      'rejected' => UiText.t(context, 'Ditolak'),
+      'escalated' => UiText.t(context, 'Dieskalasi'),
+      'resolved' => UiText.t(context, 'Selesai'),
+      _ => UiText.t(context, 'Menunggu penjual'),
+    };
+  }
+
+  Future<int?> _pickAndUploadEvidence() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 75,
+      maxWidth: 1280,
+    );
+    if (picked == null) return null;
+    try {
+      final media = await context.read<AuthStore>().api.uploadFile(
+            'media',
+            filePath: picked.path,
+            purpose: 'service',
+          );
+      final id = media['media_id'] ?? (media['media'] is Map ? (media['media'] as Map)['media_id'] : null);
+      return id is num ? id.toInt() : null;
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+      return null;
+    }
+  }
+
+  Future<void> _openDispute() async {
+    final description = TextEditingController();
+    final requestedAmount = TextEditingController();
+    var reason = 'not_received';
+    var mediaId = null as int?;
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Ajukan komplain')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: reason,
+                  isDense: true,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Alasan'),
+                    isDense: true,
+                  ),
+                  items: [
+                    for (final code in const [
+                      'not_received',
+                      'wrong_item',
+                      'damaged',
+                      'late',
+                      'overcharge',
+                      'other',
+                    ])
+                      DropdownMenuItem(
+                        value: code,
+                        child: Text(_disputeReasonLabel(code)),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => reason = value);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: description,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Deskripsi masalah'),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: requestedAmount,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Jumlah refund yang diminta'),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final id = await _pickAndUploadEvidence();
+                    if (id != null) setDialogState(() => mediaId = id);
+                  },
+                  icon: Icon(
+                    mediaId == null
+                        ? Icons.add_photo_alternate_outlined
+                        : Icons.check_circle,
+                    size: 18,
+                  ),
+                  label: Text(
+                    mediaId == null
+                        ? UiText.t(dialogContext, 'Lampirkan foto bukti')
+                        : UiText.t(dialogContext, 'Foto terlampir'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Kirim')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final text = description.text.trim();
+    final requested = double.tryParse(requestedAmount.text.trim());
+    description.dispose();
+    requestedAmount.dispose();
+    if (submitted != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await context.read<AuthStore>().api.post('orders/${widget.orderId}/disputes', {
+        'reason': reason,
+        'description': text,
+        if (requested != null && requested > 0)
+          'requested_refund_amount': requested,
+        if (mediaId != null) 'evidence_media_id': mediaId,
+      });
+      await _loadDisputes();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Komplain dikirim.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _respondDispute(Map<String, dynamic> dispute) async {
+    final note = TextEditingController();
+    final action = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Tanggapi komplain')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('${dispute['description'] ?? ''}'),
+            const SizedBox(height: 10),
+            TextField(
+              controller: note,
+              decoration: InputDecoration(
+                labelText: UiText.t(dialogContext, 'Catatan'),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop('reject'),
+            child: Text(UiText.t(dialogContext, 'Tolak')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop('accept'),
+            child: Text(UiText.t(dialogContext, 'Terima & refund')),
+          ),
+        ],
+      ),
+    );
+    final text = note.text.trim();
+    note.dispose();
+    if (action == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await context.read<AuthStore>().api.post(
+        'orders/${widget.orderId}/disputes/${dispute['dispute_id']}',
+        {'action': action, 'note': text},
+      );
+      await _loadDisputes();
+      await _load(silent: true);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Tanggapan terkirim.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _escalateDispute(Map<String, dynamic> dispute) async {
+    final note = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Naikkan ke admin')),
+        content: TextField(
+          controller: note,
+          maxLines: 3,
+          decoration: InputDecoration(
+            labelText: UiText.t(dialogContext, 'Catatan (opsional)'),
+            isDense: true,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Kirim')),
+          ),
+        ],
+      ),
+    );
+    final text = note.text.trim();
+    note.dispose();
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await context.read<AuthStore>().api.post(
+            'orders/${widget.orderId}/disputes/${dispute['dispute_id']}/escalate',
+            {'note': text},
+          );
+      await _loadDisputes();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Komplain dieskalasi ke admin.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<int?> _uploadSignature() async {
+    final bytes = await showSignaturePad(
+      context,
+      title: UiText.t(context, 'Tanda tangan'),
+    );
+    if (bytes == null || bytes.isEmpty || !mounted) return null;
+    try {
+      final data = await context.read<AuthStore>().api.uploadBytes(
+            'media',
+            bytes: bytes,
+            filename: 'signature.png',
+            purpose: 'service',
+          );
+      final media = data['media'];
+      final id = data['media_id'] ??
+          (media is Map ? media['media_id'] : null);
+      return id is num ? id.toInt() : null;
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+      return null;
+    }
+  }
+
+  Future<void> _submitPickupProof() async {
+    final note = TextEditingController();
+    var mediaId = null as int?;
+    var signatureId = null as int?;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Bukti pengambilan')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: note,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Catatan (opsional)'),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final id = await _pickAndUploadEvidence();
+                    if (id != null) setDialogState(() => mediaId = id);
+                  },
+                  icon: Icon(
+                    mediaId == null
+                        ? Icons.add_a_photo_outlined
+                        : Icons.check_circle,
+                    size: 18,
+                  ),
+                  label: Text(
+                    mediaId == null
+                        ? UiText.t(dialogContext, 'Ambil foto bukti')
+                        : UiText.t(dialogContext, 'Foto terlampir'),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final id = await _uploadSignature();
+                    if (id != null) setDialogState(() => signatureId = id);
+                  },
+                  icon: Icon(
+                    signatureId == null
+                        ? Icons.draw_outlined
+                        : Icons.check_circle,
+                    size: 18,
+                  ),
+                  label: Text(
+                    signatureId == null
+                        ? UiText.t(dialogContext, 'Tanda tangan pengambil')
+                        : UiText.t(dialogContext, 'Tanda tangan tersimpan'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Simpan')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final noteText = note.text.trim();
+    note.dispose();
+    if (confirmed != true || !mounted) return;
+    setState(() => _proofBusy = true);
+    try {
+      await context.read<AuthStore>().api.post(
+        'orders/${widget.orderId}/pickup-proof',
+        {
+          if (mediaId != null) 'media_id': mediaId,
+          if (signatureId != null) 'signature_media_id': signatureId,
+          if (noteText.isNotEmpty) 'note': noteText,
+        },
+      );
+      await _load(silent: true);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Bukti pengambilan tersimpan.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _proofBusy = false);
+    }
+  }
+
+  Future<void> _submitProof() async {
+    final note = TextEditingController();
+    final otp = TextEditingController();
+    var mediaId = null as int?;
+    var signatureId = null as int?;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Bukti pengantaran')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: otp,
+                  keyboardType: TextInputType.number,
+                  maxLength: 4,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'OTP dari pemesan'),
+                    isDense: true,
+                  ),
+                ),
+                TextField(
+                  controller: note,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Catatan (opsional)'),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final id = await _pickAndUploadEvidence();
+                    if (id != null) setDialogState(() => mediaId = id);
+                  },
+                  icon: Icon(
+                    mediaId == null
+                        ? Icons.add_a_photo_outlined
+                        : Icons.check_circle,
+                    size: 18,
+                  ),
+                  label: Text(
+                    mediaId == null
+                        ? UiText.t(dialogContext, 'Ambil foto bukti')
+                        : UiText.t(dialogContext, 'Foto terlampir'),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final id = await _uploadSignature();
+                    if (id != null) setDialogState(() => signatureId = id);
+                  },
+                  icon: Icon(
+                    signatureId == null
+                        ? Icons.draw_outlined
+                        : Icons.check_circle,
+                    size: 18,
+                  ),
+                  label: Text(
+                    signatureId == null
+                        ? UiText.t(dialogContext, 'Tanda tangan penerima')
+                        : UiText.t(dialogContext, 'Tanda tangan tersimpan'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Simpan')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final noteText = note.text.trim();
+    final otpText = otp.text.trim();
+    note.dispose();
+    otp.dispose();
+    if (confirmed != true || !mounted) return;
+    setState(() => _proofBusy = true);
+    try {
+      await context.read<AuthStore>().api.post(
+        'orders/${widget.orderId}/delivery-proof',
+        {
+          if (mediaId != null) 'media_id': mediaId,
+          if (signatureId != null) 'signature_media_id': signatureId,
+          if (otpText.isNotEmpty) 'otp': otpText,
+          if (noteText.isNotEmpty) 'note': noteText,
+        },
+      );
+      await _load(silent: true);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Bukti pengantaran tersimpan.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _proofBusy = false);
+    }
+  }
+
+  Widget? _disputeProofCards(BuildContext context, ColorScheme scheme) {
+    final order = _order;
+    if (order == null) return null;
+    final proof = order['delivery_proof'] is Map
+        ? Map<String, dynamic>.from(order['delivery_proof'] as Map)
+        : <String, dynamic>{};
+    final pickupProof = order['pickup_proof'] is Map
+        ? Map<String, dynamic>.from(order['pickup_proof'] as Map)
+        : <String, dynamic>{};
+    final proofMedia = proof['media_id'];
+    final proofSignature = proof['signature_media_id'];
+    final pickupMedia = pickupProof['media_id'];
+    final pickupSignature = pickupProof['signature_media_id'];
+    final otp = '${order['delivery_otp'] ?? ''}';
+    final status = _status;
+    final active = ['accepted', 'in_progress', 'delivering'].contains(status);
+    final cards = <Widget>[];
+    if (_isCustomer && otp.isNotEmpty && active) {
+      cards.add(Card(
+        margin: EdgeInsets.zero,
+        color: scheme.primaryContainer.withValues(alpha: 0.5),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Icon(Icons.password, color: scheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      UiText.t(context, 'OTP pengantaran'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      otp,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 4,
+                      ),
+                    ),
+                    Text(
+                      UiText.t(context, 'Berikan OTP ini saat menerima barang.'),
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ));
+    }
+    if ((proofMedia is num && proofMedia > 0) ||
+        (proofSignature is num && proofSignature > 0)) {
+      cards.add(Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                UiText.t(context, 'Bukti pengantaran'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              if (proofMedia is num && proofMedia > 0)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: AppNetworkImage(
+                    url: AppConfig.absoluteUrl('/api/v1/media/${proofMedia.toInt()}'),
+                    height: 160,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              if (proofSignature is num && proofSignature > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: AppNetworkImage(
+                      url: AppConfig.absoluteUrl('/api/v1/media/${proofSignature.toInt()}'),
+                      height: 110,
+                      width: double.infinity,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              if ('${proof['note'] ?? ''}'.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    '${proof['note']}',
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ),
+              if ('${proof['at'] ?? ''}'.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    timeAgo('${proof['at']}'),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ));
+    }
+    if ((pickupMedia is num && pickupMedia > 0) ||
+        (pickupSignature is num && pickupSignature > 0) ||
+        '${pickupProof['note'] ?? ''}'.trim().isNotEmpty) {
+      cards.add(Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                UiText.t(context, 'Bukti pengambilan'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              if (pickupMedia is num && pickupMedia > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: AppNetworkImage(
+                      url: AppConfig.absoluteUrl('/api/v1/media/${pickupMedia.toInt()}'),
+                      height: 150,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              if (pickupSignature is num && pickupSignature > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: AppNetworkImage(
+                      url: AppConfig.absoluteUrl('/api/v1/media/${pickupSignature.toInt()}'),
+                      height: 100,
+                      width: double.infinity,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              if ('${pickupProof['note'] ?? ''}'.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    '${pickupProof['note']}',
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ));
+    }
+    if (_isProvider && active) {
+      cards.add(Align(
+        alignment: Alignment.centerLeft,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _proofBusy ? null : _submitProof,
+              icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+              label: Text(UiText.t(context, 'Unggah bukti pengantaran')),
+            ),
+            OutlinedButton.icon(
+              onPressed: _proofBusy ? null : _submitPickupProof,
+              icon: const Icon(Icons.inventory_2_outlined, size: 18),
+              label: Text(UiText.t(context, 'Unggah bukti pengambilan')),
+            ),
+          ],
+        ),
+      ));
+    }
+    if (_disputes.isNotEmpty) {
+      cards.add(Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                UiText.t(context, 'Komplain'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 4),
+              for (final dispute in _disputes)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _disputeReasonLabel('${dispute['reason']}'),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            _disputeStatusLabel('${dispute['status']}'),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: dispute['status'] == 'rejected'
+                                  ? scheme.error
+                                  : scheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if ('${dispute['description'] ?? ''}'.trim().isNotEmpty)
+                        Text(
+                          '${dispute['description']}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      if (dispute['requested_refund_amount'] is num)
+                        Text(
+                          '${UiText.t(context, 'Jumlah refund yang diminta')}: '
+                          '${formatMoney(_currency, dispute['requested_refund_amount'] as num)}',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      if ('${dispute['response_note'] ?? ''}'.trim().isNotEmpty)
+                        Text(
+                          '${dispute['response_note']}',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      if (dispute['refund_amount'] is num) ...[
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    '${dispute['refund_status'] ?? ''}' ==
+                                            'completed'
+                                        ? Icons.check_circle
+                                        : Icons.hourglass_top,
+                                    size: 14,
+                                    color:
+                                        '${dispute['refund_status'] ?? ''}' ==
+                                                'completed'
+                                            ? context.sekitar.success
+                                            : context.sekitar.warningStrong,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Text(
+                                      '${UiText.t(context, 'Refund')} '
+                                      '${formatMoney(_currency, (dispute['refund_amount'] as num))}'
+                                      ' · ${UiText.t(context, '${dispute['refund_status'] ?? ''}' == 'completed' ? 'Refund selesai' : 'Menunggu transfer manual')}',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                [
+                                  '${UiText.t(context, 'Metode')}: ${_refundMethodLabel(dispute['refund_method'] as String?)}',
+                                  if ('${dispute['refund_reference'] ?? ''}'
+                                      .trim()
+                                      .isNotEmpty)
+                                    '${UiText.t(context, 'Referensi')}: ${dispute['refund_reference']}',
+                                  if ('${dispute['refunded_at'] ?? ''}'
+                                      .trim()
+                                      .isNotEmpty)
+                                    '${UiText.t(context, 'Selesai')}: '
+                                        '${'${dispute['refunded_at']}'.split('T').first}',
+                                ].join(' · '),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (dispute['evidence_media_id'] is num)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: AppNetworkImage(
+                              url: AppConfig.absoluteUrl(
+                                '/api/v1/media/${(dispute['evidence_media_id'] as num).toInt()}',
+                              ),
+                              height: 110,
+                              width: 160,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      if (_isProvider &&
+                          ['open', 'escalated'].contains('${dispute['status']}'))
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: () => _respondDispute(dispute),
+                            child: Text(
+                              UiText.t(context, 'Tanggapi'),
+                            ),
+                          ),
+                        ),
+                      if (_isCustomer &&
+                          ['open', 'rejected'].contains('${dispute['status']}'))
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => _escalateDispute(dispute),
+                            child: Text(
+                              UiText.t(context, 'Naikkan ke admin'),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ));
+    }
+    if (_isCustomer &&
+        !['cancelled'].contains(status) &&
+        !_disputes.any((d) => ['open', 'escalated', 'rejected'].contains('${d['status']}'))) {
+      cards.add(Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          onPressed: _busy ? null : _openDispute,
+          icon: const Icon(Icons.report_problem_outlined, size: 18),
+          label: Text(UiText.t(context, 'Ajukan komplain')),
+        ),
+      ));
+    }
+    if (cards.isEmpty) return null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < cards.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          cards[i],
+        ],
+      ],
+    );
   }
 
   bool get _isCustomer {
@@ -292,10 +1215,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       );
       return;
     }
+    final provider = order['provider'] is Map
+        ? Map<String, dynamic>.from(order['provider'] as Map)
+        : <String, dynamic>{};
+    final items = order['items'] is List ? order['items'] as List : const [];
     if (!Platform.isAndroid) {
-      showErrorSnack(
+      await shareOrderReceiptPdf(
         context,
-        UiText.t(context, 'Cetak struk hanya tersedia di Android.'),
+        order: order,
+        provider: provider,
+        items: items,
+        currency: _currency,
       );
       return;
     }
@@ -312,10 +1242,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       }
     } catch (_) {}
     if (!mounted) return;
-    final provider = order['provider'] is Map
-        ? Map<String, dynamic>.from(order['provider'] as Map)
-        : <String, dynamic>{};
-    final items = order['items'] is List ? order['items'] as List : const [];
     final prefs = await SharedPreferences.getInstance();
     final lastAddress = prefs.getString('sekitar_thermal_printer');
     if (!mounted) return;
@@ -577,6 +1503,159 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  Future<void> _reviewService(Map<String, dynamic> item) async {
+    final serviceId = item['service_id'];
+    if (serviceId is! int || _status != 'completed') return;
+    var rating = 5;
+    final body = TextEditingController();
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Nilai produk')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${item['name'] ?? ''}',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var star = 1; star <= 5; star++)
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => setDialogState(() => rating = star),
+                        icon: Icon(
+                          star <= rating ? Icons.star : Icons.star_border,
+                          color: context.sekitar.warningBright,
+                          size: 30,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: body,
+                  maxLines: 3,
+                  maxLength: 500,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Tulis ulasan (opsional)'),
+                    isDense: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Kirim ulasan')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final text = body.text.trim();
+    body.dispose();
+    if (sent != true || !mounted) return;
+    try {
+      await context.read<AuthStore>().api.post(
+            'services/$serviceId/reviews/create',
+            {
+              'order_id': widget.orderId,
+              'rating': rating,
+              'body': text,
+            },
+          );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Ulasan produk dikirim.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _confirmReceipt() async {
+    if (_busy) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AppAlertDialog(
+        title: Text(UiText.t(dialogContext, 'Konfirmasi pesanan diterima')),
+        content: Text(UiText.t(
+          dialogContext,
+          'Dana escrow akan dilepas ke penjual setelah Anda konfirmasi.',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Ya')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await context
+          .read<AuthStore>()
+          .api
+          .post('orders/${widget.orderId}/confirm-receipt');
+      await _load(silent: true);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Pesanan dikonfirmasi. Dana diteruskan ke penjual.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _shareTrip() async {
+    if (_busy) return;
+    try {
+      final res = await context
+          .read<AuthStore>()
+          .api
+          .post('safety/trip-share', {'order_id': widget.orderId});
+      final url = '${res['url'] ?? ''}';
+      if (url.isEmpty) return;
+      await Share.share(
+        '${UiText.t(context, 'Bagikan perjalanan')}: $url',
+        subject: '${_order?['code'] ?? ''}',
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Tautan perjalanan siap dibagikan.'))),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        showErrorSnack(context, UiText.t(context, 'Gagal membuat tautan perjalanan.'));
+      }
+    }
+  }
+
   Future<void> _chat() async {
     final order = _order;
     if (order == null) return;
@@ -738,13 +1817,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           icon: const Icon(Icons.payments_outlined, size: 18),
           label: Text(UiText.t(context, 'Bayar sekarang')),
         ));
-      } else if (_status == 'completed' && _order?['rating'] == null) {
-        widgets.add(FilledButton.icon(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-          onPressed: _busy ? null : _rateOrder,
-          icon: const Icon(Icons.star_outline, size: 18),
-          label: Text(UiText.t(context, 'Beri penilaian')),
-        ));
+      } else if (_status == 'completed') {
+        if (_order?['escrow_pending'] == true) {
+          widgets.add(FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            onPressed: _busy ? null : _confirmReceipt,
+            icon: const Icon(Icons.verified_outlined, size: 18),
+            label: Text(UiText.t(context, 'Konfirmasi pesanan diterima')),
+          ));
+        }
+        if (_order?['is_pos'] != true && _order?['rating'] == null) {
+          widgets.add(OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            onPressed: _busy ? null : _rateOrder,
+            icon: const Icon(Icons.star_outline, size: 18),
+            label: Text(UiText.t(context, 'Beri penilaian')),
+          ));
+        }
       }
       return widgets;
     }
@@ -1157,8 +2246,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             ),
                           ),
                           if (rating != null) ...[
-                            const Icon(Icons.star,
-                                size: 14, color: Color(0xFFF59E0B)),
+                            Icon(Icons.star,
+                                size: 14, color: context.sekitar.warningBright),
                             const SizedBox(width: 2),
                             Text(
                               '$rating',
@@ -1461,6 +2550,33 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     color: _ReceiptColors.muted,
                                   ),
                                 ),
+                              if (_isCustomer &&
+                                  _status == 'completed' &&
+                                  item['service_id'] is int)
+                                InkWell(
+                                  onTap: () => _reviewService(Map<String, dynamic>.from(item)),
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.star_border,
+                                            size: 13,
+                                            color: _ReceiptColors.muted),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          UiText.t(context, 'Nilai produk'),
+                                          style: const TextStyle(
+                                            fontFamily: 'monospace',
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: _ReceiptColors.muted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -1673,7 +2789,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Icon(
                     i <= stars ? Icons.star : Icons.star_border,
                     size: 18,
-                    color: const Color(0xFFF59E0B),
+                    color: context.sekitar.warningBright,
                   ),
               ],
             ),
@@ -1727,7 +2843,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   leading: Icon(
                     Icons.circle,
                     size: 10,
-                    color: orderStatusColor(group['status'] as String?),
+                    color: orderStatusColor(context, group['status'] as String?),
                   ),
                   title: Text(orderStatusLabel(group['status'] as String?)),
                   subtitle: Text(
@@ -1819,6 +2935,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         const SizedBox(height: 14),
         infoCard,
       ],
+      if (_disputeProofCards(context, scheme) != null) ...[
+        const SizedBox(height: 14),
+        _disputeProofCards(context, scheme)!,
+      ],
       if (ratingCard != null) ...[
         const SizedBox(height: 14),
         ratingCard,
@@ -1853,6 +2973,34 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 tooltip: UiText.t(context, 'Rute ke pemesan'),
               ),
             ),
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              onPressed: _shareTrip,
+              icon: const Icon(Icons.share_location_outlined),
+              tooltip: UiText.t(context, 'Bagikan perjalanan'),
+            ),
+          ),
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TaxInvoiceScreen(orderId: widget.orderId),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.receipt_long_outlined),
+              tooltip: UiText.t(context, 'Faktur pajak'),
+            ),
+          ),
           SizedBox(
             width: 44,
             height: 44,

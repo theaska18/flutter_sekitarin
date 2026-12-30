@@ -13,6 +13,7 @@ import '../widgets/highlight_text.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/follow_button.dart';
 import 'account_profile_route.dart';
+import '../theme.dart';
 
 /// Followers / following list for an account, opened from the profile stats.
 class FollowListScreen extends StatefulWidget {
@@ -499,10 +500,10 @@ class _FollowListState extends State<_FollowList> {
                                           ),
                                           if (account['verified'] == true) ...[
                                             const SizedBox(width: 4),
-                                            const Icon(
+                                            Icon(
                                               Icons.verified,
                                               size: 13,
-                                              color: Color(0xFF16A34A),
+                                              color: context.sekitar.success,
                                             ),
                                           ],
                                         ],

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -25,8 +26,10 @@ import '../widgets/group_avatar.dart';
 import '../widgets/highlight_text.dart';
 import '../widgets/inline_message.dart';
 import 'chat_room_screen.dart';
+import '../feed/discover_search_screen.dart';
 import 'new_chat_sheet.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 /// Bumped by the shell whenever the Chat tab is opened so the list reloads
 /// unread counts after messages arrive in the background.
@@ -73,6 +76,8 @@ class _ChatListScreenState extends State<ChatListScreen>
   final TextEditingController _filterController = TextEditingController();
   String _query = '';
   String _scope = 'all';
+  final Set<int> _archived = {};
+  bool _showArchived = false;
   final Map<int, Map<int, String>> _typingUsers = {};
   final Map<String, Timer> _typingTimers = {};
   final Set<int> _subscribed = {};
@@ -102,9 +107,33 @@ class _ChatListScreenState extends State<ChatListScreen>
       duration: const Duration(milliseconds: 1100),
     );
     _wsSub = _ws.events.listen(_onWsEvent);
+    _loadArchived();
     CallService.instance.addListener(_onCallStateChanged);
     if (widget.active) _startPresencePoll();
     _load();
+  }
+
+  Future<void> _loadArchived() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('sekitar_archived_chats');
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is List && mounted) {
+        setState(() {
+          _archived
+            ..clear()
+            ..addAll(decoded.whereType<num>().map((e) => e.toInt()));
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveArchived() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('sekitar_archived_chats', jsonEncode(_archived.toList()));
+    } catch (_) {}
   }
 
   void _onCallStateChanged() {
@@ -593,6 +622,17 @@ class _ChatListScreenState extends State<ChatListScreen>
     final conversationId = item['conversation_id'] as int?;
     if (conversationId == null) return;
     final isGroup = item['type'] == 'group';
+    if (action == 'archive') {
+      setState(() {
+        if (_archived.contains(conversationId)) {
+          _archived.remove(conversationId);
+        } else {
+          _archived.add(conversationId);
+        }
+      });
+      await _saveArchived();
+      return;
+    }
     if (action == 'pin') {
       try {
         await context.read<AuthStore>().api.post(
@@ -800,6 +840,9 @@ class _ChatListScreenState extends State<ChatListScreen>
   List<Map<String, dynamic>> get _visibleItems {
     final query = _query.trim().toLowerCase();
     return _items.where((item) {
+      final id = item['conversation_id'];
+      final isArchived = id is int && _archived.contains(id);
+      if (_showArchived != isArchived) return false;
       switch (_scope) {
         case 'personal':
           if (item['type'] == 'group' || _isBusinessItem(item)) return false;
@@ -841,6 +884,18 @@ class _ChatListScreenState extends State<ChatListScreen>
           UiText.t(
             context,
             item['pinned'] == true ? 'Lepas pin' : 'Pin percakapan',
+          ),
+        ),
+        _menuItem(
+          'archive',
+          _archived.contains(item['conversation_id'])
+              ? Icons.unarchive_outlined
+              : Icons.archive_outlined,
+          UiText.t(
+            context,
+            _archived.contains(item['conversation_id'])
+                ? 'Keluarkan dari arsip'
+                : 'Arsipkan',
           ),
         ),
         if (isGroup)
@@ -978,6 +1033,16 @@ class _ChatListScreenState extends State<ChatListScreen>
                 ),
                 if (showActions) ...[
                   const SizedBox(width: 6),
+                  _filterActionButton(
+                    icon: Icons.manage_search_outlined,
+                    tooltip: UiText.t(context, 'Cari'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DiscoverSearchScreen(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   ValueListenableBuilder<int>(
                     valueListenable: callLogMissed,
                     builder: (context, missed, _) => _filterActionButton(
@@ -1060,6 +1125,47 @@ class _ChatListScreenState extends State<ChatListScreen>
                         _scope = scope.$1;
                       }),
                     ),
+                  ),
+                if (_archived.isNotEmpty)
+                  ChoiceChip(
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _showArchived
+                              ? Icons.inventory_2
+                              : Icons.inventory_2_outlined,
+                          size: 13,
+                          color: _showArchived
+                              ? scheme.onPrimary
+                              : scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text('${UiText.t(context, 'Arsip')} (${_archived.length})'),
+                      ],
+                    ),
+                    selected: _showArchived,
+                    showCheckmark: false,
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                    labelPadding: EdgeInsets.zero,
+                    shape: const StadiumBorder(),
+                    side: BorderSide(
+                      color: _showArchived
+                          ? scheme.primary
+                          : scheme.outlineVariant,
+                    ),
+                    labelStyle: TextStyle(
+                      fontSize: 11.5,
+                      color: _showArchived
+                          ? scheme.onPrimary
+                          : scheme.onSurfaceVariant,
+                    ),
+                    selectedColor: scheme.primary,
+                    onSelected: (_) => setState(() {
+                      _showArchived = !_showArchived;
+                    }),
                   ),
               ],
             ),
@@ -1334,25 +1440,25 @@ class _ChatListScreenState extends State<ChatListScreen>
                                               Row(
                                                 children: [
                                                   if (item['pinned'] == true)
-                                                    const Padding(
+                                                    Padding(
                                                       padding: EdgeInsets.only(
                                                           right: 4),
                                                       child: Icon(
                                                         Icons.push_pin,
                                                         size: 13,
                                                         color:
-                                                            Color(0xFF2563EB),
+                                                            context.sekitar.info,
                                                       ),
                                                     ),
                                                   if (item['muted'] == true)
-                                                    const Padding(
+                                                    Padding(
                                                       padding: EdgeInsets.only(
                                                           right: 4),
                                                       child: Icon(
                                                         Icons.notifications_off,
                                                         size: 13,
                                                         color:
-                                                            Color(0xFFDC2626),
+                                                            context.sekitar.danger,
                                                       ),
                                                     ),
                                                   if (_activeOrderConversations
@@ -1420,12 +1526,13 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                               ),
                                                             );
                                                           },
-                                                          child: const Icon(
+                                                          child: Icon(
                                                             Icons
                                                                 .share_location,
                                                             size: 14,
-                                                            color: Color(
-                                                                0xFF16A34A),
+                                                            color: context
+                                                                .sekitar
+                                                                .success,
                                                           ),
                                                         ),
                                                       ),
@@ -1447,8 +1554,9 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                                 'Draft: ',
                                                               ),
                                                               style: TextStyle(
-                                                                color: Color(
-                                                                    0xFF16A34A),
+                                                                color: context
+                                                                    .sekitar
+                                                                    .success,
                                                                 fontWeight:
                                                                     FontWeight
                                                                         .w700,
@@ -1688,17 +1796,17 @@ class _ActiveOrderIconState extends State<_ActiveOrderIcon>
         return Container(
           padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
-            color: const Color(0xFFF59E0B)
+            color: context.sekitar.warningBright
                 .withValues(alpha: 0.12 + 0.30 * t),
             shape: BoxShape.circle,
           ),
           child: Transform.scale(scale: 0.92 + 0.16 * t, child: child),
         );
       },
-      child: const Icon(
+      child: Icon(
         Icons.receipt_long,
         size: 13,
-        color: Color(0xFFB45309),
+        color: context.sekitar.warning,
       ),
     );
   }

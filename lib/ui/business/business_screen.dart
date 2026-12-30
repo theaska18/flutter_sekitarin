@@ -38,6 +38,7 @@ import 'business_manage_screen.dart';
 import '../../l10n/business_types.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 /// Shared max content width for the business dashboard header and lists so
 /// tablets keep a readable column instead of stretching rows edge to edge.
@@ -71,7 +72,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
   @override
   void initState() {
     super.initState();
-    _loadSummary();
+    if (widget.active) _loadSummary();
     chatOrdersRefreshTick.addListener(_loadSummary);
     broadcastOffersCount.addListener(_onOffersChanged);
   }
@@ -420,7 +421,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
           child: IndexedStack(
             index: _tab,
             children: [
-              _BusinessChatOrders(header: _businessAlerts(auth)),
+              _BusinessChatOrders(active: widget.active, header: _businessAlerts(auth)),
               if (hasBroadcast) const BroadcastTab(),
               const _BusinessAccounts(),
               _BusinessReport(
@@ -469,7 +470,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                     : null,
               ),
               clipBehavior: Clip.antiAlias,
-              padding: const EdgeInsets.all(3),
+              padding: const EdgeInsets.all(2),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final tabs = <Widget>[
@@ -635,8 +636,8 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     final fixed = '${account['location_mode']}' == 'fixed';
     final dark = Theme.of(context).brightness == Brightness.dark;
     final statusColor = active
-        ? (dark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
-        : (dark ? const Color(0xFFF87171) : const Color(0xFFDC2626));
+        ? (dark ? context.sekitar.success : context.sekitar.success)
+        : (dark ? context.sekitar.danger : context.sekitar.danger);
     final typeLabel = businessTypeName(
       context,
       account['type_code'] as String?,
@@ -680,8 +681,8 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                     ),
                     if (verified) ...[
                       const SizedBox(width: 3),
-                      const Icon(Icons.verified,
-                          size: 13, color: Color(0xFF16A34A)),
+                      Icon(Icons.verified,
+                          size: 13, color: context.sekitar.success),
                     ],
                   ],
                 ),
@@ -941,14 +942,15 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
         shape: const StadiumBorder(),
         label: Text(
           label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
         ),
         selected: _filter == value,
         showCheckmark: false,
         onSelected: (_) => setState(() => _filter = value),
-        materialTapTargetSize: MaterialTapTargetSize.padded,
-        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       );
     }
 
@@ -1015,7 +1017,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
         return ListView(
           // The Akun tab has no floating filter row, so the list starts just
           // below the tab bar instead of using the 102 dp order-list inset.
-          padding: EdgeInsets.only(top: wide ? 62 : 56, bottom: 150),
+          padding: EdgeInsets.only(top: 52, bottom: 150),
           children: [
             Center(
               child: ConstrainedBox(
@@ -1099,16 +1101,16 @@ class _BusinessTab extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: SizedBox(
-            height: 44,
+            height: 40,
             child: Stack(
+              fit: StackFit.expand,
               clipBehavior: Clip.none,
               children: [
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOut,
-                  margin: const EdgeInsets.symmetric(horizontal: 0.5),
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: selected
                         ? scheme.secondaryContainer
@@ -1127,6 +1129,7 @@ class _BusinessTab extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11.5,
+                            height: 1.1,
                             fontWeight:
                                 selected ? FontWeight.w700 : FontWeight.w500,
                           ),
@@ -1137,8 +1140,8 @@ class _BusinessTab extends StatelessWidget {
                 ),
                 if (badge > 0)
                   PositionedDirectional(
-                    top: 1,
-                    end: 5,
+                    top: 2,
+                    end: 4,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 3.5,
@@ -1346,7 +1349,7 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
                         size: 15,
                         color: (entry['net'] as num? ?? 0) < 0
                             ? scheme.error
-                            : const Color(0xFF16A34A),
+                            : context.sekitar.success,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -1384,7 +1387,7 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
                           fontWeight: FontWeight.w800,
                           color: (entry['net'] as num? ?? 0) < 0
                               ? scheme.error
-                              : const Color(0xFF16A34A),
+                              : context.sekitar.success,
                         ),
                       ),
                     ],
@@ -2615,7 +2618,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                   ),
                   Expanded(
                     child: _dayStat(sheetContext, 'Bersih',
-                        formatMoney(currency, net), const Color(0xFF16A34A)),
+                        formatMoney(currency, net), context.sekitar.success),
                   ),
                 ],
               ),
@@ -2627,8 +2630,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                   _statusPill(sheetContext, UiText.t(sheetContext, 'Tunai'),
                       cash,
                       Theme.of(sheetContext).brightness == Brightness.dark
-                          ? const Color(0xFF4ADE80)
-                          : const Color(0xFF15803D)),
+                          ? context.sekitar.success
+                          : context.sekitar.successText),
                   _statusPill(sheetContext,
                       UiText.t(sheetContext, 'Transfer'), transfer, scheme.primary),
                   _statusPill(
@@ -2636,8 +2639,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                       UiText.t(sheetContext, 'Belum dibayar'),
                       unpaid,
                       Theme.of(sheetContext).brightness == Brightness.dark
-                          ? const Color(0xFFF59E0B)
-                          : const Color(0xFFB45309)),
+                          ? context.sekitar.warningBright
+                          : context.sekitar.warning),
                 ],
               ),
             ],
@@ -3114,8 +3117,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                     UiText.t(context, 'Baru'),
                     _countStatus('terkirim') + _countStatus('ditawar'),
                     scheme.brightness == Brightness.dark
-                        ? const Color(0xFFF59E0B)
-                        : const Color(0xFFB45309),
+                        ? context.sekitar.warningBright
+                        : context.sekitar.warning,
                   ),
                   _statusPill(
                     context,
@@ -3128,8 +3131,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                     UiText.t(context, 'Selesai'),
                     _countStatus('selesai'),
                     scheme.brightness == Brightness.dark
-                        ? const Color(0xFF4ADE80)
-                        : const Color(0xFF16A34A),
+                        ? context.sekitar.success
+                        : context.sekitar.success,
                   ),
                   _statusPill(
                     context,
@@ -3326,7 +3329,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                     color: profit >= 0
-                        ? const Color(0xFF16A34A)
+                        ? context.sekitar.success
                         : scheme.error,
                   ),
                 ),
@@ -3353,7 +3356,7 @@ class _BusinessReportState extends State<_BusinessReport> {
               financeCell(UiText.t(context, 'Komisi'),
                   formatMoney(currency, commission), scheme.error),
               financeCell(UiText.t(context, 'Bersih'),
-                  formatMoney(currency, netRevenue), const Color(0xFF16A34A)),
+                  formatMoney(currency, netRevenue), context.sekitar.success),
             ],
           ),
           if (revenueDelta != null) ...[
@@ -3365,7 +3368,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                 fontSize: 9.5,
                 fontWeight: FontWeight.w600,
                 color: revenueDelta >= 0
-                    ? const Color(0xFF16A34A)
+                    ? context.sekitar.success
                     : scheme.error,
               ),
             ),
@@ -3383,8 +3386,8 @@ class _BusinessReportState extends State<_BusinessReport> {
               payChip(Icons.payments_outlined, UiText.t(context, 'Tunai'),
                   cashCount,
                   scheme.brightness == Brightness.dark
-                      ? const Color(0xFF4ADE80)
-                      : const Color(0xFF15803D)),
+                      ? context.sekitar.success
+                      : context.sekitar.successText),
               payChip(Icons.account_balance_outlined,
                   UiText.t(context, 'Transfer'), transferCount, scheme.primary),
               payChip(
@@ -3392,8 +3395,8 @@ class _BusinessReportState extends State<_BusinessReport> {
                   UiText.t(context, 'Belum dibayar'),
                   unpaidCount,
                   scheme.brightness == Brightness.dark
-                      ? const Color(0xFFF59E0B)
-                      : const Color(0xFFB45309)),
+                      ? context.sekitar.warningBright
+                      : context.sekitar.warning),
             ],
           ),
           const SizedBox(height: 6),
@@ -3558,7 +3561,7 @@ class _BusinessReportState extends State<_BusinessReport> {
           builder: (context, constraints) {
             if (constraints.maxWidth >= 900) {
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 62, 16, 112),
+                padding: const EdgeInsets.fromLTRB(16, 56, 16, 112),
                 children: [
                   Center(
                     child: ConstrainedBox(
@@ -3665,7 +3668,7 @@ class _BusinessReportState extends State<_BusinessReport> {
               );
             }
             return ListView(
-              padding: const EdgeInsets.fromLTRB(10, 62, 10, 112),
+              padding: const EdgeInsets.fromLTRB(10, 56, 10, 112),
               children: [
                 accountSelector,
                 balanceCard,
@@ -3823,9 +3826,10 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _BusinessChatOrders extends StatefulWidget {
-  const _BusinessChatOrders({this.header});
+  const _BusinessChatOrders({this.header, this.active = true});
 
   final Widget? header;
+  final bool active;
 
   @override
   State<_BusinessChatOrders> createState() => _BusinessChatOrdersState();
@@ -3841,7 +3845,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   /// Only animate while an order is actually active; a permanently repeating
   /// controller keeps the whole app at 60 fps in the background.
   void _syncBlink() {
-    final hasActive = _orders.any(_isOngoing);
+    final hasActive = widget.active && _orders.any(_isOngoing);
     if (hasActive && !_blink.isAnimating) {
       _blink.repeat(reverse: true);
     } else if (!hasActive && _blink.isAnimating) {
@@ -3873,7 +3877,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     chatOrdersRefreshTick.addListener(_loadSilently);
     _wsSub = context.read<AuthStore>().ws.events.listen(_onRealtime);
     _expiryTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted) return;
+      if (!mounted || !widget.active) return;
       var expired = false;
       for (final order in _orders) {
         if (!['terkirim', 'ditawar'].contains('${order['status']}')) continue;
@@ -3898,7 +3902,16 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       }
       businessListScrolled.value = elevated;
     });
-    _load();
+    if (widget.active) _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant _BusinessChatOrders oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) {
+      _syncBlink();
+      if (widget.active && _orders.isEmpty) _load();
+    }
   }
 
   @override
@@ -4024,7 +4037,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         final messenger = ScaffoldMessenger.maybeOf(context);
         messenger?.showSnackBar(SnackBar(
           content: Text(UiText.t(context, 'Pembayaran diterima')),
-          backgroundColor: const Color(0xFF16A34A),
+          backgroundColor: context.sekitar.success,
         ));
       }
       chatOrdersRefreshTick.value++;
@@ -4077,8 +4090,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                 ? 'Pembayaran diterima'
                 : 'Pembayaran gagal')),
         backgroundColor: nextPayment == 'paid'
-            ? const Color(0xFF16A34A)
-            : const Color(0xFFDC2626),
+            ? context.sekitar.success
+            : context.sekitar.danger,
       ));
     }
     if ('${merged['requester_name'] ?? ''}'.isEmpty) {
@@ -4467,7 +4480,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     if (!paid && !pendingPay && ['disetujui', 'selesai'].contains(status)) {
       final darkCash = Theme.of(context).brightness == Brightness.dark;
       final cashColor =
-          darkCash ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+          darkCash ? context.sekitar.success : context.sekitar.successText;
       widgets.add(TextButton.icon(
         onPressed: () => _run(order, 'mark-paid'),
         style: TextButton.styleFrom(
@@ -4475,7 +4488,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           padding: const EdgeInsets.symmetric(horizontal: 8),
           minimumSize: const Size(0, 40),
           tapTargetSize: MaterialTapTargetSize.padded,
-          backgroundColor: const Color(0xFF16A34A)
+          backgroundColor: context.sekitar.success
               .withValues(alpha: darkCash ? 0.22 : 0.12),
         ),
         icon: Icon(Icons.payments_outlined, size: 18, color: cashColor),
@@ -4671,7 +4684,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
 
   Widget _floatingFilters() {
     return Positioned(
-      top: 62,
+      top: 56,
       left: 12,
       right: 12,
       child: Align(
@@ -4687,7 +4700,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   double _topInset(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
     final extra = ((scale - 1).clamp(0.0, 1.5)) * 28.0;
-    return 118.0 + extra;
+    return 112.0 + extra;
   }
 
   Widget _searchRow(BuildContext context) {
@@ -5042,15 +5055,15 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final cashMarkable = !paid && !pendingTransfer;
     final darkCash = dark;
     final cashColor =
-        darkCash ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
-    final cashBg = const Color(0xFF16A34A)
+        darkCash ? context.sekitar.success : context.sekitar.successText;
+    final cashBg = context.sekitar.success
         .withValues(alpha: darkCash ? 0.22 : 0.12);
     final statusColor = switch (status) {
-      'selesai' => dark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A),
+      'selesai' => dark ? context.sekitar.success : context.sekitar.success,
       'dibatalkan' || 'kedaluwarsa' => scheme.error,
       'ditugaskan' || 'menuju_pickup' || 'diambil' || 'mengantar' =>
         scheme.primary,
-      'ditahan' => dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
+      'ditahan' => dark ? context.sekitar.warning : context.sekitar.warning,
       _ => scheme.onSurfaceVariant,
     };
     final distanceKm =
@@ -5658,13 +5671,13 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
 
   Color _marketStatusColor(String status, {required bool dark}) {
     return switch (status) {
-      'pending' => dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
-      'accepted' => dark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8),
+      'pending' => dark ? context.sekitar.warning : context.sekitar.warning,
+      'accepted' => dark ? context.sekitar.info : context.sekitar.info,
       'in_progress' || 'delivering' =>
-        dark ? const Color(0xFFC4B5FD) : const Color(0xFF7C3AED),
-      'completed' => dark ? const Color(0xFF4ADE80) : const Color(0xFF047857),
-      'cancelled' => dark ? const Color(0xFFFF8A80) : const Color(0xFFB91C1C),
-      _ => dark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+        dark ? context.sekitar.accent : context.sekitar.accent,
+      'completed' => dark ? context.sekitar.success : context.sekitar.successText,
+      'cancelled' => dark ? context.sekitar.danger : context.sekitar.danger,
+      _ => dark ? context.sekitar.muted : context.sekitar.muted,
     };
   }
 
@@ -5690,16 +5703,16 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final Color color;
     if (failed) {
       label = '${UiText.t(context, 'Gagal')} · $channelLabel';
-      color = dark ? const Color(0xFFFF8A80) : const Color(0xFFB91C1C);
+      color = dark ? context.sekitar.danger : context.sekitar.danger;
     } else if (paid) {
       label = '${UiText.t(context, 'Lunas')} · $channelLabel';
-      color = dark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+      color = dark ? context.sekitar.success : context.sekitar.successText;
     } else if (pending) {
       label = '${UiText.t(context, 'Menunggu')} · $channelLabel';
-      color = dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+      color = dark ? context.sekitar.warning : context.sekitar.warning;
     } else {
       label = '${UiText.t(context, 'Belum dibayar')} · $methodLabel';
-      color = dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+      color = dark ? context.sekitar.warning : context.sekitar.warning;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -6046,19 +6059,19 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final Color? background;
     if (failed) {
       label = '${UiText.t(context, 'Gagal')}${channel.isNotEmpty ? ' · ${_paymentChannelName(channel)}' : ''}';
-      color = dark ? const Color(0xFFFF8A80) : const Color(0xFFB91C1C);
+      color = dark ? context.sekitar.danger : context.sekitar.danger;
       background = color.withValues(alpha: dark ? 0.20 : 0.12);
     } else if (paid) {
       final method = channel.isNotEmpty
           ? _paymentChannelName(channel)
           : UiText.t(context, 'Tunai');
       label = '${UiText.t(context, 'Lunas')} · $method';
-      color = dark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+      color = dark ? context.sekitar.success : context.sekitar.successText;
       background = color.withValues(alpha: dark ? 0.20 : 0.12);
     } else if (pending) {
       label =
           '${UiText.t(context, 'Menunggu')} · ${_paymentChannelName(channel)}';
-      color = dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+      color = dark ? context.sekitar.warning : context.sekitar.warning;
       background = color.withValues(alpha: dark ? 0.20 : 0.12);
     } else {
       label = orderStatus == 'selesai'
@@ -6122,10 +6135,10 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     ? UiText.t(context, 'Sedang dijemput')
                     : _statusLabel(status);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final amber = dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+    final amber = dark ? context.sekitar.warning : context.sekitar.warning;
     final statusColor = switch (status) {
       'selesai' =>
-        dark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A),
+        dark ? context.sekitar.success : context.sekitar.success,
       'dibatalkan' || 'batal_diminta' => scheme.error,
       'disetujui' => scheme.primary,
       'ditawar' => amber,
@@ -6589,7 +6602,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     required int unreplied,
     required List<Map<String, dynamic>> businesses,
   }) {
-    const amber = Color(0xFFF59E0B);
+    final amber = context.sekitar.warningBright;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       decoration: BoxDecoration(
@@ -6617,7 +6630,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(left: 3, bottom: 2),
                         child: Icon(Icons.star, color: amber, size: 17),
                       ),
@@ -6761,7 +6774,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     required int value,
     required int total,
   }) {
-    const amber = Color(0xFFF59E0B);
+    final amber = context.sekitar.warningBright;
     final ratio = total <= 0 ? 0.0 : (value / total).clamp(0.0, 1.0);
     final selected = _starFilter == star;
     return InkWell(
@@ -6781,7 +6794,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                 ),
               ),
             ),
-            const Icon(Icons.star, size: 9, color: amber),
+            Icon(Icons.star, size: 9, color: amber),
             const SizedBox(width: 5),
             Expanded(
               child: ClipRRect(
@@ -6822,7 +6835,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     Map<String, dynamic> review,
     Map<int, String> businessNames,
   ) {
-    const amber = Color(0xFFF59E0B);
+    final amber = context.sekitar.warningBright;
     final rating = review['rating'] as int? ?? 0;
     final name = '${review['display_name'] ?? ''}';
     final body = '${review['body'] ?? ''}'.trim();
@@ -7072,7 +7085,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
               SizedBox(
                 width: 340,
                 child: ListView(
-                  padding: const EdgeInsets.only(top: 62, bottom: 24),
+                  padding: const EdgeInsets.only(top: 56, bottom: 24),
                   children: [header],
                 ),
               ),
@@ -7085,7 +7098,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                       onRefresh: _load,
                       child: ListView(
                         controller: _scroll,
-                        padding: const EdgeInsets.only(top: 62, bottom: 120),
+                        padding: const EdgeInsets.only(top: 56, bottom: 120),
                         children: rows,
                       ),
                     ),

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -12,8 +11,10 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
+import '../widgets/local_image.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/reel_filter.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -28,6 +29,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   final _caption = TextEditingController();
   final _promo = TextEditingController();
   final List<XFile> _images = [];
+  XFile? _video;
+  String _filter = 'none';
   bool _busy = false;
   bool _isPromo = false;
   int? _accountId;
@@ -143,21 +146,39 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   bool get _canShare =>
-      _caption.text.trim().isNotEmpty || _images.isNotEmpty;
+      _caption.text.trim().isNotEmpty ||
+      _images.isNotEmpty ||
+      _video != null;
 
   Future<void> _pickGallery() async {
-    if (_images.length >= 5) return;
+    if (_imageCount >= 5) return;
     final picked = await ImagePicker().pickMultiImage(
       imageQuality: 85,
       maxWidth: 1600,
     );
     if (picked.isEmpty || !mounted) return;
     setState(() {
-      _images.addAll(picked.take(5 - _images.length));
+      _images.addAll(picked.take(5 - _imageCount));
       _dirty = true;
     });
     _scheduleDraft();
   }
+
+  Future<void> _pickVideo() async {
+    if (_imageCount >= 5) return;
+    final picked = await ImagePicker().pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(seconds: 60),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _video = picked;
+      _dirty = true;
+    });
+    _scheduleDraft();
+  }
+
+  int get _imageCount => _images.length + (_video != null ? 1 : 0);
 
   Future<void> _pickCamera() async {
     if (_images.length >= 5) return;
@@ -277,10 +298,23 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final api = context.read<AuthStore>().api;
     try {
       final mediaIds = <int>[];
-      for (final image in _images) {
-        final media = await api.uploadFile(
+      if (_video != null) {
+        final media = await api.uploadBytes(
           'media',
-          filePath: image.path,
+          bytes: await _video!.readAsBytes(),
+          filename: _video!.name,
+          purpose: 'post',
+        );
+        final payload = media['media'];
+        if (payload is Map && payload['media_id'] != null) {
+          mediaIds.add(payload['media_id'] as int);
+        }
+      }
+      for (final image in _images) {
+        final media = await api.uploadBytes(
+          'media',
+          bytes: await image.readAsBytes(),
+          filename: image.name,
           purpose: 'post',
         );
         final payload = media['media'];
@@ -296,6 +330,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           'visibility': _visibility,
           'is_promo': business && _isPromo,
           'promo_text': business && _isPromo ? _promo.text.trim() : '',
+          if (_video != null) 'filter': _filter,
         },
         account?['account_id']?.toString(),
       );
@@ -520,8 +555,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: Image.file(
-                          File(image.path),
+                        child: LocalImage(
+                          image.path,
                           width: 100,
                           height: 110,
                           fit: BoxFit.cover,
@@ -613,29 +648,29 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ),
           ),
         const SizedBox(height: 12),
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
           children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _busy ? null : _pickGallery,
-                icon: const Icon(Icons.photo_library_outlined, size: 18),
-                label: Text(
-                  UiText.t(
-                    context,
-                    _images.isEmpty ? 'Pilih foto' : 'Tambah foto',
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _pickGallery,
+              icon: const Icon(Icons.photo_library_outlined, size: 18),
+              label: Text(
+                UiText.t(
+                  context,
+                  _images.isEmpty ? 'Pilih foto' : 'Tambah foto',
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _busy ? null : _pickCamera,
-                icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                label: Text(UiText.t(context, 'Kamera')),
-              ),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _pickCamera,
+              icon: const Icon(Icons.photo_camera_outlined, size: 18),
+              label: Text(UiText.t(context, 'Kamera')),
+            ),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _pickVideo,
+              icon: const Icon(Icons.video_library_outlined, size: 18),
+              label: Text(UiText.t(context, 'Video')),
             ),
           ],
         ),
@@ -763,6 +798,83 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   ),
                 ),
               ],
+              if (_video != null) ...[
+                const SizedBox(height: 8),
+                Container(
+                  height: 110,
+                  decoration: BoxDecoration(
+                    color: Colors.black87,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const Center(
+                        child: Icon(Icons.videocam_outlined,
+                            color: Colors.white, size: 40),
+                      ),
+                      Positioned(
+                        left: 8,
+                        right: 8,
+                        bottom: 6,
+                        child: Text(
+                          _video!.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: IconButton(
+                          icon: const Icon(Icons.cancel,
+                              color: Colors.white, size: 19),
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() {
+                                    _video = null;
+                                    _dirty = true;
+                                  }),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (_video != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  UiText.t(context, 'Filter video'),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final option in reelFilters)
+                      ChoiceChip(
+                        label: Text(
+                          UiText.t(context, option.labelKey),
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        selected: _filter == option.id,
+                        onSelected: (_) => setState(() {
+                          _filter = option.id;
+                          _dirty = true;
+                        }),
+                      ),
+                  ],
+                ),
+              ],
               if (_images.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 if (_images.length == 1)
@@ -770,8 +882,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     borderRadius: BorderRadius.circular(10),
                     child: AspectRatio(
                       aspectRatio: 16 / 9,
-                      child: Image.file(
-                        File(_images.first.path),
+                      child: LocalImage(
+                        _images.first.path,
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -784,8 +896,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       for (final image in _images.take(4))
                         ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.file(
-                            File(image.path),
+                          child: LocalImage(
+                            image.path,
                             width: 78,
                             height: 78,
                             fit: BoxFit.cover,

@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+import '../core/client_platform.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -86,7 +89,12 @@ class LocationService {
           permission == LocationPermission.deniedForever) {
         return;
       }
-      final settings = Platform.isAndroid
+      final settings = kIsWeb || isDesktopClient
+          ? const LocationSettings(
+              accuracy: LocationAccuracy.bestForNavigation,
+              distanceFilter: 1,
+            )
+          : Platform.isAndroid
           ? AndroidSettings(
               accuracy: LocationAccuracy.bestForNavigation,
               distanceFilter: 1,
@@ -136,14 +144,14 @@ class LocationService {
     required LocationAccuracy accuracy,
     required Duration timeLimit,
   }) async {
-    final enabled = await Geolocator.isLocationServiceEnabled();
-    if (!enabled) return null;
-    final permission = await _ensurePermission();
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      return null;
-    }
     try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) return null;
+      final permission = await _ensurePermission();
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return null;
+      }
       final position = await Geolocator.getCurrentPosition(
         locationSettings: LocationSettings(
           accuracy: accuracy,

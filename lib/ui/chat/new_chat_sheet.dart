@@ -398,8 +398,8 @@ class _NewChatSheetState extends State<NewChatSheet> {
                         token: context.read<AuthStore>().api.accessToken,
                         showStatusDot: online,
                         backgroundColor:
-                            typeColor(type).withValues(alpha: 0.15),
-                        foregroundColor: typeColor(type),
+                            typeColor(context, type).withValues(alpha: 0.15),
+                        foregroundColor: typeColor(context, type),
                       ),
                       title: Text(
                         '${item['alias'] ?? account['display_name'] ?? ''}',

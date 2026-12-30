@@ -204,6 +204,7 @@
   "apiErrorForbidden": "Du hast keine Berechtigung dafür.",
   "apiErrorNotFound": "Daten nicht gefunden.",
   "apiErrorConflict": "Die Daten existieren bereits oder stehen im Konflikt.",
+  "apiErrorBusy": "Der Empfänger ist besetzt (in einem Anruf oder Livestream).",
   "apiErrorValidation": "Die übermittelten Daten sind ungültig.",
   "apiErrorRateLimited": "Zu viele Versuche. Warte kurz.",
   "apiErrorServer": "Der Server hat Probleme. Später erneut versuchen.",

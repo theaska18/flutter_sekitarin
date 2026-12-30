@@ -7,6 +7,7 @@ import '../common.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class CommentsSheet extends StatefulWidget {
   const CommentsSheet({super.key, required this.post});
@@ -189,7 +190,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                               : Icons.favorite_border,
                           size: 18,
                           color: comment['liked'] == true
-                              ? Colors.red
+                              ? context.sekitar.danger
                               : Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         if ((comment['like_count'] as int? ?? 0) > 0) ...[

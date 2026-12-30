@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -32,6 +33,7 @@ class AppNetworkImage extends StatefulWidget {
     this.thumbnailWidth = 300,
     this.errorWidget,
     this.persist = false,
+    this.showProgress = true,
   });
 
   final String url;
@@ -46,10 +48,12 @@ class AppNetworkImage extends StatefulWidget {
   /// Store the bytes on disk (profile photos, chat images) instead of only in
   /// Flutter's in-memory image cache.
   final bool persist;
+  final bool showProgress;
 
   /// Removes a previously persisted image (e.g. when its chat message is
   /// deleted).
   static Future<void> evict(String url, {required int userId}) async {
+    if (kIsWeb) return;
     try {
       final base = await getApplicationSupportDirectory();
       final key = sha256.convert(utf8.encode('$url|$userId')).toString();
@@ -70,6 +74,7 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
   static const int _trimToBytes = 120 * 1024 * 1024;
   static const String _keyStorageName = 'sekitar_media_cache_key_v1';
   static final Map<String, Future<Uint8List?>> _inflight = {};
+  static final Map<String, Uint8List> _memoryCache = {};
   static int _writes = 0;
   static Uint8List? _mediaKey;
   static bool _mediaKeyTried = false;
@@ -166,53 +171,67 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
       _failed = false;
     });
     final key = _cacheKey();
+    if (widget.persist) {
+      final cachedBytes = _memoryCache.remove(key);
+      if (cachedBytes != null && cachedBytes.isNotEmpty) {
+        _memoryCache[key] = cachedBytes;
+        if (!mounted) return;
+        setState(() {
+          _bytes = cachedBytes;
+          _loading = false;
+        });
+        return;
+      }
+    }
     File? file;
-    try {
-      final dir = await _cacheDir();
-      file = File('${dir.path}${Platform.pathSeparator}$key');
-      if (await file.exists()) {
-        final raw = await file.readAsBytes();
-        Uint8List? bytes;
-        if (raw.isNotEmpty) {
-          if (CacheCipher.hasMagic(raw)) {
-            final key = await _ensureMediaKey();
-            bytes = key == null ? null : CacheCipher.decrypt(key, raw);
-            if (bytes == null) {
-              // Corrupt/tampered or missing key: drop and redownload.
-              try {
-                await file.delete();
-              } catch (_) {}
-            }
-          } else {
-            // Legacy plaintext image cache: migrate it to encrypted storage
-            // immediately (or delete it when no secure key is available).
-            bytes = raw;
-            final key = await _ensureMediaKey();
-            if (key != null) {
-              try {
-                await file.writeAsBytes(
-                  CacheCipher.encrypt(key, raw),
-                  flush: false,
-                );
-              } catch (_) {}
+    if (!kIsWeb) {
+      try {
+        final dir = await _cacheDir();
+        file = File('${dir.path}${Platform.pathSeparator}$key');
+        if (await file.exists()) {
+          final raw = await file.readAsBytes();
+          Uint8List? bytes;
+          if (raw.isNotEmpty) {
+            if (CacheCipher.hasMagic(raw)) {
+              final key = await _ensureMediaKey();
+              bytes = key == null ? null : CacheCipher.decrypt(key, raw);
+              if (bytes == null) {
+                // Corrupt/tampered or missing key: drop and redownload.
+                try {
+                  await file.delete();
+                } catch (_) {}
+              }
             } else {
-              try {
-                await file.delete();
-              } catch (_) {}
+              // Legacy plaintext image cache: migrate it to encrypted storage
+              // immediately (or delete it when no secure key is available).
+              bytes = raw;
+              final key = await _ensureMediaKey();
+              if (key != null) {
+                try {
+                  await file.writeAsBytes(
+                    CacheCipher.encrypt(key, raw),
+                    flush: false,
+                  );
+                } catch (_) {}
+              } else {
+                try {
+                  await file.delete();
+                } catch (_) {}
+              }
             }
           }
+          if (bytes != null && bytes.isNotEmpty) {
+            if (!mounted) return;
+            setState(() {
+              _bytes = bytes;
+              _loading = false;
+            });
+            return;
+          }
         }
-        if (bytes != null && bytes.isNotEmpty) {
-          if (!mounted) return;
-          setState(() {
-            _bytes = bytes;
-            _loading = false;
-          });
-          return;
-        }
+      } catch (_) {
+        file = null;
       }
-    } catch (_) {
-      file = null;
     }
     try {
       final target = file;
@@ -226,6 +245,12 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
           _failed = true;
         });
         return;
+      }
+      if (widget.persist) {
+        _memoryCache[key] = bytes;
+        if (_memoryCache.length > 160) {
+          _memoryCache.remove(_memoryCache.keys.first);
+        }
       }
       setState(() {
         _bytes = bytes;
@@ -249,7 +274,7 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
         .timeout(const Duration(seconds: 30));
     if (response.statusCode != 200) return null;
     final bytes = response.bodyBytes;
-    if (file != null) {
+    if (file != null && !kIsWeb) {
       try {
         final key = await _ensureMediaKey();
         if (key != null) {
@@ -324,29 +349,32 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
       cacheWidth: widget.lowQuality ? widget.thumbnailWidth : null,
       filterQuality:
           widget.lowQuality ? FilterQuality.low : FilterQuality.medium,
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) return child;
-        final value = progress.expectedTotalBytes != null
-            ? progress.cumulativeBytesLoaded / progress.expectedTotalBytes!
-            : null;
-        return SizedBox(
-          width: widget.width,
-          height: widget.height,
-          child: ColoredBox(
-            color: Colors.black12,
-            child: Center(
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  value: value,
+      loadingBuilder: widget.showProgress
+          ? (context, child, progress) {
+              if (progress == null) return child;
+              final value = progress.expectedTotalBytes != null
+                  ? progress.cumulativeBytesLoaded /
+                      progress.expectedTotalBytes!
+                  : null;
+              return SizedBox(
+                width: widget.width,
+                height: widget.height,
+                child: ColoredBox(
+                  color: Colors.black12,
+                  child: Center(
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        value: value,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
-        );
-      },
+              );
+            }
+          : null,
       errorBuilder: (_, __, ___) => _broken(),
     );
   }

@@ -7,6 +7,7 @@ import '../widgets/account_avatar.dart';
 
 import '../../services/call_service.dart';
 import '../../services/call_session.dart';
+import '../theme.dart';
 
 /// Small floating call window shown over the rest of the app after the call
 /// screen is minimised (InfinityOne style). Tap to expand, drag to move.
@@ -20,8 +21,8 @@ class MiniCallScreen extends StatefulWidget {
 class _MiniCallScreenState extends State<MiniCallScreen> {
   static const Color _surface = Color(0xFF111214);
   static const Color _surfaceHigh = Color(0xFF1E1F22);
-  static const Color _danger = Color(0xFFE5484D);
-  static const Color _accent = Color(0xFF4C8DFF);
+  Color get _danger => context.sekitar.danger;
+  Color get _accent => context.sekitar.info;
 
   final CallSession _session = CallSession.instance;
 

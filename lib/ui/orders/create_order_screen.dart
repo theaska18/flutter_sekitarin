@@ -15,6 +15,7 @@ import '../widgets/app_network_image.dart';
 import 'location_picker_screen.dart';
 import 'order_detail_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class CreateOrderScreen extends StatefulWidget {
   const CreateOrderScreen({
@@ -72,6 +73,16 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   bool _busy = false;
   List<Map<String, dynamic>> _vouchers = [];
   String? _voucherCode;
+  final _promoController = TextEditingController();
+  String? _promoAppliedCode;
+  num _promoDiscount = 0;
+  bool _promoBusy = false;
+  bool _loyaltyEnabled = false;
+  int _loyaltyBalance = 0;
+  String _loyaltyTier = '';
+  String _loyaltyNextTier = '';
+  int _loyaltyPointsToNext = 0;
+  bool _usePoints = false;
 
   String get _type =>
       orderTypeForAccount(widget.account['type_code'] as String?);
@@ -137,7 +148,29 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       _loadAddressHistory();
     }
     if (widget.liveId != null) _loadVouchers();
+    _loadLoyalty();
   }
+
+  Future<void> _loadLoyalty() async {
+    try {
+      final data = await context.read<AuthStore>().api.get(
+        'me/loyalty',
+        query: {'account_id': '${widget.account['account_id']}'},
+      );
+      if (!mounted) return;
+      setState(() {
+        _loyaltyEnabled = data is Map && data['enabled'] == true;
+        _loyaltyBalance = data is Map ? (data['balance'] as num?)?.toInt() ?? 0 : 0;
+        _loyaltyTier = data is Map ? '${data['tier'] ?? ''}' : '';
+        _loyaltyNextTier = data is Map ? '${data['next_tier'] ?? ''}' : '';
+        _loyaltyPointsToNext =
+            data is Map ? (data['points_to_next'] as num?)?.toInt() ?? 0 : 0;
+      });
+    } catch (_) {
+      // Loyalty is optional.
+    }
+  }
+
 
   Future<void> _loadVouchers() async {
     final liveId = widget.liveId;
@@ -172,6 +205,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   @override
   void dispose() {
     _notes.dispose();
+    _promoController.dispose();
     _addressFocus.removeListener(_onAddressFocus);
     _addressFocus.dispose();
     _address.dispose();
@@ -619,6 +653,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   }
 
   num get _voucherDiscount {
+    final code = _voucherCode;
+    if (code != null && code == _promoAppliedCode) {
+      return (_promoDiscount.clamp(0, _itemsTotal) * 100).round() / 100;
+    }
     final voucher = _selectedVoucher;
     if (voucher == null) return 0;
     final minSpend = (voucher['min_spend'] as num?)?.toDouble() ?? 0;
@@ -720,11 +758,19 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     return name.isNotEmpty ? name : null;
   }
 
+  num get _pointsDiscount {
+    if (!_usePoints || !_loyaltyEnabled || _loyaltyBalance <= 0) return 0;
+    final available = _itemsTotal - _voucherDiscount;
+    if (available <= 0) return 0;
+    final value = _loyaltyBalance < available ? _loyaltyBalance : available;
+    return (value * 100).round() / 100;
+  }
+
   num get _grandTotal {
     final delivery = _type == 'food' && _isDelivery
         ? _deliveryFeeEstimate
         : 0;
-    final total = _itemsTotal - _voucherDiscount + delivery;
+    final total = _itemsTotal - _voucherDiscount - _pointsDiscount + delivery;
     return total < 0 ? 0 : total;
   }
 
@@ -777,10 +823,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       return UiText.t(context, 'Jadwal tidak boleh di masa lalu.');
     }
     final voucher = _selectedVoucher;
-    if (_voucherCode != null && voucher == null) {
+    final isPromo = _voucherCode != null && _voucherCode == _promoAppliedCode;
+    if (_voucherCode != null && voucher == null && !isPromo) {
       return UiText.t(context, 'Kode voucher tidak valid.');
     }
-    if (voucher != null) {
+    if (voucher != null && !isPromo) {
       final minSpend = (voucher['min_spend'] as num?)?.toDouble() ?? 0;
       if (_itemsTotal < minSpend) {
         return UiText.t(context, 'Minimal belanja voucher belum terpenuhi.');
@@ -1025,6 +1072,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       }
       if (_voucherCode != null) {
         body['voucher_code'] = _voucherCode;
+      }
+      if (_pointsDiscount > 0) {
+        body['redeem_points'] = _pointsDiscount.floor();
       }
       if (_scheduledAt != null) {
         body['scheduled_at'] = _scheduledAt!.toUtc().toIso8601String();
@@ -1884,14 +1934,21 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     context,
                     UiText.t(context, 'Diskon'),
                     '-${formatMoney(currency, _discountTotal)}',
-                    color: const Color(0xFF059669),
+                    color: context.sekitar.successText,
                   ),
                 if (_voucherDiscount > 0)
                   _priceRow(
                     context,
                     UiText.t(context, 'Voucher'),
                     '-${formatMoney(currency, _voucherDiscount)}',
-                    color: const Color(0xFF059669),
+                    color: context.sekitar.successText,
+                  ),
+                if (_pointsDiscount > 0)
+                  _priceRow(
+                    context,
+                    UiText.t(context, 'Poin loyalty'),
+                    '-${formatMoney(currency, _pointsDiscount)}',
+                    color: context.sekitar.successText,
                   ),
                 if (isDelivery)
                   _priceRow(
@@ -1987,18 +2044,19 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     ),
                   ],
                 ),
-                if (_discountTotal + _voucherDiscount > 0)
+                if (_discountTotal + _voucherDiscount + _pointsDiscount > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       UiText.t(context, 'Anda hemat {0}', [
                         formatMoney(
-                            currency, _discountTotal + _voucherDiscount),
+                            currency,
+                            _discountTotal + _voucherDiscount + _pointsDiscount),
                       ]),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF059669),
+                        color: context.sekitar.successText,
                       ),
                     ),
                   ),
@@ -2116,9 +2174,320 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     );
   }
 
-  Widget _voucherSection(BuildContext context, ColorScheme scheme) {
-    if (_vouchers.isEmpty) return const SizedBox.shrink();
+  Future<void> _applyPromo() async {
+    final code = _promoController.text.trim().toUpperCase();
+    if (code.isEmpty || _promoBusy) return;
+    setState(() => _promoBusy = true);
+    try {
+      final data = await context.read<AuthStore>().api.post(
+        'orders/promo-preview',
+        {
+          'provider_account_id': widget.account['account_id'],
+          'code': code,
+          'subtotal': _itemsTotal,
+        },
+      );
+      final discount = (data['discount'] as num?) ?? 0;
+      if (!mounted) return;
+      setState(() {
+        _promoAppliedCode = code;
+        _promoDiscount = discount;
+        _voucherCode = code;
+        _promoController.text = code;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(UiText.t(context, 'Promo diterapkan.'))),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _promoBusy = false);
+    }
+  }
+
+  Future<void> _openLoyaltyRewards() async {
+    final api = context.read<AuthStore>().api;
+    final accountId = widget.account['account_id'];
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          var loading = true;
+          var rewards = <Map<String, dynamic>>[];
+          var balance = _loyaltyBalance;
+          var loaded = false;
+          Future<void> load() async {
+            try {
+              final data = await api.get(
+                'me/loyalty/rewards',
+                query: {'account_id': '$accountId'},
+              );
+              if (data is Map) {
+                balance = (data['balance'] as num?)?.toInt() ?? 0;
+                rewards = data['rewards'] is List
+                    ? (data['rewards'] as List)
+                        .whereType<Map>()
+                        .map((e) => Map<String, dynamic>.from(e))
+                        .toList()
+                    : [];
+              }
+            } catch (error) {
+              if (mounted) showErrorSnack(context, error);
+            }
+            loading = false;
+          }
+
+          if (!loaded) {
+            loaded = true;
+            load().then((_) {
+              if (sheetContext.mounted) setSheetState(() {});
+            });
+          }
+          return SafeArea(
+            child: SizedBox(
+              height: MediaQuery.sizeOf(sheetContext).height * 0.55,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            UiText.t(sheetContext, 'Tukar poin'),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${UiText.t(sheetContext, 'Saldo')}: $balance poin',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: loading
+                        ? const Center(child: CircularProgressIndicator())
+                        : rewards.isEmpty
+                            ? Center(
+                                child: Text(
+                                  UiText.t(sheetContext, 'Belum ada hadiah.'),
+                                ),
+                              )
+                            : ListView.separated(
+                                itemCount: rewards.length,
+                                separatorBuilder: (_, __) =>
+                                    const Divider(height: 1),
+                                itemBuilder: (context, index) {
+                                  final reward = rewards[index];
+                                  final cost =
+                                      (reward['points_cost'] as num?)?.toInt() ??
+                                          0;
+                                  final stock = reward['stock'];
+                                  final soldOut = stock != null &&
+                                      (stock as num).toInt() <= 0;
+                                  final canRedeem =
+                                      !soldOut && balance >= cost;
+                                  return ListTile(
+                                    dense: true,
+                                    title: Text(
+                                      '${reward['name'] ?? ''}',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      [
+                                        '$cost poin',
+                                        if (stock != null) 'stok $stock',
+                                        if ('${reward['description'] ?? ''}'
+                                            .trim()
+                                            .isNotEmpty)
+                                          '${reward['description']}',
+                                      ].join(' · '),
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                    trailing: FilledButton.tonal(
+                                      onPressed: canRedeem
+                                          ? () async {
+                                              try {
+                                                final data = await api.post(
+                                                  'me/loyalty/redeem',
+                                                  {
+                                                    'account_id': accountId,
+                                                    'reward_id':
+                                                        reward['reward_id'],
+                                                  },
+                                                );
+                                                final redemption =
+                                                    data['redemption'];
+                                                final code = redemption is Map
+                                                    ? '${redemption['code'] ?? ''}'
+                                                    : '';
+                                                balance =
+                                                    (data['balance'] as num?)
+                                                            ?.toInt() ??
+                                                        balance;
+                                                if (mounted) {
+                                                  await _loadLoyalty();
+                                                }
+                                                if (sheetContext.mounted) {
+                                                  setSheetState(() {});
+                                                  await showDialog<void>(
+                                                    context: context,
+                                                    builder: (
+                                                      dialogContext,
+                                                    ) =>
+                                                        AlertDialog(
+                                                      title: Text(UiText.t(
+                                                        dialogContext,
+                                                        'Hadiah berhasil ditukar',
+                                                      )),
+                                                      content: Column(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          Text(
+                                                            '${reward['name'] ?? ''}',
+                                                            textAlign:
+                                                                TextAlign.center,
+                                                          ),
+                                                          const SizedBox(
+                                                            height: 8,
+                                                          ),
+                                                          SelectableText(
+                                                            code,
+                                                            style: const TextStyle(
+                                                              fontSize: 22,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w800,
+                                                              letterSpacing: 2,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            height: 6,
+                                                          ),
+                                                          Text(
+                                                            UiText.t(
+                                                              dialogContext,
+                                                              'Tunjukkan kode ini ke penjual saat mengambil hadiah.',
+                                                            ),
+                                                            textAlign:
+                                                                TextAlign.center,
+                                                            style:
+                                                                const TextStyle(
+                                                              fontSize: 11.5,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      actions: [
+                                                        FilledButton(
+                                                          onPressed: () =>
+                                                              Navigator.of(
+                                                                dialogContext,
+                                                              ).pop(),
+                                                          child: Text(
+                                                            UiText.t(
+                                                              dialogContext,
+                                                              'Tutup',
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  );
+                                                }
+                                              } catch (error) {
+                                                if (mounted) {
+                                                  showErrorSnack(context, error);
+                                                }
+                                              }
+                                            }
+                                          : null,
+                                      child: Text(
+                                        soldOut
+                                            ? UiText.t(context, 'Habis')
+                                            : UiText.t(context, 'Tukar'),
+                                        style: const TextStyle(fontSize: 11.5),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _loyaltySection(BuildContext context, ColorScheme scheme) {
+    if (!_loyaltyEnabled || _loyaltyBalance <= 0) return const SizedBox.shrink();
     final currency = '${widget.account['currency_code'] ?? 'IDR'}';
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SwitchListTile(
+            dense: true,
+            secondary: Icon(Icons.loyalty_outlined, color: scheme.primary),
+            title: Text(
+              UiText.t(context, 'Pakai poin loyalty'),
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              [
+                UiText.t(context, 'Saldo {0} poin · potongan hingga {1}', [
+                  '$_loyaltyBalance',
+                  formatMoney(currency, _loyaltyBalance),
+                ]),
+                if (_loyaltyTier.isNotEmpty) '· $_loyaltyTier',
+                if (_loyaltyNextTier.isNotEmpty && _loyaltyPointsToNext > 0)
+                  '· ${UiText.t(context, '{0} poin lagi ke {1}', ['$_loyaltyPointsToNext', _loyaltyNextTier])}',
+              ].join(' '),
+              style: const TextStyle(fontSize: 11.5),
+            ),
+            value: _usePoints,
+            onChanged: (value) => setState(() => _usePoints = value),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+              child: TextButton.icon(
+                onPressed: _openLoyaltyRewards,
+                icon: const Icon(Icons.card_giftcard_outlined, size: 16),
+                label: Text(UiText.t(context, 'Tukar poin')),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _voucherSection(BuildContext context, ColorScheme scheme) {
+    final currency = '${widget.account['currency_code'] ?? 'IDR'}';
+    final showPromo = widget.liveId == null;
+    if (_vouchers.isEmpty && !showPromo) return const SizedBox.shrink();
     return Card(
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -2143,31 +2512,106 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 7,
-              runSpacing: 7,
-              children: [
-                for (final voucher in _vouchers)
-                  ChoiceChip(
-                    selected: _voucherCode == voucher['code'],
-                    showCheckmark: false,
-                    onSelected: (_) {
-                      final code = '${voucher['code'] ?? ''}';
-                      setState(() {
-                        _voucherCode = _voucherCode == code ? null : code;
-                      });
-                    },
-                    label: Text(
-                      _voucherLabel(context, voucher, currency),
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
+            if (_vouchers.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 7,
+                runSpacing: 7,
+                children: [
+                  for (final voucher in _vouchers)
+                    ChoiceChip(
+                      selected: _voucherCode == voucher['code'],
+                      showCheckmark: false,
+                      onSelected: (_) {
+                        final code = '${voucher['code'] ?? ''}';
+                        setState(() {
+                          _voucherCode = _voucherCode == code ? null : code;
+                          if (_voucherCode != _promoAppliedCode) {
+                            _promoAppliedCode = null;
+                            _promoDiscount = 0;
+                          }
+                        });
+                      },
+                      label: Text(
+                        _voucherLabel(context, voucher, currency),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
+                ],
+              ),
+            ],
+            if (showPromo) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _promoController,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        prefixIcon: const Icon(
+                          Icons.local_offer_outlined,
+                          size: 17,
+                        ),
+                        hintText: UiText.t(context, 'Kode promo'),
+                      ),
+                      onSubmitted: (_) => _applyPromo(),
+                    ),
                   ),
-              ],
-            ),
+                  const SizedBox(width: 8),
+                  FilledButton.tonal(
+                    onPressed: _promoBusy ? null : _applyPromo,
+                    child: _promoBusy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(UiText.t(context, 'Pakai')),
+                  ),
+                ],
+              ),
+              if (_promoAppliedCode != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    children: [
+                      Icon(Icons.check_circle,
+                          size: 15, color: scheme.primary),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          '$_promoAppliedCode · −${formatMoney(currency, _promoDiscount)}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => setState(() {
+                          _promoAppliedCode = null;
+                          _promoDiscount = 0;
+                          _promoController.clear();
+                          if (_voucherCode != null &&
+                              _selectedVoucher == null) {
+                            _voucherCode = null;
+                          }
+                        }),
+                        child: Text(
+                          UiText.t(context, 'Hapus'),
+                          style: TextStyle(fontSize: 11.5, color: scheme.error),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ],
         ),
       ),
@@ -2284,6 +2728,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       _itemsSection(context, scheme),
       _fulfillmentSection(context, scheme),
       _voucherSection(context, scheme),
+      _loyaltySection(context, scheme),
       _notesSection(context, scheme),
     ];
     return Scaffold(
@@ -2485,7 +2930,7 @@ class _ServiceRow extends StatelessWidget {
                         fontSize: 12.5,
                         fontWeight:
                             hasDiscount ? FontWeight.w800 : FontWeight.w600,
-                        color: hasDiscount ? const Color(0xFFE11D48) : null,
+                        color: hasDiscount ? context.sekitar.accent : null,
                       ),
                     ),
                     if (stock != null)
@@ -2507,7 +2952,7 @@ class _ServiceRow extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFFD97706),
+                        color: context.sekitar.warningStrong,
                       ),
                     ),
                   ),

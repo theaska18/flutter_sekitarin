@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config.dart';
+import '../../core/client_platform.dart';
 import '../../core/api_exception.dart';
 import '../../state/locale_controller.dart';
 import '../widgets/language_sheet.dart';
@@ -16,6 +17,7 @@ import '../widgets/account_avatar.dart';
 import '../widgets/byderr_logo.dart';
 import 'pin_pad.dart';
 import 'forgot_password_screen.dart';
+import 'qr_login_dialog.dart';
 import 'register_screen.dart';
 import '../widgets/app_dialog.dart';
 
@@ -30,6 +32,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _totp = TextEditingController();
+  bool _totpRequired = false;
   bool _busy = false;
   bool _showPassword = false;
   bool _capsLock = false;
@@ -61,6 +65,7 @@ class _LoginScreenState extends State<LoginScreen> {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _email.dispose();
     _password.dispose();
+    _totp.dispose();
     super.dispose();
   }
 
@@ -71,9 +76,18 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      await context.read<AuthStore>().login(_email.text, _password.text);
+      await context.read<AuthStore>().login(
+        _email.text,
+        _password.text,
+        totp: _totpRequired ? _totp.text : null,
+      );
     } on ApiException catch (error) {
-      setState(() => _error = error.message);
+      setState(() {
+        if (error.code == 'totp_required') {
+          _totpRequired = true;
+        }
+        _error = error.message;
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -265,6 +279,88 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  /// Desktop browsers must sign in by scanning a QR with the signed-in phone.
+  Widget _buildWebQrLogin(
+    BuildContext context,
+    ThemeData theme,
+    AppLocalizations l10n,
+  ) {
+    final scheme = theme.colorScheme;
+    final panel = Container(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
+      ),
+      child: const QrLoginPanel(),
+    );
+    return Scaffold(
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Positioned(
+              top: 2,
+              right: 4,
+              child: _languageButton(context),
+            ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 900;
+                if (!wide) {
+                  return Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 44, 24, 24),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Center(child: ByderrLogo(height: 54)),
+                            const SizedBox(height: 14),
+                            Text(
+                              l10n.tagline,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            panel,
+                            const SizedBox(height: 16),
+                            _footer(context),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: _brandPanel(context, theme, l10n)),
+                    Expanded(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(32),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 420),
+                            child: panel,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildForm(
     BuildContext context,
     AuthStore auth,
@@ -384,6 +480,19 @@ class _LoginScreenState extends State<LoginScreen> {
                 : null,
             onFieldSubmitted: (_) => _submit(),
           ),
+          if (_totpRequired) ...[
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _totp,
+              keyboardType: TextInputType.number,
+              maxLength: 12,
+              decoration: InputDecoration(
+                labelText: UiText.t(context, 'Kode autentikator 2FA'),
+                prefixIcon: const Icon(Icons.verified_user_outlined),
+                counterText: '',
+              ),
+            ),
+          ],
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
@@ -440,6 +549,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final l10n = AppLocalizations.of(context);
     final auth = context.watch<AuthStore>();
     final saved = auth.savedSessions;
+    if (isDesktopClient) return _buildWebQrLogin(context, theme, l10n);
     return Scaffold(
       body: SafeArea(
         child: Stack(

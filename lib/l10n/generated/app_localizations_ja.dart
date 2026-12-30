@@ -639,6 +639,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiErrorConflict => 'データが既に存在するか競合しています。';
 
   @override
+  String get apiErrorBusy => '相手は通話中またはライブ配信中です。';
+
+  @override
   String get apiErrorValidation => '送信されたデータが無効です。';
 
   @override

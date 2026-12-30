@@ -13,6 +13,7 @@ import '../../state/auth_store.dart';
 import '../../state/last_location.dart';
 import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
+import '../theme.dart';
 
 /// Pick the pickup point and destination for a chat order. Points can be set by
 /// tapping the map, searching an address, or using the current location.
@@ -679,8 +680,8 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                         width: 40,
                         height: 40,
                         alignment: Alignment.topCenter,
-                        child: const Icon(Icons.location_on,
-                            color: Color(0xFF2563EB), size: 38),
+                        child: Icon(Icons.location_on,
+                            color: context.sekitar.info, size: 38),
                       ),
                     if (_end != null)
                       Marker(
@@ -688,8 +689,8 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                         width: 40,
                         height: 40,
                         alignment: Alignment.topCenter,
-                        child: const Icon(Icons.location_on,
-                            color: Color(0xFFE11D48), size: 40),
+                        child: Icon(Icons.location_on,
+                            color: context.sekitar.accent, size: 40),
                       ),
                   ],
                 ),
@@ -960,7 +961,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             const SizedBox(height: 6),
                             _PointRow(
                               icon: Icons.location_on,
-                              color: const Color(0xFF2563EB),
+                              color: context.sekitar.info,
                               role: UiText.t(context, 'Titik awal'),
                               label: _startLabel.isEmpty
                                   ? UiText.t(context, 'Belum dipilih')
@@ -990,7 +991,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             ),
                             _PointRow(
                               icon: Icons.location_on,
-                              color: const Color(0xFFE11D48),
+                              color: context.sekitar.accent,
                               role: UiText.t(context, 'Tujuan'),
                               label: _endLabel.isEmpty
                                   ? UiText.t(context, 'Belum dipilih')

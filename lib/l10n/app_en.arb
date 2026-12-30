@@ -239,6 +239,7 @@
   "apiErrorForbidden": "You do not have permission to do this.",
   "apiErrorNotFound": "Data not found.",
   "apiErrorConflict": "The data already exists or conflicts.",
+  "apiErrorBusy": "The recipient is busy (in a call or live stream).",
   "apiErrorValidation": "The submitted data is invalid.",
   "apiErrorRateLimited": "Too many attempts. Wait a moment.",
   "apiErrorServer": "The server is having problems. Try again later.",

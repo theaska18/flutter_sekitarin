@@ -220,12 +220,12 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                             },
                             secondary: CircleAvatar(
                               backgroundColor:
-                                  typeColor(account['type_code'] as String?)
+                                  typeColor(context, account['type_code'] as String?)
                                       .withValues(alpha: 0.15),
                               child: Icon(
                                 typeIcon(account['type_code'] as String?),
                                 color:
-                                    typeColor(account['type_code'] as String?),
+                                    typeColor(context, account['type_code'] as String?),
                               ),
                             ),
                             title: Text('${account['display_name'] ?? ''}'),

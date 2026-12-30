@@ -11,6 +11,7 @@ import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
 import '../../services/direction_service.dart';
 import '../../services/location_service.dart';
+import '../../services/offline_tile_cache.dart';
 import '../../state/auth_store.dart';
 import '../../state/search_focus.dart';
 import '../business/chat_order_screen.dart';
@@ -32,6 +33,7 @@ import '../widgets/theme_map_tile_layer.dart';
 import 'area_business_sheet.dart';
 import 'directions_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key, this.active = true});
@@ -858,8 +860,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   Color _areaColor(Map<String, dynamic> area) {
     return area['type'] == 'area'
-        ? const Color(0xFF16A34A)
-        : const Color(0xFF2563EB);
+        ? context.sekitar.success
+        : context.sekitar.info;
   }
 
   /// Jump to an area and open the list of businesses inside it.
@@ -937,12 +939,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // Blue is the default for every business; only a business that passed
     // business verification turns green, and a busy driver turns red.
     final color = busy
-        ? const Color(0xFFDC2626)
+        ? context.sekitar.danger
         : verified
-            ? const Color(0xFF16A34A)
+            ? context.sekitar.success
             : place['is_active'] == false
-                ? const Color(0xFF6B7280)
-                : const Color(0xFF2563EB);
+                ? context.sekitar.muted
+                : context.sekitar.info;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final isDriver =
         type != null && (type.startsWith('driver_') || type == 'courier');
@@ -1324,8 +1326,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         ),
                       ),
                       if (count > 0) ...[
-                        const Icon(Icons.star,
-                            size: 16, color: Color(0xFFF59E0B)),
+                        Icon(Icons.star,
+                            size: 16, color: context.sekitar.warningBright),
                         const SizedBox(width: 4),
                         Text(
                           average.toStringAsFixed(1),
@@ -1427,7 +1429,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                                     ? Icons.star
                                                     : Icons.star_border,
                                                 size: 13,
-                                                color: const Color(0xFFF59E0B),
+                                                color: context.sekitar.warningBright,
                                               ),
                                           ],
                                         ),
@@ -1582,10 +1584,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               ),
                               if (place['verified'] == true) ...[
                                 const SizedBox(width: 4),
-                                const Icon(
+                                Icon(
                                   Icons.verified,
                                   size: 18,
-                                  color: Color(0xFF16A34A),
+                                  color: context.sekitar.success,
                                 ),
                               ],
                               const SizedBox(width: 2),
@@ -1624,7 +1626,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 _sheetStatusBadge(
                                   sheetContext,
                                   UiText.t(sheetContext, 'Akunmu'),
-                                  const Color(0xFFB45309),
+                                  context.sekitar.warning,
                                 ),
                               ],
                               if (place['is_active'] == false) ...[
@@ -1632,14 +1634,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 _sheetStatusBadge(
                                   sheetContext,
                                   UiText.t(sheetContext, 'Tutup'),
-                                  const Color(0xFF475569),
+                                  context.sekitar.muted,
                                 ),
                               ] else if (type != null && type != 'personal') ...[
                                 const SizedBox(width: 6),
                                 _sheetStatusBadge(
                                   sheetContext,
                                   UiText.t(sheetContext, 'Buka'),
-                                  const Color(0xFF166534),
+                                  context.sekitar.successText,
                                 ),
                               ],
                               if (place['order_busy'] == true) ...[
@@ -1647,7 +1649,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 _sheetStatusBadge(
                                   sheetContext,
                                   UiText.t(sheetContext, 'Sibuk'),
-                                  const Color(0xFFB45309),
+                                  context.sekitar.warning,
                                 ),
                               ],
                             ],
@@ -1724,7 +1726,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                           ? Icons.star_half
                                           : Icons.star_border),
                                   size: 17,
-                                  color: const Color(0xFFF59E0B),
+                                  color: context.sekitar.warningBright,
                                 ),
                               const SizedBox(width: 6),
                               Text(
@@ -2242,11 +2244,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       isThreeLine: bioMatch,
       leading: CircleAvatar(
         radius: 14,
-        backgroundColor: typeColor(type).withValues(alpha: 0.15),
+        backgroundColor: typeColor(context, type).withValues(alpha: 0.15),
         child: Icon(
           typeIcon(type),
           size: 16,
-          color: typeColor(type),
+          color: typeColor(context, type),
         ),
       ),
       title: Text.rich(
@@ -2279,10 +2281,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (place['verified'] == true) ...[
-            const Icon(
+            Icon(
               Icons.verified,
               size: 16,
-              color: Color(0xFF16A34A),
+              color: context.sekitar.success,
             ),
             const SizedBox(width: 6),
           ],
@@ -2543,7 +2545,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     child: Icon(
                       Icons.location_on,
                       size: selfMarkerSize,
-                      color: const Color(0xFF1D4ED8),
+                      color: context.sekitar.info,
                       shadows: const [
                         Shadow(color: Colors.white, blurRadius: 3),
                         Shadow(color: Colors.black38, blurRadius: 6),
@@ -2556,10 +2558,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     width: 46,
                     height: 46,
                     alignment: Alignment.topCenter,
-                    child: const Icon(
+                    child: Icon(
                       Icons.location_on,
                       size: 46,
-                      color: Color(0xFFE11D48),
+                      color: context.sekitar.accent,
                       shadows: [
                         Shadow(color: Colors.white, blurRadius: 3),
                         Shadow(color: Colors.black38, blurRadius: 6),
@@ -2879,15 +2881,15 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: const Color(0xFFE11D48).withValues(alpha: 0.55),
+                          color: context.sekitar.accent.withValues(alpha: 0.55),
                           width: 2,
                         ),
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.location_on,
                       size: 44,
-                      color: Color(0xFFE11D48),
+                      color: context.sekitar.accent,
                       shadows: [
                         Shadow(color: Colors.white, blurRadius: 4),
                         Shadow(color: Colors.black38, blurRadius: 6),
@@ -3061,6 +3063,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     onPressed: _showLegend,
                     icon: Icons.legend_toggle,
                   ),
+                  _mapToolDivider(scheme),
+                  _mapToolButton(
+                    context,
+                    tooltip: UiText.t(context, 'Unduh peta offline'),
+                    onPressed: _downloadOfflineMap,
+                    icon: Icons.download_for_offline_outlined,
+                  ),
                 ],
               ),
             ),
@@ -3077,6 +3086,115 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ),
           ),
       ],
+    );
+  }
+
+  Future<void> _downloadOfflineMap() async {
+    final center = _userLocation ?? _center;
+    final radius = await showModalBottomSheet<double>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text(
+                UiText.t(sheetContext, 'Simpan area offline'),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Text(
+                UiText.t(
+                  sheetContext,
+                  'Pilih radius area yang akan diunduh untuk dipakai tanpa internet.',
+                ),
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.map_outlined),
+              title: Text(UiText.t(sheetContext, 'Radius {0} km', ['1'])),
+              onTap: () => Navigator.of(sheetContext).pop(1.0),
+            ),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.map_outlined),
+              title: Text(UiText.t(sheetContext, 'Radius {0} km', ['3'])),
+              onTap: () => Navigator.of(sheetContext).pop(3.0),
+            ),
+            const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+    if (radius == null || !mounted) return;
+    final progress = ValueNotifier<(int, int)>((0, 0));
+    if (mounted) {
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            title: Text(UiText.t(dialogContext, 'Unduh peta offline')),
+            content: ValueListenableBuilder<(int, int)>(
+              valueListenable: progress,
+              builder: (context, value, _) {
+                final total = value.$2;
+                final ratio = total > 0 ? value.$1 / total : null;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      total > 0
+                          ? UiText.t(context, 'Mengunduh peta… {0}%', [
+                              '${(ratio! * 100).round()}',
+                            ])
+                          : UiText.t(context, 'Menyiapkan peta…'),
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                    const SizedBox(height: 10),
+                    LinearProgressIndicator(value: ratio),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+    }
+    var count = 0;
+    try {
+      count = await OfflineTileCache.prefetchArea(
+        lat: center.latitude,
+        lng: center.longitude,
+        radiusKm: radius,
+        onProgress: (done, total) => progress.value = (done, total),
+      );
+    } catch (_) {}
+    if (mounted) Navigator.of(context, rootNavigator: true).maybePop();
+    progress.dispose();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          count > 0
+              ? UiText.t(context, 'Peta offline tersimpan ({0} tile).', [
+                  '$count',
+                ])
+              : UiText.t(context, 'Gagal mengunduh peta offline.'),
+        ),
+      ),
     );
   }
 
@@ -3149,13 +3267,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              row(Icons.location_on, const Color(0xFF1D4ED8),
+              row(Icons.location_on, context.sekitar.info,
                   UiText.t(sheetContext, 'Lokasi Anda')),
-              row(Icons.business, const Color(0xFF16A34A),
+              row(Icons.business, context.sekitar.success,
                   UiText.t(sheetContext, 'Area / bangunan')),
               row(Icons.storefront, scheme.primary,
                   UiText.t(sheetContext, 'Bisnis')),
-              row(Icons.local_taxi, const Color(0xFF2563EB),
+              row(Icons.local_taxi, context.sekitar.info,
                   UiText.t(sheetContext, 'Driver')),
             ],
           ),
@@ -3205,7 +3323,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                             dense: true,
                             leading: Icon(
                               typeIcon(type),
-                              color: typeColor(type),
+                              color: typeColor(context, type),
                               size: 22,
                             ),
                             title: Text(

@@ -12,8 +12,10 @@ import '../chat/chat_room_screen.dart';
 import '../widgets/account_type_avatar.dart';
 import '../../state/search_focus.dart';
 import '../widgets/app_search_field.dart';
+import 'call_recordings_screen.dart';
 import 'call_status_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 /// Phone call history for direct (1:1) calls.
 class CallLogScreen extends StatefulWidget {
@@ -685,7 +687,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
             ),
             if (peer['verified'] == true) ...[
               const SizedBox(width: 4),
-              const Icon(Icons.verified, size: 14, color: Color(0xFF16A34A)),
+              Icon(Icons.verified, size: 14, color: context.sekitar.success),
             ],
           ],
         ),
@@ -713,6 +715,16 @@ class _CallLogScreenState extends State<CallLogScreen> {
                   if (value == 'voice') _callBack(item, kind: 'voice');
                   if (value == 'video') _callBack(item, kind: 'video');
                   if (value == 'chat') _chatPeer(item);
+                  if (value == 'recordings') {
+                    final id = item['call_id'];
+                    if (id is int) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => CallRecordingsScreen(callId: id),
+                        ),
+                      );
+                    }
+                  }
                   if (value == 'delete') _deleteCall(item);
                 },
                 itemBuilder: (menuContext) => [
@@ -733,6 +745,12 @@ class _CallLogScreenState extends State<CallLogScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     value: 'chat',
                     child: Text(UiText.t(menuContext, 'Chat')),
+                  ),
+                  PopupMenuItem(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    value: 'recordings',
+                    child: Text(UiText.t(menuContext, 'Rekaman panggilan')),
                   ),
                   PopupMenuItem(
                     height: 40,

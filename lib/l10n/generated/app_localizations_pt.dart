@@ -660,6 +660,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get apiErrorConflict => 'Os dados já existem ou entram em conflito.';
 
   @override
+  String get apiErrorBusy =>
+      'O destinatário está ocupado (em chamada ou transmissão ao vivo).';
+
+  @override
   String get apiErrorValidation => 'Os dados enviados são inválidos.';
 
   @override

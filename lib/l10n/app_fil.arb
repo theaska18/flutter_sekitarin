@@ -204,6 +204,7 @@
   "apiErrorForbidden": "Wala kang pahintulot na gawin ito.",
   "apiErrorNotFound": "Hindi natagpuan ang data.",
   "apiErrorConflict": "Umiiral na ang data o may conflict.",
+  "apiErrorBusy": "Abala ang tatanggap (nasa tawag o live stream).",
   "apiErrorValidation": "Walang bisa ang ipinadalang data.",
   "apiErrorRateLimited": "Masyadong maraming pagtatangka. Maghintay lang.",
   "apiErrorServer": "May problema ang server. Subukan mamaya.",

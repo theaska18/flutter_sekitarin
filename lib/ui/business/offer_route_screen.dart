@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../l10n/ui_text.dart';
 import '../widgets/theme_map_tile_layer.dart';
+import '../theme.dart';
 
 /// Read-only route preview for a broadcast offer: only the pickup -> drop path
 /// on a map, with no navigation instructions or Start button.
@@ -155,9 +156,9 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                     child: Semantics(
                       label: widget.pickupLabel ??
                           UiText.t(context, 'Titik awal'),
-                      child: const Icon(
+                      child: Icon(
                         Icons.trip_origin,
-                        color: Color(0xFF2563EB),
+                        color: context.sekitar.info,
                         size: 28,
                         shadows: [
                           Shadow(color: Colors.white, blurRadius: 3),
@@ -174,9 +175,9 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                     child: Semantics(
                       label:
                           widget.dropLabel ?? UiText.t(context, 'Tujuan'),
-                      child: const Icon(
+                      child: Icon(
                         Icons.location_on,
-                        color: Color(0xFFE11D48),
+                        color: context.sekitar.accent,
                         size: 40,
                         shadows: [
                           Shadow(color: Colors.white, blurRadius: 3),

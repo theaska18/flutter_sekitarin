@@ -658,6 +658,10 @@ class AppLocalizationsMs extends AppLocalizations {
   String get apiErrorConflict => 'Data sudah wujud atau bercanggah.';
 
   @override
+  String get apiErrorBusy =>
+      'Penerima sedang sibuk (dalam panggilan atau siaran langsung).';
+
+  @override
   String get apiErrorValidation => 'Data yang dihantar tidak sah.';
 
   @override

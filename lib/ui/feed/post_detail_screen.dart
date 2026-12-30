@@ -8,9 +8,12 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/app_network_image.dart';
+import '../widgets/reel_filter.dart';
+import '../widgets/video_attachment.dart';
 import '../profile/account_profile_route.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class PostDetailScreen extends StatefulWidget {
   const PostDetailScreen({
@@ -191,6 +194,74 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
   }
 
+  Future<void> _boostPost() async {
+    final days = TextEditingController(text: '1');
+    final budget = TextEditingController(text: '5000');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AppAlertDialog(
+        title: Text(UiText.t(dialogContext, 'Promosikan (boost)')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: days,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: UiText.t(dialogContext, 'Durasi (hari)'),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: budget,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: UiText.t(dialogContext, 'Anggaran (Rp)'),
+                helperText: UiText.t(dialogContext, 'Anggaran boost minimal Rp5.000.'),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Simpan')),
+          ),
+        ],
+      ),
+    );
+    final d = int.tryParse(days.text.trim()) ?? 1;
+    final b = double.tryParse(budget.text.trim()) ?? 0;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    days.dispose();
+    budget.dispose();
+    if (ok != true || !mounted) return;
+    if (b < 5000) {
+      showErrorSnack(context, UiText.t(context, 'Anggaran boost minimal Rp5.000.'));
+      return;
+    }
+    try {
+      await context
+          .read<AuthStore>()
+          .api
+          .post('posts/${widget.postId}/boost', {'days': d, 'budget': b});
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Post berhasil di-boost.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
   Future<void> _deletePost() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -268,6 +339,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
+        titlePadding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+        contentPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
         title: Text(UiText.t(dialogContext, 'Laporkan post')),
         children: [
           for (final entry in <String, String>{
@@ -278,6 +351,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             'other': UiText.t(dialogContext, 'Lainnya'),
           }.entries)
             SimpleDialogOption(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               onPressed: () => Navigator.of(dialogContext).pop(entry.key),
               child: Text(entry.value),
             ),
@@ -354,6 +429,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               onSelected: (value) {
                 if (value == 'edit') _editPost();
                 if (value == 'delete') _deletePost();
+                if (value == 'boost') _boostPost();
               },
               itemBuilder: (context) => [
                 PopupMenuItem(
@@ -377,6 +453,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       const Icon(Icons.delete_outline, size: 18),
                       const SizedBox(width: 10),
                       Text(UiText.t(context, 'Hapus post')),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'boost',
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.campaign_outlined, size: 18),
+                      const SizedBox(width: 10),
+                      Text(UiText.t(context, 'Promosikan (boost)')),
                     ],
                   ),
                 ),
@@ -425,10 +513,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 ),
                                 if (account['verified'] == true) ...[
                                   const SizedBox(width: 4),
-                                  const Icon(
+                                  Icon(
                                     Icons.verified,
                                     size: 14,
-                                    color: Color(0xFF16A34A),
+                                    color: context.sekitar.success,
                                   ),
                                 ],
                               ],
@@ -446,7 +534,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 6, vertical: 1),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF59E0B),
+                                        color: context.sekitar.warningBright,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
@@ -467,10 +555,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                           '${post['promo_text']}',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w600,
-                                            color: Color(0xFFB45309),
+                                            color: context.sekitar.warning,
                                           ),
                                         ),
                                       ),
@@ -492,17 +580,27 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   const SizedBox(height: 8),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: AspectRatio(
-                      aspectRatio: 4 / 3,
-                      child: AppNetworkImage(
-                        url: AppConfig.absoluteUrl(
-                            '${media.first['url'] ?? ''}'),
-                        headers: headers,
-                        fit: BoxFit.cover,
-                        lowQuality: true,
-                        thumbnailWidth: 720,
-                      ),
-                    ),
+                    child: '${media.first['mime'] ?? ''}'.startsWith('video/')
+                        ? ReelFilterWrap(
+                            filter: '${post['filter'] ?? 'none'}',
+                            child: VideoAttachment(
+                              url: AppConfig.absoluteUrl(
+                                  '${media.first['url'] ?? ''}'),
+                              headers: headers,
+                              fit: BoxFit.contain,
+                            ),
+                          )
+                        : AspectRatio(
+                            aspectRatio: 4 / 3,
+                            child: AppNetworkImage(
+                              url: AppConfig.absoluteUrl(
+                                  '${media.first['url'] ?? ''}'),
+                              headers: headers,
+                              fit: BoxFit.cover,
+                              lowQuality: true,
+                              thumbnailWidth: 720,
+                            ),
+                          ),
                   ),
                 ],
                 const SizedBox(height: 4),
@@ -516,7 +614,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             ? Icons.favorite
                             : Icons.favorite_border,
                         size: 20,
-                        color: post['liked'] == true ? Colors.red : null,
+                        color: post['liked'] == true ? context.sekitar.danger : null,
                       ),
                     ),
                     Text('${post['like_count'] ?? 0}'),
@@ -605,7 +703,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   : Icons.favorite_border,
                               size: 16,
                               color: comment['liked'] == true
-                                  ? Colors.red
+                                  ? context.sekitar.danger
                                   : Theme.of(context)
                                       .colorScheme
                                       .onSurfaceVariant,

@@ -19,6 +19,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class _RouteStep {
   _RouteStep({
@@ -123,6 +124,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   String? _currentStreet;
   LatLng? _streetAt;
   bool _navigating = false;
+  int? _liveTrafficLevel;
+  bool _liveTraffic = false;
   bool _follow = true;
   final FlutterTts _tts = FlutterTts();
   String _spokenKey = '';
@@ -214,11 +217,34 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       } else if (_route.length >= 2 && !_fitted) {
         _fitRoute();
       }
+      _loadTraffic();
     });
     _startPolling();
     if (_navigating) {
       _startNavigationStream();
       _motionAnim.repeat();
+    }
+  }
+
+  Future<void> _loadTraffic() async {
+    try {
+      final point = _user ?? _target;
+      final data = await context.read<AuthStore>().api.get(
+            'traffic',
+            query: {
+              'lat': '${point.latitude}',
+              'lng': '${point.longitude}',
+            },
+          );
+      if (!mounted || data is! Map) return;
+      final level = (data['level'] as num?)?.toInt();
+      if (level == null) return;
+      setState(() {
+        _liveTrafficLevel = level.clamp(0, 2);
+        _liveTraffic = data['live'] == true;
+      });
+    } catch (_) {
+      // Keep the local time-of-day estimate when the endpoint is unreachable.
     }
   }
 
@@ -685,6 +711,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     _switchedToNext = true;
     setState(() {
       _currentTarget = next;
+      _loadTraffic();
       _route = const [];
       _steps = const [];
       _stepIndexes = const [];
@@ -2012,6 +2039,49 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     return DateFormat('HH:mm').format(arrival);
   }
 
+  Widget _trafficBadge(BuildContext context, ColorScheme scheme) {
+    final level = _liveTrafficLevel ?? trafficLevel();
+    final label = level == 2
+        ? UiText.t(context, 'Padat')
+        : level == 1
+            ? UiText.t(context, 'Ramai')
+            : UiText.t(context, 'Lancar');
+    final color = level == 2
+        ? context.sekitar.danger
+        : level == 1
+            ? context.sekitar.warningStrong
+            : context.sekitar.success;
+    final sourceLabel = _liveTraffic
+        ? UiText.t(context, 'Data lalu lintas live')
+        : UiText.t(context, 'Perkiraan jam sibuk');
+    return Tooltip(
+      message: sourceLabel,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.traffic, size: 12, color: color),
+            const SizedBox(width: 4),
+            Text(
+              '${UiText.t(context, 'Lalu lintas')}: $label${_liveTraffic ? ' · ${UiText.t(context, 'live')}' : ''}',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   String get _etaLabel {
     if (_seconds <= 0) return '—';
     final minutes = (_seconds / 60).round();
@@ -2188,9 +2258,9 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                       point: _user!,
                       radius: math.max(6, _accuracyM!.toDouble()),
                       useRadiusInMeter: true,
-                      color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+                      color: context.sekitar.info.withValues(alpha: 0.12),
                       borderColor:
-                          const Color(0xFF2563EB).withValues(alpha: 0.35),
+                          context.sekitar.info.withValues(alpha: 0.35),
                       borderStrokeWidth: 1,
                     ),
                   ],
@@ -2201,7 +2271,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                     Polyline(
                       points: _displayRoute,
                       strokeWidth: _fallback ? 7 : 9,
-                      color: _fallback ? const Color(0xFFF59E0B) : scheme.primary,
+                      color: _fallback ? context.sekitar.warningBright : scheme.primary,
                       borderStrokeWidth: 3,
                       borderColor: Colors.white,
                       strokeJoin: StrokeJoin.round,
@@ -2235,7 +2305,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           child: Icon(
                             _navigating ? Icons.navigation : Icons.location_on,
                             size: _navigating ? 30 : 44,
-                            color: const Color(0xFF1D4ED8),
+                            color: context.sekitar.info,
                             shadows: const [
                               Shadow(color: Colors.white, blurRadius: 3),
                               Shadow(color: Colors.black38, blurRadius: 6),
@@ -2247,10 +2317,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         width: 46,
                         height: 46,
                         alignment: Alignment.topCenter,
-                        child: const Icon(
+                        child: Icon(
                           Icons.location_on,
                           size: 46,
-                          color: Color(0xFFE11D48),
+                          color: context.sekitar.accent,
                           shadows: [
                             Shadow(color: Colors.white, blurRadius: 3),
                             Shadow(color: Colors.black38, blurRadius: 6),
@@ -2313,7 +2383,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: _navigating
-                                        ? const Color(0xFF16A34A)
+                                        ? context.sekitar.success
                                         : scheme.primary,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -2464,6 +2534,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         runSpacing: 4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
+                          _trafficBadge(context, scheme),
                           Text(
                             UiText.t(context, 'Mampir'),
                             style: TextStyle(
@@ -2530,10 +2601,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         const SizedBox(height: 6),
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.warning_amber_rounded,
                               size: 14,
-                              color: Color(0xFFD97706),
+                              color: context.sekitar.warningStrong,
                             ),
                             const SizedBox(width: 4),
                             Expanded(
@@ -2542,9 +2613,9 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                   context,
                                   'Rute perkiraan — OSRM tidak tersedia. Mencoba ulang…',
                                 ),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10.5,
-                                  color: Color(0xFFD97706),
+                                  color: context.sekitar.warningStrong,
                                 ),
                               ),
                             ),
@@ -2590,8 +2661,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           children: [
                             Text(
                               _shortDistance(_stepDistance(step)),
-                              style: const TextStyle(
-                                color: Color(0xFF44D483),
+                              style: TextStyle(
+                                color: context.sekitar.success,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -2633,7 +2704,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                       Tooltip(
                         message: UiText.t(context, 'Hentikan navigasi'),
                         child: Material(
-                          color: const Color(0xFFE5484D),
+                          color: context.sekitar.danger,
                           shape: const CircleBorder(),
                           child: InkWell(
                             customBorder: const CircleBorder(),

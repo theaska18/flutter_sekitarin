@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
@@ -275,7 +276,40 @@ class ApiClient {
     final request = http.MultipartRequest('POST', AppConfig.apiUri(path));
     request.headers.addAll(_headers(json: false));
     request.fields['purpose'] = purpose;
-    request.files.add(await http.MultipartFile.fromPath(field, filePath));
+    if (kIsWeb) {
+      final fetched = await http.get(Uri.parse(filePath));
+      final segments = Uri.parse(filePath).pathSegments;
+      final name = segments.isNotEmpty && segments.last.isNotEmpty
+          ? segments.last
+          : 'upload';
+      request.files.add(
+        http.MultipartFile.fromBytes(field, fetched.bodyBytes, filename: name),
+      );
+    } else {
+      request.files.add(await http.MultipartFile.fromPath(field, filePath));
+    }
+    return _sendUpload(request);
+  }
+
+  /// Upload bytes directly (works on web, desktop and mobile; avoids reading
+  /// browser blob URLs through XHR).
+  Future<Map<String, dynamic>> uploadBytes(
+    String path, {
+    required List<int> bytes,
+    required String filename,
+    required String purpose,
+    String field = 'file',
+  }) async {
+    final request = http.MultipartRequest('POST', AppConfig.apiUri(path));
+    request.headers.addAll(_headers(json: false));
+    request.fields['purpose'] = purpose;
+    request.files.add(
+      http.MultipartFile.fromBytes(field, bytes, filename: filename),
+    );
+    return _sendUpload(request);
+  }
+
+  Future<Map<String, dynamic>> _sendUpload(http.MultipartRequest request) async {
     late http.StreamedResponse streamed;
     try {
       streamed = await request.send().timeout(const Duration(seconds: 90));
@@ -296,7 +330,19 @@ class ApiClient {
             : UiText.global(UiText.global('Upload gagal.')),
       );
     }
-    return _asMap(decoded);
+    final map = _asMap(decoded);
+    final media = map['media'];
+    if (media is Map) {
+      final id = media['media_id'];
+      if (id is! int || id <= 0) {
+        throw ApiException(
+          500,
+          'upload_failed',
+          UiText.global('Upload gagal.'),
+        );
+      }
+    }
+    return map;
   }
 
   Map<String, dynamic> _asMap(dynamic value) {

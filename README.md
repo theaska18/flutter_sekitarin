@@ -1,11 +1,58 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.719+735** (APK rilis terbaru 0.12.719 build 2735) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.730+746** (APK rilis terbaru 0.12.730 build 2746) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
 
+- **Fitur utama rilis 0.12.730**:
+  - **Material You menyeluruh**: seluruh warna aksen dan semantik UI (success/verified, warning/promo, danger, info, accent, muted, container/border) dipusatkan di `SekitarColors` ThemeExtension, diharmonisasi dengan `colorScheme.primary` dinamis, dan seluruh 59 file UI tidak lagi memakai hex hardcode untuk warna non-layout. Overlay gelap panggilan/live, struk monokrom, marker peta, dan logo tetap fixed demi kontras.
+- **Fitur utama rilis 0.12.729**:
+  - **Material You**: tema mengikuti palet dinamis wallpaper/aksen OS (Android 12+, Linux/Windows/macOS bila didukung) lewat `dynamic_color`; fallback konsisten ke `ColorScheme.fromSeed` dengan seed biru ByDerr `#1D4ED8` di iOS/Android lama/web. Mode terang/gelap tetap mengikuti pilihan pengguna.
+- **Fitur utama rilis 0.12.728**:
+  - **Perbaikan GIF chat**: bottom sheet GIF ditulis ulang sebagai StatefulWidget dengan lifecycle controller yang benar, pencarian live debounce 350 ms, guard respons async, dan endpoint backend `/api/v1/gifs/search` (pengganti API key Giphy publik yang diblokir).
+  - **GIF search berfungsi kembali**: endpoint `GET /api/v1/gifs/search` (proxy backend) menggantikan API key Giphy publik yang sudah diblokir.
+  - Perbaikan kecil stabilitas UI chat dan pengujian ulang layar Event sekitar.
+- **Fitur utama rilis 0.12.727**:
+  - **Event & tiket lokal**: buat event di aplikasi bisnis, tiket gratis/berbayar dengan pembayaran online Duitku (VA/QRIS/e-wallet), kode tiket unik, daftar peserta + check-in via kode, pengingat event, notifikasi pembatalan event, dan menu CMS **Events & Tickets**.
+  - **Integrasi & keamanan**: API key partner ber-scope + Partner API (order/event/check-in) terdokumentasi di `/developers`, webhook dengan rotasi secret + kirim ulang delivery, E2EE penuh multi-perangkat dengan media terenkripsi, backup code 2FA admin, serta menu CMS **Integrations & Webhooks**.
+  - **Bisnis**: resep/BOM + HPP otomatis per menu, supplier/PO/COGS, payroll + absensi geofence, webhook/auto-reply/affiliate/forecast stok.
+  - **UI**: feed Post & stories lebih hemat ruang, dialog/form lebih rapat, layar API key partner & peserta event, serta branding CMS penuh **ByDerr**.
+- **Fitur utama rilis 0.12.726**:
+  - **Bisnis & keuangan**: keuangan bisnis (pengeluaran, laba-rugi, estimasi pajak, ekspor CSV), refund manual terpandu dengan status di detail order, absensi/shift + komisi + log aktivitas staf, izin akses staf granular, multi-outlet harga/stok per outlet + transfer stok, stok opname + filter kartu stok, saluran broadcast, booking, loyalitas, promo/voucher, ulasan & rating produk di katalog, faktur pajak + NPWP.
+  - **Chat & panggilan**: Chat Rahasia E2EE untuk teks/gambar/file + kunci pemulihan, media E2EE, jadwal panggilan grup + pengingat, rekaman panggilan via LiveKit Egress + penyimpanan lokal, worker pengiriman pesan terjadwal + pengingat panggilan di latar belakang, story highlights 24 jam, referral/undang teman, riwayat & pencarian lebih lengkap.
+  - **Peta & landing**: lalu lintas real-time opsional (TomTom) dengan fallback estimasi jam sibuk; landing page dua bahasa (ID/EN) otomatis mengikuti bahasa browser untuk halaman utama, fitur, tentang, kontak, privasi, cookie, Linux, syarat, refund, dan kebijakan produk.
+- **Fitur utama rilis 0.12.725**:
+  - **Operasional bisnis**: POS/kasir offline dengan antrean lokal dan sinkron
+    otomatis; voucher/promo umum di checkout; multi-staff dengan peran
+    owner/manager/staff/kasir/kurir; multi-outlet; loyalty dengan tier
+    Bronze/Silver/Gold + cashback poin; analitik bisnis lanjutan (tren,
+    perbandingan periode, retensi pelanggan, produk terlaris, per outlet, jam
+    sibuk); impor produk dari foto (AI) dan template CSV; struk PDF di
+    web/desktop.
+  - **Order**: komplain/refund in-app dengan foto bukti dan tanggapan penjual;
+    bukti pengantaran berupa OTP + foto; OTP tampil untuk pemesan.
+  - **Chat**: edit pesan, hapus media terpisah, pencarian pesan global, stiker,
+    GIF picker, poll anonim + batas waktu, serta **Chat rahasia (E2EE)** teks
+    dengan kode rahasia bersama (PBKDF2 + AES-256-GCM, kunci tidak pernah ke
+    server).
+  - **Post & media**: video post diputar inline, tab **Reels** vertikal,
+    **Stories** 24 jam.
+  - **Panggilan & peta**: screen sharing di panggilan LiveKit, izin kamera/mic
+    web/desktop tidak lagi memblokir; unduh peta offline (radius 1/3 km) dengan
+    cache tile disk; chip info lalu lintas di rute.
+- **Web (`app.byderr.com`) & desktop (macOS/Windows/Linux)**: login QR dari HP,
+  PIN 6 kotak (web/desktop), panggilan masuk lewat WebSocket + Web Push FCM
+  (tombol Terima/Tolak), system tray + notifikasi native desktop, pembayaran
+  lewat browser eksternal, tema terang/gelap netral.
+- **Iklan**: AdSense di landing page (`byderr.com`) dan AdMob banner di Profil
+  serta Feed (1 banner setiap 30 post) dengan consent UMP.
+- **Notifikasi order berulang** dengan chime custom (`order_chime_loop.wav`)
+  dan pengingat push +15/+30/+45/+60 detik yang berhenti saat order ditangani.
+- **Cek sibuk saat menelepon**: panggilan voice/video dibatalkan dengan pesan
+  sibuk bila penerima/pemanggil sedang dalam panggilan ByDerr, panggilan grup,
+  atau live streaming.
 - Registrasi/login email + password, verifikasi email, lupa/ganti password,
   username publik (mis. `@aska.development`), dan PIN 6 digit per perangkat.
 - Beranda 5 tab: **Chat**, **Peta**, **Bisnis** (bila punya akun bisnis),

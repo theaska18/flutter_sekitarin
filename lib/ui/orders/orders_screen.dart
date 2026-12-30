@@ -160,7 +160,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       onTap: () => _open(order),
                                       leading: CircleAvatar(
                                         backgroundColor:
-                                            orderStatusColor(status)
+                                            orderStatusColor(context, status)
                                                 .withValues(alpha: 0.15),
                                         child: Icon(
                                           order['type'] == 'ride'
@@ -168,7 +168,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                               : order['type'] == 'food'
                                                   ? Icons.fastfood
                                                   : Icons.handyman,
-                                          color: orderStatusColor(status),
+                                          color: orderStatusColor(context, status),
                                         ),
                                       ),
                                       title: Text('${order['code'] ?? ''}',
@@ -209,7 +209,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                             style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w700,
-                                              color: orderStatusColor(status),
+                                              color: orderStatusColor(context, status),
                                             ),
                                           ),
                                         ],

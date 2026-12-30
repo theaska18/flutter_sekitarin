@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
@@ -5,9 +7,12 @@ import 'package:provider/provider.dart';
 
 import 'app.dart';
 import 'core/api_client.dart';
+import 'core/client_platform.dart';
 import 'core/token_store.dart';
 import 'core/ws_client.dart';
+import 'services/ads_service.dart';
 import 'services/call_service.dart';
+import 'services/desktop_shell.dart';
 import 'services/push_service.dart';
 import 'services/update_service.dart';
 import 'state/auth_store.dart';
@@ -25,12 +30,10 @@ Future<void> main() async {
   PaintingBinding.instance.imageCache
     ..maximumSize = 150
     ..maximumSizeBytes = 64 << 20;
-  await PushService.initialize();
   await ChatCache.init();
   await LocaleController.instance.load();
   await LastLocation.init();
   await ThemeController.instance.init();
-  await UpdateService.instance.init();
   final api = ApiClient();
   final store = await TokenStore.create();
   final ws = WsClient();
@@ -38,15 +41,16 @@ Future<void> main() async {
   final network = NetworkStatus()..start();
   await auth.bootstrap();
   CallService.instance.attach(auth);
-  FlutterCallkitIncoming.onEvent.listen((event) {
-    if (event is! CallEventActionCallAccept) return;
-    final extra = event.callKitParams.extra;
-    if (extra == null || '${extra['kind']}' != 'chat_order') return;
-    // "OK" only dismisses the order notification; the order stays in the
-    // business list so the driver can answer it there.
-    chatOrdersRefreshTick.value++;
-  });
-  UpdateService.instance.maybeAutoCheck();
+  if (!isDesktopClient) {
+    FlutterCallkitIncoming.onEvent.listen((event) {
+      if (event is! CallEventActionCallAccept) return;
+      final extra = event.callKitParams.extra;
+      if (extra == null || '${extra['kind']}' != 'chat_order') return;
+      // "OK" only dismisses the order notification; the order stays in the
+      // business list so the driver can answer it there.
+      chatOrdersRefreshTick.value++;
+    });
+  }
   runApp(
     MultiProvider(
       providers: [
@@ -56,4 +60,17 @@ Future<void> main() async {
       child: const SekitarApp(),
     ),
   );
+  // Start network/plugin-heavy services after the first frame so the UI
+  // paints immediately and startup does not feel heavy.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(() async {
+      await PushService.initialize();
+      if (auth.signedIn) await auth.registerPushToken();
+    }());
+    unawaited(UpdateService.instance.init().then((_) {
+      UpdateService.instance.maybeAutoCheck();
+    }));
+    unawaited(DesktopShell.instance.init());
+    unawaited(AdsService.init());
+  });
 }

@@ -25,6 +25,7 @@ class ChatCache {
   static Uint8List? _key;
 
   static Future<void> init() async {
+    if (kIsWeb) return;
     try {
       final base = await getApplicationSupportDirectory();
       final dir = Directory('${base.path}/chat_cache');

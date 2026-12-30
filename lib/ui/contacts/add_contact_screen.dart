@@ -393,10 +393,10 @@ class _AddContactScreenState extends State<AddContactScreen> {
                         token: context.read<AuthStore>().api.accessToken,
                         showStatusDot: true,
                         backgroundColor:
-                            typeColor(account['type_code'] as String?)
+                            typeColor(context, account['type_code'] as String?)
                                 .withValues(alpha: 0.15),
                         foregroundColor:
-                            typeColor(account['type_code'] as String?),
+                            typeColor(context, account['type_code'] as String?),
                       ),
                       const SizedBox(width: 10),
                       Expanded(

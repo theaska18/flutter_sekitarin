@@ -27,6 +27,7 @@ import '../orders/order_detail_screen.dart';
 import '../profile/profile_screen.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/rate_order_dialog.dart';
+import '../theme.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -77,18 +78,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _checkPendingOrderCalls());
     WidgetsBinding.instance.addObserver(this);
-    _loadRequesterOrders();
     chatOrdersRefreshTick.addListener(_loadRequesterOrders);
     chatOrdersRefreshTick.addListener(_loadBusinessOrders);
-    _loadBusinessOrders();
-    _loadCallSeen();
     PushService.conversationToOpen.addListener(_openPushedConversation);
     PushService.orderToOpen.addListener(_openPushedMarketplaceOrder);
     _orderEventsSub =
         context.read<AuthStore>().ws.events.listen(_onOrderStatusEvent);
-    UpdateService.instance.maybeAutoCheck();
+    // Defer initial network work until after the first frame (staggered) so
+    // opening the app does not fire every tab's requests at once.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadRequesterOrders();
+      _loadBusinessOrders();
       _loadPersistedAlerts();
+      Future<void>.delayed(const Duration(milliseconds: 350), () {
+        if (mounted) _loadCallSeen();
+      });
       _loadPendingRatings();
     });
     if (PushService.conversationToOpen.value != null) {
@@ -647,8 +651,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.price_change_outlined,
-                color: Color(0xFFB45309), size: 18),
+            Icon(Icons.price_change_outlined,
+                color: context.sekitar.warning, size: 18),
             const SizedBox(width: 8),
             Expanded(child: Text(text)),
           ],
@@ -840,6 +844,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         final order = Map<String, dynamic>.from(row);
         if ('${order['status']}' != 'completed') continue;
         if (order['rating'] != null) continue;
+        if (order['is_pos'] == true ||
+            '${order['notes'] ?? ''}'.contains('[POS#')) {
+          continue;
+        }
         final customer = order['customer'];
         if (myId == null || customer is! Map || customer['user_id'] != myId) {
           continue;
@@ -854,6 +862,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   void _enqueueRating(Map<String, dynamic> order, {String kind = 'chat'}) {
+    if (kind == 'market' &&
+        (order['is_pos'] == true ||
+            '${order['notes'] ?? ''}'.contains('[POS#'))) {
+      return;
+    }
     final rawId = kind == 'broadcast' ? order['job_id'] : order['order_id'];
     if (rawId is! int) return;
     // Separate key ranges keep chat orders (positive), broadcast jobs
@@ -1227,7 +1240,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     MapScreen(active: _index == 1),
                     if (_businessActive) BusinessScreen(active: _index == 2),
                     FeedScreen(active: _index == _feedIndex),
-                    const ProfileScreen(),
+                    ProfileScreen(active: _index == _feedIndex + 1),
                   ],
                 ),
                 Positioned.fill(
@@ -1668,29 +1681,12 @@ class _PulsingIcon extends StatefulWidget {
   State<_PulsingIcon> createState() => _PulsingIconState();
 }
 
-class _PulsingIconState extends State<_PulsingIcon>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
+class _PulsingIconState extends State<_PulsingIcon> {
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) => Transform.scale(
-        scale: 1 + 0.18 * _controller.value,
-        child: child,
-      ),
-      child: Icon(widget.icon),
-    );
+    // Static highlighted icon: a repeating pulse kept the app at 60 fps even
+    // on other tabs whenever an order was active.
+    return Icon(widget.icon);
   }
 }
 
@@ -1713,22 +1709,11 @@ class _GlobalFloatingActions extends StatefulWidget {
   State<_GlobalFloatingActions> createState() => _GlobalFloatingActionsState();
 }
 
-class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
+class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
   Offset? _offset;
   Offset? _dragDown;
   Offset? _dragStart;
   bool _dragging = false;
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1786,13 +1771,7 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
                     },
                     onPanEnd: (_) => _snap(size, groupHeight),
                     onPanCancel: () => _snap(size, groupHeight),
-                    child: AnimatedBuilder(
-                      animation: _pulse,
-                      builder: (context, child) => Transform.scale(
-                        scale: 1 + 0.05 * _pulse.value,
-                        child: child,
-                      ),
-                      child: Column(
+                    child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (showOrder)
@@ -1813,7 +1792,6 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
                             ),
                         ],
                       ),
-                    ),
                   ),
                 ),
               ],
@@ -1853,7 +1831,7 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions>
     required VoidCallback onTap,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final background = highlight ? const Color(0xFFF59E0B) : scheme.primary;
+    final background = highlight ? context.sekitar.warningBright : scheme.primary;
     final foreground = highlight ? Colors.black : scheme.onPrimary;
     return Column(
       mainAxisSize: MainAxisSize.min,

@@ -16,6 +16,7 @@ import 'group_map_members_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/theme_map_tile_layer.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class GroupMapScreen extends StatefulWidget {
   const GroupMapScreen({
@@ -322,7 +323,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                       horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: item['user_id'] == _selectedUserId
-                                        ? const Color(0xFFFFF3CD)
+                                        ? context.sekitar.warningContainer
                                         : Colors.white,
                                     borderRadius: BorderRadius.circular(7),
                                     boxShadow: const [
@@ -348,10 +349,10 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                       ? 40
                                       : 34,
                                   color: item['user_id'] == myId
-                                      ? const Color(0xFF1D4ED8)
+                                      ? context.sekitar.info
                                       : item['user_id'] == _selectedUserId
-                                          ? const Color(0xFFD97706)
-                                          : const Color(0xFF047857),
+                                          ? context.sekitar.warningStrong
+                                          : context.sekitar.successText,
                                 ),
                               ],
                             ),

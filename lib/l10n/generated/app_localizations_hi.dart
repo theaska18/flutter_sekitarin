@@ -656,6 +656,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get apiErrorConflict => 'डेटा पहले से है या टकराव है।';
 
   @override
+  String get apiErrorBusy =>
+      'प्राप्तकर्ता व्यस्त है (कॉल या लाइव स्ट्रीम में)।';
+
+  @override
   String get apiErrorValidation => 'भेजा गया डेटा अमान्य है।';
 
   @override

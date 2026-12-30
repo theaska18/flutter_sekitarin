@@ -1350,6 +1350,12 @@ abstract class AppLocalizations {
   /// **'The data already exists or conflicts.'**
   String get apiErrorConflict;
 
+  /// No description provided for @apiErrorBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipient is busy (in a call or live stream).'**
+  String get apiErrorBusy;
+
   /// No description provided for @apiErrorValidation.
   ///
   /// In en, this message translates to:

@@ -55,7 +55,7 @@ class FloatingFilterBar extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           onTap: () => onChanged(key),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
@@ -64,13 +64,13 @@ class FloatingFilterBar extends StatelessWidget {
               curve: Curves.easeOut,
               padding: EdgeInsets.symmetric(
                 vertical: 11,
-                horizontal: fitWidth ? 14 : 0,
+                horizontal: fitWidth ? 12 : 0,
               ),
               decoration: BoxDecoration(
                 color: selectedItem
                     ? scheme.secondaryContainer
                     : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Center(
                 widthFactor: 1,
@@ -145,7 +145,7 @@ class FloatingFilterBar extends StatelessWidget {
                   ]
                 : null,
           ),
-          padding: EdgeInsets.all(fitWidth ? 2 : 3),
+          padding: const EdgeInsets.all(2),
           child: row,
         );
       },

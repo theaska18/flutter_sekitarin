@@ -204,6 +204,7 @@
   "apiErrorForbidden": "Bạn không có quyền thực hiện việc này.",
   "apiErrorNotFound": "Không tìm thấy dữ liệu.",
   "apiErrorConflict": "Dữ liệu đã tồn tại hoặc xung đột.",
+  "apiErrorBusy": "Người nhận đang bận (đang gọi hoặc phát trực tiếp).",
   "apiErrorValidation": "Dữ liệu gửi không hợp lệ.",
   "apiErrorRateLimited": "Quá nhiều lần thử. Chờ một lát.",
   "apiErrorServer": "Máy chủ đang gặp sự cố. Thử lại sau.",

@@ -9,8 +9,10 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../../state/order_navigation.dart';
 import '../common.dart';
+import 'courier_route_plan_screen.dart';
 import 'offer_route_screen.dart';
 import '../widgets/countdown_text.dart';
+import '../theme.dart';
 
 /// Number of open driver offers, surfaced on the Bisnis "Tawaran" tab.
 final ValueNotifier<int> broadcastOffersCount = ValueNotifier<int>(0);
@@ -176,6 +178,14 @@ class _BroadcastTabState extends State<BroadcastTab> {
     }
   }
 
+  void _openRoutePlan() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const CourierRoutePlanScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -232,6 +242,19 @@ class _BroadcastTabState extends State<BroadcastTab> {
                             padding: const EdgeInsets.symmetric(horizontal: 18),
                             shape: const StadiumBorder(),
                           ),
+                          onPressed: _openRoutePlan,
+                          icon: const Icon(Icons.alt_route, size: 18),
+                          label: Text(
+                            UiText.t(context, 'Rencana rute multi-order'),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            shape: const StadiumBorder(),
+                          ),
                           onPressed: _load,
                           icon: const Icon(Icons.refresh, size: 18),
                           label: Text(UiText.t(context, 'Coba lagi')),
@@ -251,6 +274,17 @@ class _BroadcastTabState extends State<BroadcastTab> {
       child: ListView(
         padding: const EdgeInsets.only(top: 64, bottom: 150),
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                onPressed: _openRoutePlan,
+                icon: const Icon(Icons.alt_route, size: 17),
+                label: Text(UiText.t(context, 'Rencana rute multi-order')),
+              ),
+            ),
+          ),
           if (holding) ...[
             _heldCard(_held!),
             Padding(
@@ -647,7 +681,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
       background: Container(
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: const Color(0xFF16A34A),
+          color: context.sekitar.success,
           borderRadius: BorderRadius.circular(16),
         ),
         alignment: AlignmentDirectional.centerStart,

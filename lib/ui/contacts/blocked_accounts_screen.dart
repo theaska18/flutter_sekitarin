@@ -190,8 +190,8 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
                               token: token,
                               showStatusDot: false,
                               backgroundColor:
-                                  typeColor(type).withValues(alpha: 0.15),
-                              foregroundColor: typeColor(type),
+                                  typeColor(context, type).withValues(alpha: 0.15),
+                              foregroundColor: typeColor(context, type),
                             ),
                             title: Text(
                               '${account['display_name'] ?? account['handle'] ?? ''}',

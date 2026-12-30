@@ -204,6 +204,7 @@
   "apiErrorForbidden": "आपके पास इसकी अनुमति नहीं है।",
   "apiErrorNotFound": "डेटा नहीं मिला।",
   "apiErrorConflict": "डेटा पहले से है या टकराव है।",
+  "apiErrorBusy": "प्राप्तकर्ता व्यस्त है (कॉल या लाइव स्ट्रीम में)।",
   "apiErrorValidation": "भेजा गया डेटा अमान्य है।",
   "apiErrorRateLimited": "बहुत अधिक प्रयास। थोड़ा रुकें।",
   "apiErrorServer": "सर्वर में समस्या है। बाद में कोशिश करें।",

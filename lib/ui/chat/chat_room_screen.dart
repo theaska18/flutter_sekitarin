@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -14,10 +16,13 @@ import 'package:photo_manager/photo_manager.dart' show AssetEntity;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:record/record.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../config.dart';
+import '../../core/api_exception.dart';
+import '../../state/network_status.dart';
 import '../../core/ws_client.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
@@ -30,6 +35,7 @@ import '../../state/auth_store.dart';
 import '../../state/chat_cache.dart';
 import 'attachment_sheet.dart';
 import 'create_poll_screen.dart';
+import '../../services/e2ee_service.dart';
 import '../../state/chat_presence.dart';
 import '../calls/call_status_screen.dart';
 import '../common.dart';
@@ -54,6 +60,7 @@ import 'group_info_screen.dart';
 import 'group_map_screen.dart';
 import 'forward_sheet.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class ChatRoomScreen extends StatefulWidget {
   const ChatRoomScreen({
@@ -88,6 +95,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   final _inputFocus = FocusNode();
   final _scroll = ScrollController();
   final List<Map<String, dynamic>> _messages = [];
+  final Set<int> _dismissedSafety = <int>{};
   final Set<int> _incomingIds = {};
   final Map<int, Timer> _incomingTimers = {};
   StreamSubscription? _wsSubscription;
@@ -132,6 +140,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _userInteracted = false;
   bool _autoStickBottom = true;
   String? _liveMineExpiresAt;
+  bool _e2ee = false;
+  bool _hasRemoteE2eeBackup = false;
+  List<Map<String, dynamic>> _scheduled = [];
+  List<Map<String, dynamic>> _callSchedules = [];
+  NetworkStatus? _networkStatus;
+  bool _flushingQueue = false;
   int _liveOthers = 0;
   double? _liveOtherLat;
   double? _liveOtherLng;
@@ -171,6 +185,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (draft != null) _message.text = draft;
     CallService.instance.setGroupCallFromConversation(widget.conversation);
     _ws.subscribe(_conversationId);
+    _loadE2ee();
+    _loadScheduled();
+    _loadCallSchedules();
+    _networkStatus = context.read<NetworkStatus>();
+    _networkStatus?.addListener(_onNetworkChanged);
+    _flushQueue();
     _loadActiveOrder();
     _loadLiveLocations();
     _livePoll = Timer.periodic(
@@ -206,6 +226,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           '${event['event']}' == 'order.updated' ||
           '${event['event']}' == 'market_order.card') {
         _loadActiveOrder();
+        return;
+      }
+      if ('${event['event']}' == 'call_schedule.updated') {
+        _loadCallSchedules();
         return;
       }
       if (event['conversation_id'] != _conversationId) return;
@@ -246,8 +270,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     ? 'Pembayaran diterima'
                     : 'Pembayaran gagal')),
             backgroundColor: nextPayment == 'paid'
-                ? const Color(0xFF16A34A)
-                : const Color(0xFFDC2626),
+                ? context.sekitar.success
+                : context.sekitar.danger,
           ));
         }
       } else if (name == 'typing') {
@@ -479,6 +503,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       ChatPresence.activeConversationId = null;
     }
     _inputFocus.dispose();
+    _networkStatus?.removeListener(_onNetworkChanged);
     _ws.unsubscribe(_conversationId);
     _wsSubscription?.cancel();
     _poll?.cancel();
@@ -1164,11 +1189,29 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _addPending(pending);
     setState(() => _sending = true);
     try {
-      final media = await api.uploadFile(
-        'media',
-        filePath: path,
-        purpose: 'chat',
-      );
+      Map<String, dynamic> media;
+      String messageBody = waveform;
+      if (_e2ee) {
+        final plain = await File(path).readAsBytes();
+        final encrypted = E2eeService.encryptBytes(_conversationId, plain);
+        if (encrypted == null) {
+          throw Exception(UiText.t(
+              context, 'Kunci rahasia diperlukan untuk media ini.'));
+        }
+        media = await api.uploadBytes(
+          'media',
+          bytes: encrypted,
+          filename: 'voice.m4a',
+          purpose: 'chat',
+        );
+        messageBody = '${E2eeService.mediaPrefix}$waveform';
+      } else {
+        media = await api.uploadFile(
+          'media',
+          filePath: path,
+          purpose: 'chat',
+        );
+      }
       final payload = media['media'];
       if (payload is! Map || payload['media_id'] is! int) {
         throw Exception(UiText.t(context, 'Upload lampiran gagal.'));
@@ -1178,7 +1221,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         {
           'type': 'audio',
           'media_id': payload['media_id'],
-          'body': waveform,
+          'body': messageBody,
           if (_replyTo?['message_id'] is int)
             'reply_to_message_id': _replyTo!['message_id'],
         },
@@ -1210,6 +1253,683 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 
+  void _onNetworkChanged() {
+    if (_networkStatus?.online == true) {
+      _flushQueue();
+    }
+  }
+
+  String get _chatQueueKey => 'sekitar_chat_queue_$_conversationId';
+
+  Future<void> _loadScheduled() async {
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'messages/scheduled',
+            query: {'conversation_id': '$_conversationId'},
+          );
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : <Map<String, dynamic>>[];
+      if (mounted) setState(() => _scheduled = rows);
+    } catch (_) {}
+  }
+
+  Future<void> _queueOutgoing(String text, int? replyId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_chatQueueKey);
+    final list = <Map<String, dynamic>>[];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          list.addAll(decoded
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e)));
+        }
+      } catch (_) {}
+    }
+    list.add({
+      'body': text,
+      if (replyId != null) 'reply_to_message_id': replyId,
+      'queued_at': DateTime.now().toUtc().toIso8601String(),
+    });
+    await prefs.setString(_chatQueueKey, jsonEncode(list));
+  }
+
+  Future<void> _flushQueue() async {
+    if (_flushingQueue || _networkStatus?.online == false) return;
+    _flushingQueue = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_chatQueueKey);
+      if (raw == null || raw.isEmpty) return;
+      List<Map<String, dynamic>> list = [];
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          list = decoded
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      } catch (_) {
+        await prefs.remove(_chatQueueKey);
+        return;
+      }
+      final remaining = <Map<String, dynamic>>[];
+      var sent = 0;
+      for (final item in list) {
+        final body = '${item['body'] ?? ''}';
+        if (body.isEmpty) continue;
+        try {
+          final data = await context.read<AuthStore>().api.post(
+                'conversations/$_conversationId/messages',
+                {
+                  'type': 'text',
+                  'body': body,
+                  if (item['reply_to_message_id'] is int)
+                    'reply_to_message_id': item['reply_to_message_id'],
+                },
+                _sendAccountId?.toString(),
+              );
+          if (data['message'] is Map) {
+            _upsert(
+              Map<String, dynamic>.from(data['message'] as Map),
+              playSound: false,
+            );
+          }
+          sent++;
+        } catch (error) {
+          final code = error is ApiException ? error.code : '';
+          if (['network_error', 'timeout', 'tls_error', 'offline'].contains(code)) {
+            remaining.add(item);
+            remaining.addAll(list.sublist(list.indexOf(item) + 1));
+            break;
+          }
+        }
+      }
+      if (remaining.isEmpty) {
+        await prefs.remove(_chatQueueKey);
+      } else {
+        await prefs.setString(_chatQueueKey, jsonEncode(remaining));
+      }
+      if (sent > 0 && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Pesan tertunda terkirim.'))),
+        );
+      }
+    } finally {
+      _flushingQueue = false;
+    }
+  }
+
+  Future<void> _openScheduled() async {
+    await _loadScheduled();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          Future<void> refresh() async {
+            await _loadScheduled();
+            if (sheetContext.mounted) setSheetState(() {});
+          }
+
+          Future<void> create() async {
+            final controller = TextEditingController();
+            final now = DateTime.now();
+            var when = now.add(const Duration(hours: 1));
+            final saved = await showDialog<bool>(
+              context: context,
+              builder: (dialogContext) {
+                return StatefulBuilder(
+                  builder: (dialogContext, setDialogState) => AlertDialog(
+                    title: Text(UiText.t(dialogContext, 'Jadwalkan pesan')),
+                    content: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextField(
+                            controller: controller,
+                            maxLines: 3,
+                            decoration: InputDecoration(
+                              labelText: UiText.t(dialogContext, 'Pesan'),
+                              isDense: true,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final date = await showDatePicker(
+                                context: context,
+                                initialDate: when,
+                                firstDate: now,
+                                lastDate: now.add(const Duration(days: 30)),
+                              );
+                              if (date == null) return;
+                              final time = await showTimePicker(
+                                context: context,
+                                initialTime: TimeOfDay.fromDateTime(when),
+                              );
+                              if (time == null) return;
+                              setDialogState(() {
+                                when = DateTime(date.year, date.month, date.day,
+                                    time.hour, time.minute);
+                              });
+                            },
+                            icon: const Icon(Icons.event_outlined, size: 18),
+                            label: Text(
+                              '${UiText.t(dialogContext, 'Kirim pada')}: '
+                              '${MaterialLocalizations.of(dialogContext).formatMediumDate(when)} '
+                              '${TimeOfDay.fromDateTime(when).format(dialogContext)}',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        child: Text(UiText.t(dialogContext, 'Batal')),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                        child: Text(UiText.t(dialogContext, 'Jadwalkan')),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+            final text = controller.text.trim();
+            controller.dispose();
+            if (saved != true || text.isEmpty || !mounted) return;
+            if (!when.isAfter(DateTime.now())) {
+              showErrorSnack(
+                context,
+                UiText.t(context, 'Waktu kirim harus di masa depan.'),
+              );
+              return;
+            }
+            try {
+              await context.read<AuthStore>().api.post(
+                    'conversations/$_conversationId/messages/schedule',
+                    {
+                      'body': text,
+                      'send_at': when.toUtc().toIso8601String(),
+                    },
+                    _sendAccountId?.toString(),
+                  );
+              await refresh();
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(UiText.t(context, 'Pesan dijadwalkan.')),
+                  ),
+                );
+              }
+            } catch (error) {
+              if (mounted) showErrorSnack(context, error);
+            }
+          }
+
+          final items = _scheduled;
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 12, 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            UiText.t(sheetContext, 'Pesan terjadwal'),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: create,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: Text(UiText.t(sheetContext, 'Buat jadwal')),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  if (items.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        UiText.t(sheetContext, 'Belum ada pesan terjadwal.'),
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: items.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          final at = DateTime.tryParse('${item['send_at'] ?? ''}')
+                              ?.toLocal();
+                          return ListTile(
+                            dense: true,
+                            title: Text(
+                              '${item['body'] ?? ''}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                            subtitle: Text(
+                              at == null
+                                  ? '${item['send_at'] ?? ''}'
+                                  : '${MaterialLocalizations.of(context).formatMediumDate(at)} ${TimeOfDay.fromDateTime(at).format(context)}',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            trailing: IconButton(
+                              tooltip: UiText.t(context, 'Batalkan'),
+                              icon: const Icon(Icons.delete_outline, size: 19),
+                              onPressed: () async {
+                                try {
+                                  await context.read<AuthStore>().api.delete(
+                                        'messages/scheduled/${item['scheduled_id']}',
+                                        accountId: _sendAccountId?.toString(),
+                                      );
+                                  await refresh();
+                                } catch (error) {
+                                  if (mounted) showErrorSnack(context, error);
+                                }
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  const SizedBox(height: 6),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    await _loadScheduled();
+  }
+
+  Future<void> _loadE2ee() async {
+    await E2eeService.load(_conversationId);
+    if (!mounted) return;
+    final enabled = E2eeService.enabled(_conversationId);
+    setState(() => _e2ee = enabled);
+    if (enabled) {
+      await _syncE2eeBackup(silent: true);
+      return;
+    }
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'conversations/$_conversationId/e2ee-backup',
+          );
+      if (!mounted) return;
+      setState(() =>
+          _hasRemoteE2eeBackup = data is Map && '${data['envelope'] ?? ''}'.isNotEmpty);
+    } catch (_) {}
+  }
+
+  Future<void> _syncE2eeBackup({bool silent = false}) async {
+    final recovery = await E2eeService.createRecovery(_conversationId);
+    if (recovery == null) return;
+    try {
+      await context.read<AuthStore>().api.post(
+            'conversations/$_conversationId/e2ee-backup',
+            {'envelope': recovery.envelope},
+          );
+      if (mounted) setState(() => _hasRemoteE2eeBackup = true);
+    } catch (error) {
+      if (!silent && mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _showRecoveryKeyDialog() async {
+    final recovery = await E2eeService.createRecovery(_conversationId);
+    if (recovery == null) return;
+    try {
+      await context.read<AuthStore>().api.post(
+            'conversations/$_conversationId/e2ee-backup',
+            {'envelope': recovery.envelope},
+          );
+      if (mounted) setState(() => _hasRemoteE2eeBackup = true);
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+      return;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Kunci pemulihan')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              UiText.t(
+                dialogContext,
+                'Simpan kode ini di tempat aman. Kode ini memulihkan kunci chat rahasia di perangkat lain tanpa mengirim kunci ke server.',
+              ),
+              style: const TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(dialogContext).colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: SelectableText(
+                recovery.code,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'monospace',
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              UiText.t(
+                dialogContext,
+                'Cadangan terenkripsi sudah tersimpan di server untuk akun ini.',
+              ),
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: recovery.code));
+            },
+            child: Text(UiText.t(dialogContext, 'Salin')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Tutup')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _restoreFromRecovery() async {
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Pulihkan kunci rahasia')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              UiText.t(
+                dialogContext,
+                'Masukkan kode pemulihan dari perangkat lain. Kunci akan dipulihkan dari cadangan terenkripsi di server.',
+              ),
+              style: const TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: UiText.t(dialogContext, 'Kode pemulihan'),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: Text(UiText.t(dialogContext, 'Pulihkan')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (code == null || code.isEmpty || !mounted) return;
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'conversations/$_conversationId/e2ee-backup',
+          );
+      final envelope = data is Map ? '${data['envelope'] ?? ''}' : '';
+      if (envelope.isEmpty) {
+        if (mounted) {
+          showErrorSnack(
+            context,
+            UiText.t(context, 'Belum ada cadangan kunci untuk percakapan ini.'),
+          );
+        }
+        return;
+      }
+      final ok = await E2eeService.restoreFromRecovery(
+        _conversationId,
+        code,
+        envelope,
+      );
+      if (!mounted) return;
+      if (!ok) {
+        showErrorSnack(context, UiText.t(context, 'Kode pemulihan salah.'));
+        return;
+      }
+      setState(() {
+        _e2ee = true;
+        _hasRemoteE2eeBackup = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(UiText.t(context, 'Kunci rahasia dipulihkan.'))),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _configureE2ee() async {
+    final passphrase = TextEditingController();
+    final repeat = TextEditingController();
+    final enable = await showDialog<Object?>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Row(
+            children: [
+              const Icon(Icons.lock_outline, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text(UiText.t(dialogContext, 'Chat rahasia'))),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                UiText.t(
+                  dialogContext,
+                  'Pesan teks, voice note, gambar, dan file dienkripsi end-to-end dengan kode rahasia. Kedua pihak harus memakai kode yang sama. Lokasi, panggilan, dan kartu order tidak ikut dienkripsi.',
+                ),
+                style: const TextStyle(fontSize: 12),
+              ),
+              if (_e2ee) ...[
+                const SizedBox(height: 10),
+                Text(
+                  UiText.t(dialogContext, 'Sidik jari kunci'),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                SelectableText(
+                  E2eeService.fingerprint(_conversationId),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    fontFamily: 'monospace',
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  UiText.t(
+                    dialogContext,
+                    'Cocokkan sidik jari ini dengan lawan bicara untuk memastikan kunci sama.',
+                  ),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextButton.icon(
+                  onPressed: () =>
+                      Navigator.of(dialogContext).pop('recovery'),
+                  icon: const Icon(Icons.key_outlined, size: 17),
+                  label: Text(UiText.t(dialogContext, 'Kunci pemulihan')),
+                ),
+              ],
+              if (!_e2ee) ...[
+                const SizedBox(height: 10),
+                TextField(
+                  controller: passphrase,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Kode rahasia'),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: repeat,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Ulangi kode rahasia'),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextButton.icon(
+                  onPressed: () =>
+                      Navigator.of(dialogContext).pop('restore'),
+                  icon: const Icon(Icons.restore, size: 17),
+                  label: Text(
+                    UiText.t(dialogContext, 'Pulihkan dari kunci pemulihan'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            if (_e2ee)
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(
+                  UiText.t(dialogContext, 'Matikan mode rahasia'),
+                  style: TextStyle(
+                    color: Theme.of(dialogContext).colorScheme.error,
+                  ),
+                ),
+              ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(null),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            if (!_e2ee)
+              FilledButton(
+                onPressed: () {
+                  if (passphrase.text.length < 4 ||
+                      passphrase.text != repeat.text) {
+                    setDialogState(() {});
+                    return;
+                  }
+                  Navigator.of(dialogContext).pop(true);
+                },
+                child: Text(UiText.t(dialogContext, 'Aktifkan')),
+              ),
+          ],
+        ),
+      ),
+    );
+    final enteredPassphrase = passphrase.text;
+    passphrase.dispose();
+    repeat.dispose();
+    if (enable == null) return;
+    if (enable == 'recovery') {
+      await _showRecoveryKeyDialog();
+      return;
+    }
+    if (enable == 'restore') {
+      await _restoreFromRecovery();
+      return;
+    }
+    if (enable == true) {
+      await E2eeService.setPassphrase(_conversationId, enteredPassphrase);
+      await _syncE2eeBackup(silent: true);
+      if (mounted) {
+        setState(() {
+          _e2ee = true;
+          _hasRemoteE2eeBackup = true;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              UiText.t(
+                context,
+                'Mode rahasia aktif. Kedua pihak harus memakai kode rahasia yang sama.',
+              ),
+            ),
+          ),
+        );
+      }
+      await _showRecoveryKeyDialog();
+    } else {
+      await E2eeService.disable(_conversationId);
+      if (mounted) {
+        setState(() => _e2ee = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(UiText.t(context, 'Mode rahasia dinonaktifkan.')),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _send() async {
     final text = _message.text.trim();
     if (text.isEmpty || _sending) return;
@@ -1220,13 +1940,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _addPending(pending);
     _message.clear();
     ChatDrafts.clear(_conversationId);
+    final outgoing = _e2ee
+        ? (E2eeService.encrypt(_conversationId, text) ?? text)
+        : text;
     setState(() => _sending = true);
     try {
       final data = await context.read<AuthStore>().api.post(
             'conversations/$_conversationId/messages',
             {
               'type': 'text',
-              'body': text,
+              'body': outgoing,
               if (_replyTo?['message_id'] is int)
                 'reply_to_message_id': _replyTo!['message_id'],
             },
@@ -1240,8 +1963,30 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         await _markRead(message);
       }
     } catch (error) {
-      _markPendingFailed(localId);
-      if (mounted) showErrorSnack(context, error);
+      final code = error is ApiException ? error.code : '';
+      if (['network_error', 'timeout', 'tls_error', 'offline'].contains(code)) {
+        _removePending(localId);
+        final replyId = _replyTo?['message_id'] is int
+            ? _replyTo!['message_id'] as int
+            : null;
+        await _queueOutgoing(text, replyId);
+        if (mounted) {
+          setState(() => _replyTo = null);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                UiText.t(
+                  context,
+                  'Tidak ada koneksi. Pesan akan dikirim saat online.',
+                ),
+              ),
+            ),
+          );
+        }
+      } else {
+        _markPendingFailed(localId);
+        if (mounted) showErrorSnack(context, error);
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -1583,6 +2328,32 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         '${message['body'] ?? ''}'.isNotEmpty &&
         message['deleted_at'] == null;
     final reactions = const ['❤️', '👍', '😂', '😮', '😢', '🙏'];
+    final type = '${message['type']}';
+    final body = '${message['body'] ?? ''}';
+    final canEdit = mine &&
+        type == 'text' &&
+        !body.startsWith('sticker:') &&
+        message['deleted_at'] == null &&
+        message['message_id'] is int &&
+        (message['message_id'] as int) > 0;
+    final canRemoveMedia = mine &&
+        ['image', 'file', 'audio'].contains(type) &&
+        message['media_id'] != null &&
+        message['deleted_at'] == null &&
+        message['message_id'] is int &&
+        (message['message_id'] as int) > 0;
+    final canTranslate = type == 'text' &&
+        message['deleted_at'] == null &&
+        !body.startsWith('e2ee:v1:') &&
+        message['message_id'] is int &&
+        (message['message_id'] as int) > 0;
+    final canClosePoll = mine &&
+        type == 'poll' &&
+        message['poll'] is Map &&
+        (message['poll'] as Map)['closed'] != true &&
+        message['deleted_at'] == null &&
+        message['message_id'] is int &&
+        (message['message_id'] as int) > 0;
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -1647,6 +2418,34 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 label: UiText.t(sheetContext, 'Salin pesan'),
                 onTap: () => Navigator.of(sheetContext).pop('copy'),
               ),
+            if (canTranslate)
+              _menuTile(
+                sheetContext,
+                icon: Icons.translate_outlined,
+                label: UiText.t(sheetContext, 'Terjemahkan'),
+                onTap: () => Navigator.of(sheetContext).pop('translate'),
+              ),
+            if (canEdit)
+              _menuTile(
+                sheetContext,
+                icon: Icons.edit_outlined,
+                label: UiText.t(sheetContext, 'Edit pesan'),
+                onTap: () => Navigator.of(sheetContext).pop('edit'),
+              ),
+            if (canRemoveMedia)
+              _menuTile(
+                sheetContext,
+                icon: Icons.hide_image_outlined,
+                label: UiText.t(sheetContext, 'Hapus media'),
+                onTap: () => Navigator.of(sheetContext).pop('remove_media'),
+              ),
+            if (canClosePoll)
+              _menuTile(
+                sheetContext,
+                icon: Icons.lock_outline,
+                label: UiText.t(sheetContext, 'Tutup poll'),
+                onTap: () => Navigator.of(sheetContext).pop('close_poll'),
+              ),
             if (mine)
               _menuTile(
                 sheetContext,
@@ -1685,6 +2484,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           SnackBar(content: Text(UiText.t(context, 'Pesan disalin.'))),
         );
       }
+      return;
+    }
+    if (action == 'translate') {
+      await _translateMessage(message);
+      return;
+    }
+    if (action == 'edit') {
+      await _editMessage(message);
+      return;
+    }
+    if (action == 'remove_media') {
+      await _removeMessageMedia(message);
+      return;
+    }
+    if (action == 'close_poll') {
+      await _closePoll(message);
       return;
     }
     if (action != 'delete') return;
@@ -1728,7 +2543,257 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     await _deleteMessage(message, forEveryone: scope == 'all');
   }
 
+  Future<void> _translateMessage(Map<String, dynamic> message) async {
+    final id = message['message_id'];
+    if (id is! int) return;
+    final lang = Localizations.localeOf(context).languageCode;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: Row(
+            children: [
+              const Icon(Icons.translate_outlined, size: 20),
+              const SizedBox(width: 8),
+              Text(UiText.t(dialogContext, 'Terjemahan')),
+            ],
+          ),
+          content: FutureBuilder<Map<String, dynamic>>(
+            future: context.read<AuthStore>().api.post(
+                  'messages/$id/translate',
+                  {'lang': lang},
+                ),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 18),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (snapshot.hasError) {
+                return Text(
+                  UiText.t(dialogContext, 'Terjemahan tidak tersedia saat ini.'),
+                  style: TextStyle(color: scheme.error),
+                );
+              }
+              final translation =
+                  '${(snapshot.data ?? const {})['translation'] ?? ''}';
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    translation,
+                    style: const TextStyle(fontSize: 14, height: 1.4),
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: translation));
+                        Navigator.of(dialogContext).pop();
+                      },
+                      icon: const Icon(Icons.copy_outlined, size: 16),
+                      label: Text(UiText.t(dialogContext, 'Salin pesan')),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(UiText.t(dialogContext, 'Tutup')),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _editMessage(Map<String, dynamic> message) async {
+    final id = message['message_id'];
+    if (id is! int) return;
+    final controller = TextEditingController(text: '${message['body'] ?? ''}');
+    final text = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Edit pesan')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 4,
+          decoration: InputDecoration(
+            hintText: UiText.t(dialogContext, 'Tulis pesan…'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: Text(UiText.t(dialogContext, 'Simpan')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (text == null || text.isEmpty || !mounted) return;
+    try {
+      final editBody = (_e2ee ||
+              E2eeService.isEncrypted('${message['body']}'))
+          ? (E2eeService.encrypt(_conversationId, text) ?? text)
+          : text;
+      final data = await context.read<AuthStore>().api.patch(
+            'messages/$id',
+            {'body': editBody},
+            _sendAccountId?.toString(),
+          );
+      if (!mounted) return;
+      if (data['message'] is Map) {
+        _upsert(
+          Map<String, dynamic>.from(data['message'] as Map),
+          playSound: false,
+        );
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(UiText.t(context, 'Pesan diperbarui.'))),
+      );
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _removeMessageMedia(Map<String, dynamic> message) async {
+    final id = message['message_id'];
+    if (id is! int) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Hapus media')),
+        content: Text(
+          UiText.t(dialogContext, 'Media akan dihapus dari pesan ini.'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(UiText.t(dialogContext, 'Hapus')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      final data = await context.read<AuthStore>().api.post(
+            'messages/$id/remove-media',
+            const {},
+            _sendAccountId?.toString(),
+          );
+      if (!mounted) return;
+      if (data['message'] is Map) {
+        _upsert(
+          Map<String, dynamic>.from(data['message'] as Map),
+          playSound: false,
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _closePoll(Map<String, dynamic> message) async {
+    final id = message['message_id'];
+    if (id is! int) return;
+    try {
+      final data = await context.read<AuthStore>().api.post(
+            'messages/$id/poll/close',
+            const {},
+            _sendAccountId?.toString(),
+          );
+      if (!mounted) return;
+      final poll = data['poll'];
+      if (poll is Map) {
+        setState(() {
+          final index =
+              _messages.indexWhere((item) => item['message_id'] == id);
+          if (index >= 0) {
+            _messages[index]['poll'] = Map<String, dynamic>.from(poll);
+          }
+        });
+        final index = _messages.indexWhere((item) => item['message_id'] == id);
+        if (index >= 0) ChatCache.upsert(_conversationId, _messages[index]);
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _sendGif() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _GifPickerSheet(),
+    );
+    if (selected == null || selected.isEmpty || !mounted) return;
+    _message.text = 'gif:$selected';
+    await _send();
+  }
+
+  Future<void> _sendSticker() async {
+    const stickers = [
+      '😀', '😂', '🥰', '😍', '😎', '🤔', '😢', '😡', '👍', '👏', '🙏', '💪',
+      '❤️', '🔥', '🎉', '✨', '👍🏻', '🤝', '👌', '🙌', '😴', '🤩', '😇', '🤗',
+      '😜', '🤪', '🥳', '😭', '🥺', '😤', '💯', '✅', '❌', '⚡', '🌟', '💬',
+    ];
+    final sticker = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: GridView.count(
+            shrinkWrap: true,
+            crossAxisCount: 6,
+            mainAxisSpacing: 4,
+            crossAxisSpacing: 4,
+            children: [
+              for (final emoji in stickers)
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => Navigator.of(sheetContext).pop(emoji),
+                  child: Center(
+                    child: Text(emoji, style: const TextStyle(fontSize: 28)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (sticker == null || !mounted) return;
+    _message.text = 'sticker:$sticker';
+    await _send();
+  }
+
   Future<void> _forwardMessage(Map<String, dynamic> message) async {
+    if (E2eeService.isEncrypted('${message['body']}')) {
+      showErrorSnack(
+        context,
+        UiText.t(context, 'Pesan terenkripsi tidak dapat diteruskan.'),
+      );
+      return;
+    }
     final target = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
@@ -2241,10 +3306,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             width: 46,
                             height: 46,
                             alignment: Alignment.topCenter,
-                            child: const Icon(
+                            child: Icon(
                               Icons.location_on,
                               size: 46,
-                              color: Color(0xFFE11D48),
+                              color: context.sekitar.accent,
                             ),
                           ),
                         ],
@@ -2420,6 +3485,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       await _sendContactCard();
     } else if (action == 'poll') {
       await _createPoll();
+    } else if (action == 'sticker') {
+      await _sendSticker();
+    } else if (action == 'gif') {
+      await _sendGif();
     }
   }
 
@@ -2495,6 +3564,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               'question': data['question'],
               'options': data['options'],
               'multiple': data['multiple'] == true,
+              'anonymous': data['anonymous'] == true,
+              if (data['closes_at'] != null) 'closes_at': data['closes_at'],
             },
             _sendAccountId?.toString(),
           );
@@ -2600,11 +3671,30 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _addPending(pending);
     setState(() => _sending = true);
     try {
-      final media = await api.uploadFile(
-        'media',
-        filePath: path,
-        purpose: 'chat',
-      );
+      final encryptMedia =
+          _e2ee && (type == 'image' || type == 'file');
+      Map<String, dynamic> media;
+      String messageBody = name;
+      if (encryptMedia) {
+        final plain = await XFile(path).readAsBytes();
+        final encrypted = E2eeService.encryptBytes(_conversationId, plain);
+        if (encrypted == null) {
+          throw Exception(UiText.t(context, 'Kunci rahasia diperlukan untuk membuka media ini.'));
+        }
+        media = await api.uploadBytes(
+          'media',
+          bytes: encrypted,
+          filename: name,
+          purpose: 'chat',
+        );
+        messageBody = '${E2eeService.mediaPrefix}$name';
+      } else {
+        media = await api.uploadFile(
+          'media',
+          filePath: path,
+          purpose: 'chat',
+        );
+      }
       final payload = media['media'];
       if (payload is! Map || payload['media_id'] is! int) {
         throw Exception(uploadFailed);
@@ -2614,7 +3704,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         {
           'type': type,
           'media_id': payload['media_id'],
-          'body': name,
+          'body': messageBody,
         },
         _sendAccountId?.toString(),
       );
@@ -3229,8 +4319,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         await _toggleMute();
       case 'map':
         await _openGroupMap();
+      case 'schedule_call':
+        await _openScheduleCall();
       case 'disappear':
         await _chooseDisappear();
+      case 'e2ee':
+        await _configureE2ee();
+      case 'schedule':
+        await _openScheduled();
       case 'search':
         await _showChatSearch();
       case 'media':
@@ -3297,6 +4393,269 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
+  }
+
+  Future<void> _loadCallSchedules() async {
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'conversations/$_conversationId/call-schedules',
+          );
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : <Map<String, dynamic>>[];
+      if (mounted) setState(() => _callSchedules = rows);
+    } catch (_) {}
+  }
+
+  Future<void> _openScheduleCall() async {
+    final title = TextEditingController(
+      text: UiText.t(context, 'Panggilan grup'),
+    );
+    var when = DateTime.now().add(const Duration(hours: 1));
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(UiText.t(dialogContext, 'Jadwalkan panggilan grup')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: title,
+                  maxLength: 120,
+                  decoration: InputDecoration(
+                    labelText: UiText.t(dialogContext, 'Judul panggilan'),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final now = DateTime.now();
+                          final picked = await showDatePicker(
+                            context: dialogContext,
+                            initialDate: when,
+                            firstDate: DateTime(now.year, now.month, now.day),
+                            lastDate: now.add(const Duration(days: 365)),
+                          );
+                          if (picked != null) {
+                            setDialogState(() {
+                              when = DateTime(
+                                picked.year,
+                                picked.month,
+                                picked.day,
+                                when.hour,
+                                when.minute,
+                              );
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.event_outlined, size: 17),
+                        label: Text(
+                          '${when.day.toString().padLeft(2, '0')}/'
+                          '${when.month.toString().padLeft(2, '0')}/'
+                          '${when.year}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await showTimePicker(
+                          context: dialogContext,
+                          initialTime: TimeOfDay.fromDateTime(when),
+                        );
+                        if (picked != null) {
+                          setDialogState(() {
+                            when = DateTime(
+                              when.year,
+                              when.month,
+                              when.day,
+                              picked.hour,
+                              picked.minute,
+                            );
+                          });
+                        }
+                      },
+                      icon: const Icon(Icons.schedule, size: 17),
+                      label: Text(
+                        TimeOfDay.fromDateTime(when).format(dialogContext),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    UiText.t(
+                      dialogContext,
+                      'Semua anggota grup akan mendapat pengingat sebelum panggilan dimulai.',
+                    ),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(UiText.t(dialogContext, 'Batal')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(UiText.t(dialogContext, 'Simpan')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final value = title.text.trim();
+    title.dispose();
+    if (saved != true || !mounted) return;
+    if (!when.isAfter(DateTime.now())) {
+      showErrorSnack(
+        context,
+        UiText.t(context, 'Waktu panggilan harus di masa depan.'),
+      );
+      return;
+    }
+    try {
+      await context.read<AuthStore>().api.post(
+            'conversations/$_conversationId/call-schedules/create',
+            {
+              'title': value.isEmpty ? UiText.t(context, 'Panggilan grup') : value,
+              'scheduled_at': when.toUtc().toIso8601String(),
+            },
+          );
+      await _loadCallSchedules();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Panggilan dijadwalkan.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Future<void> _cancelCallSchedule(Map<String, dynamic> schedule) async {
+    try {
+      await context.read<AuthStore>().api.delete(
+            'call-schedules/${schedule['schedule_id']}',
+          );
+      await _loadCallSchedules();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(UiText.t(context, 'Jadwal panggilan dibatalkan.')),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+  }
+
+  Widget _callScheduleStrip(BuildContext context) {
+    if (_callSchedules.isEmpty || widget.conversation['type'] != 'group') {
+      return const SizedBox.shrink();
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        for (final schedule in _callSchedules) Builder(
+          builder: (context) {
+            final at = DateTime.tryParse('${schedule['scheduled_at'] ?? ''}')?.toLocal();
+            final due = at != null && !at.isAfter(DateTime.now());
+            final timeLabel = at == null
+                ? ''
+                : '${at.day.toString().padLeft(2, '0')}/${at.month.toString().padLeft(2, '0')} '
+                    '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+            return Material(
+              color: scheme.tertiaryContainer.withValues(alpha: 0.7),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.event_available,
+                      size: 18,
+                      color: scheme.onTertiaryContainer,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${schedule['title'] ?? ''} · $timeLabel',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onTertiaryContainer,
+                            ),
+                          ),
+                          Text(
+                            '${schedule['creator_name'] ?? ''} · ${UiText.t(context, due ? 'Sudah waktunya' : 'Panggilan terjadwal')}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: scheme.onTertiaryContainer.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        minimumSize: const Size(0, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      onPressed: () => _startGroupCall('video'),
+                      child: Text(
+                        UiText.t(context, 'Mulai'),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    if (schedule['is_mine'] == true)
+                      IconButton(
+                        tooltip: UiText.t(context, 'Batalkan jadwal'),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        onPressed: () => _cancelCallSchedule(schedule),
+                        icon: Icon(
+                          Icons.close,
+                          size: 17,
+                          color: scheme.onTertiaryContainer,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
   }
 
   Future<void> _startGroupCall(String kind) async {
@@ -3506,6 +4865,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     key: ValueKey('img-${entry.first['message_id']}'),
                     messages: entry,
                     mine: entry.first['sender_user_id'] == myId,
+                    conversationId: _conversationId,
                     headers: token == null || token.isEmpty
                         ? null
                         : {'Authorization': 'Bearer $token'},
@@ -3758,6 +5118,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   message: message,
                   mine: mine,
                   token: token,
+                  conversationId: _conversationId,
                   animate: id != null && _incomingIds.contains(id),
                   onLongPress:
                       canInteract ? () => _showMessageMenu(message) : null,
@@ -3816,7 +5177,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final dark = Theme.of(context).brightness == Brightness.dark;
     final orderCode =
         (orderCodeOverride ?? '${order['code'] ?? ''}').trim();
-    final green = dark ? const Color(0xFF16A34A) : const Color(0xFF166534);
+    final green = dark ? context.sekitar.success : context.sekitar.successText;
     final bubbleText = systemText ??
         '${UiText.t(context, 'Order')} · ${price != null ? formatMoney(currency, price) : ''}';
     final initialOffer = requesterPrice != null && requesterPrice > 0
@@ -4897,6 +6258,75 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     );
   }
 
+  Widget _safetyBanner(BuildContext context, Map<String, dynamic> message) {
+    final scheme = Theme.of(context).colorScheme;
+    final flags = (message['safety_flags'] as List? ?? [])
+        .map((e) => '$e')
+        .toSet();
+    final lines = <String>[];
+    if (flags.contains('credentials')) {
+      lines.add(UiText.t(
+          context, 'Hati-hati: jangan bagikan OTP, PIN, atau password kepada siapa pun.'));
+    }
+    if (flags.contains('offplatform')) {
+      lines.add(UiText.t(
+          context, 'Bayar hanya di dalam aplikasi. Jangan transfer ke rekening pribadi.'));
+    }
+    if (flags.contains('link')) {
+      lines.add(UiText.t(
+          context, 'Hati-hati dengan tautan mencurigakan dari pengirim yang belum Anda kenal.'));
+    }
+    if (lines.isEmpty) return const SizedBox.shrink();
+    final id = message['message_id'];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+      color: scheme.errorContainer.withValues(alpha: 0.65),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.gpp_maybe_outlined, size: 16, color: scheme.error),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final line in lines)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      line,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+            tooltip: UiText.t(context, 'Tutup'),
+            onPressed: () {
+              if (id is int) {
+                setState(() => _dismissedSafety.add(id));
+              }
+            },
+            icon: Icon(Icons.close, size: 16, color: scheme.onErrorContainer),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_stickyDayLabel == null && _dateKeys.isNotEmpty) {
@@ -4932,6 +6362,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               )
             : null);
     final groupAvatarId = widget.conversation['avatar_media_id'];
+    Map<String, dynamic>? safetyMessage;
+    for (var i = _messages.length - 1; i >= 0 && i >= _messages.length - 8; i--) {
+      final item = _messages[i];
+      if (item['sender_user_id'] == myId || item['deleted_at'] != null) continue;
+      final flags = item['safety_flags'];
+      if (flags is List && flags.isNotEmpty) {
+        final id = item['message_id'];
+        if (id is int && !_dismissedSafety.contains(id)) {
+          safetyMessage = item;
+          break;
+        }
+      }
+    }
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !widget.embedded,
@@ -4993,10 +6436,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         ),
                         if (!isGroup && peerMap?['verified'] == true) ...[
                           const SizedBox(width: 4),
-                          const Icon(
+                          Icon(
                             Icons.verified,
                             size: 14,
-                            color: Color(0xFF16A34A),
+                            color: context.sekitar.success,
                           ),
                         ],
                       ],
@@ -5089,10 +6532,26 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   Icons.map_outlined,
                   UiText.t(context, 'Peta anggota'),
                 ),
+              if (isGroup)
+                _menuItem(
+                  'schedule_call',
+                  Icons.event_outlined,
+                  UiText.t(context, 'Jadwalkan panggilan grup'),
+                ),
               _menuItem(
                 'disappear',
                 Icons.timer_outlined,
                 UiText.t(context, 'Pesan sementara'),
+              ),
+              _menuItem(
+                'e2ee',
+                _e2ee ? Icons.lock : Icons.lock_outline,
+                UiText.t(context, 'Chat rahasia'),
+              ),
+              _menuItem(
+                'schedule',
+                Icons.schedule_send_outlined,
+                UiText.t(context, 'Pesan terjadwal'),
               ),
               _menuItem(
                 'search',
@@ -5144,8 +6603,80 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           child: Column(
         children: [
           if (isGroup) _GroupCallBanner(conversationId: _conversationId),
+          if (isGroup) _callScheduleStrip(context),
           if (_liveMineExpiresAt != null || _liveOthers > 0)
             _buildLiveLocationBar(context),
+          if (_e2ee)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              color: Theme.of(context)
+                  .colorScheme
+                  .primaryContainer
+                  .withValues(alpha: 0.55),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.lock,
+                    size: 13,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      UiText.t(
+                        context,
+                        'Mode rahasia aktif · pesan teks dienkripsi end-to-end.',
+                      ),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (safetyMessage != null) _safetyBanner(context, safetyMessage),
+          if (!_e2ee && _hasRemoteE2eeBackup)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              color: Theme.of(context)
+                  .colorScheme
+                  .primaryContainer
+                  .withValues(alpha: 0.45),
+              child: Row(
+                children: [
+                  Icon(Icons.lock_outline,
+                      size: 14, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      UiText.t(context,
+                          'Chat ini terenkripsi di perangkat lain.'),
+                      style: const TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _restoreFromRecovery,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      UiText.t(context, 'Pulihkan kunci'),
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (_disappearSeconds > 0 && !_chatSearchActive)
             _disappearStrip(context),
           if (_pinnedMessages.isNotEmpty) _pinnedBanner(context),
@@ -5347,8 +6878,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           .withValues(alpha: 0.35),
                       child: Row(
                         children: [
-                          const Icon(Icons.fiber_manual_record,
-                              color: Color(0xFFDC2626), size: 12),
+                          Icon(Icons.fiber_manual_record,
+                              color: context.sekitar.danger, size: 12),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -5756,13 +7287,13 @@ class _CallBubble extends StatelessWidget {
                   height: 30,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: (missed ? const Color(0xFFDC2626) : fg)
+                    color: (missed ? context.sekitar.danger : fg)
                         .withValues(alpha: 0.14),
                   ),
                   child: Icon(
                     video ? Icons.videocam : Icons.call,
                     size: 17,
-                    color: missed ? const Color(0xFFDC2626) : fg,
+                    color: missed ? context.sekitar.danger : fg,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -5777,7 +7308,7 @@ class _CallBubble extends StatelessWidget {
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: missed && !mine
-                              ? const Color(0xFFDC2626)
+                              ? context.sekitar.danger
                               : fg,
                         ),
                       ),
@@ -5790,7 +7321,7 @@ class _CallBubble extends StatelessWidget {
                           color: missed
                               ? (mine
                                   ? fg.withValues(alpha: 0.8)
-                                  : const Color(0xFFDC2626))
+                                  : context.sekitar.danger)
                               : fg.withValues(alpha: 0.72),
                         ),
                       ),
@@ -5825,6 +7356,7 @@ class _MessageBubble extends StatelessWidget {
     required this.message,
     required this.mine,
     required this.token,
+    required this.conversationId,
     this.senderName,
     this.quoted,
     this.animate = false,
@@ -5838,6 +7370,7 @@ class _MessageBubble extends StatelessWidget {
   final Map<String, dynamic> message;
   final bool mine;
   final String? token;
+  final int conversationId;
   final String? senderName;
   final Map<String, dynamic>? quoted;
   final bool animate;
@@ -5900,6 +7433,7 @@ class _MessageBubble extends StatelessWidget {
         message: message,
         mine: mine,
         headers: headers,
+        conversationId: conversationId,
         pending: pending,
         failed: failed,
         delivered: delivered,
@@ -5935,12 +7469,17 @@ class _MessageBubble extends StatelessWidget {
         ),
       );
     } else if (type == 'audio') {
+      final rawAudioBody = '${message['body'] ?? ''}';
+      final encryptedAudio = E2eeService.isEncryptedMedia(rawAudioBody);
       content = mediaId is int
           ? _VoiceNoteBubble(
               mediaId: mediaId,
               token: token,
               color: bubbleTextColor,
-              waveform: decodeVoiceWaveform('${message['body'] ?? ''}'),
+              waveform: decodeVoiceWaveform(encryptedAudio
+                  ? E2eeService.mediaName(rawAudioBody)
+                  : rawAudioBody),
+              e2eeConversationId: encryptedAudio ? conversationId : null,
             )
           : Row(
               mainAxisSize: MainAxisSize.min,
@@ -5959,22 +7498,30 @@ class _MessageBubble extends StatelessWidget {
               ],
             );
     } else if (type == 'file' && mediaId is int) {
+      final encryptedFile =
+          E2eeService.isEncryptedMedia('${message['body'] ?? ''}');
+      final fileName = E2eeService.mediaName('${message['body'] ?? ''}');
       content = InkWell(
         onTap: () => openChatMedia(
           context,
           mediaId,
           token,
-          filename: '${message['body'] ?? ''}',
+          filename: fileName,
+          e2eeConversationId: encryptedFile ? conversationId : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.insert_drive_file_outlined,
-                size: 26, color: bubbleTextColor),
+            Icon(
+                encryptedFile
+                    ? Icons.lock_outline
+                    : Icons.insert_drive_file_outlined,
+                size: encryptedFile ? 20 : 26,
+                color: bubbleTextColor),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                '${message['body'] ?? UiText.t(context, 'File')}',
+                '${fileName.isEmpty ? UiText.t(context, 'File') : fileName}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -6059,14 +7606,64 @@ class _MessageBubble extends StatelessWidget {
         ),
       );
     } else {
-      content = Text(
-        '${message['body'] ?? ''}',
-        style: TextStyle(
-          color: bubbleTextColor,
-          fontSize: 14.5,
-          height: 1.35,
-        ),
-      );
+      final rawBody = '${message['body'] ?? ''}';
+      String? effective;
+      if (E2eeService.isEncrypted(rawBody)) {
+        final cid = (message['conversation_id'] as num?)?.toInt() ?? 0;
+        effective = E2eeService.decryptSync(cid, rawBody);
+      } else {
+        effective = rawBody;
+      }
+      if (effective == null) {
+        content = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.lock_outline, size: 15, color: bubbleTextColor),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                UiText.t(context, 'Pesan terenkripsi'),
+                style: TextStyle(
+                  color: bubbleTextColor,
+                  fontSize: 13.5,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
+          ],
+        );
+      } else if (effective.startsWith('sticker:')) {
+        content = Text(
+          effective.substring(8),
+          style: const TextStyle(fontSize: 52, height: 1.1),
+        );
+      } else if (effective.startsWith('gif:')) {
+        content = ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(
+            effective.substring(4),
+            height: 170,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.gif_box_outlined, size: 16, color: bubbleTextColor),
+                const SizedBox(width: 5),
+                Text('GIF', style: TextStyle(color: bubbleTextColor)),
+              ],
+            ),
+          ),
+        );
+      } else {
+        content = Text(
+          effective,
+          style: TextStyle(
+            color: bubbleTextColor,
+            fontSize: 14.5,
+            height: 1.35,
+          ),
+        );
+      }
     }
 
     Widget body = Align(
@@ -6157,6 +7754,18 @@ class _MessageBubble extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (message['edited_at'] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 3),
+                        child: Text(
+                          UiText.t(context, 'diedit'),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontStyle: FontStyle.italic,
+                            color: bubbleMetaColor,
+                          ),
+                        ),
+                      ),
                     Text(
                       chatMessageTime(message['created_at']),
                       style: TextStyle(
@@ -6178,7 +7787,7 @@ class _MessageBubble extends StatelessWidget {
                         color: failed
                             ? Theme.of(context).colorScheme.error
                             : read
-                                ? const Color(0xFF38BDF8)
+                                ? context.sekitar.info
                                 : bubbleMetaColor,
                       ),
                     ],
@@ -6335,9 +7944,9 @@ Widget _imageMetaOverlay(
                           : Icons.done,
               size: 11,
               color: failed
-                  ? Colors.redAccent
+                  ? context.sekitar.danger
                   : read
-                      ? const Color(0xFF7DD3FC)
+                      ? context.sekitar.info
                       : Colors.white,
             ),
           ],
@@ -6353,6 +7962,7 @@ class _ImageMessageBubble extends StatelessWidget {
     required this.message,
     required this.mine,
     required this.headers,
+    required this.conversationId,
     required this.pending,
     required this.failed,
     required this.delivered,
@@ -6363,6 +7973,7 @@ class _ImageMessageBubble extends StatelessWidget {
   final Map<String, dynamic> message;
   final bool mine;
   final Map<String, String>? headers;
+  final int conversationId;
   final bool pending;
   final bool failed;
   final bool delivered;
@@ -6383,19 +7994,26 @@ class _ImageMessageBubble extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           child: Stack(
             children: [
-              AppNetworkImage(
-                url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
-                headers: headers,
-                width: 240,
-                fit: BoxFit.cover,
-                lowQuality: true,
-                thumbnailWidth: 480,
-                persist: true,
-                errorWidget: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(UiText.t(context, 'Gambar tidak tersedia')),
-                ),
-              ),
+              E2eeService.isEncryptedMedia('${message['body'] ?? ''}')
+                  ? _E2eeImage(
+                      mediaId: mediaId,
+                      headers: headers,
+                      conversationId: conversationId,
+                      width: 240,
+                    )
+                  : AppNetworkImage(
+                      url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+                      headers: headers,
+                      width: 240,
+                      fit: BoxFit.cover,
+                      lowQuality: true,
+                      thumbnailWidth: 480,
+                      persist: true,
+                      errorWidget: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(UiText.t(context, 'Gambar tidak tersedia')),
+                      ),
+                    ),
               _imageMetaOverlay(
                 context,
                 message,
@@ -6423,12 +8041,14 @@ class _ImageGridBubble extends StatelessWidget {
     required this.messages,
     required this.mine,
     required this.headers,
+    required this.conversationId,
     this.onLongPress,
   });
 
   final List<Map<String, dynamic>> messages;
   final bool mine;
   final Map<String, String>? headers;
+  final int conversationId;
   final VoidCallback? onLongPress;
 
   @override
@@ -6449,7 +8069,11 @@ class _ImageGridBubble extends StatelessWidget {
           context,
           mediaId,
           headers?['Authorization']?.replaceFirst('Bearer ', ''),
-          filename: '${message['body'] ?? ''}',
+          filename: E2eeService.mediaName('${message['body'] ?? ''}'),
+          e2eeConversationId:
+              E2eeService.isEncryptedMedia('${message['body'] ?? ''}')
+                  ? conversationId
+                  : null,
         ),
         child: SizedBox(
           width: cell,
@@ -6457,15 +8081,23 @@ class _ImageGridBubble extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              AppNetworkImage(
-                url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
-                headers: headers,
-                fit: BoxFit.cover,
-                lowQuality: true,
-                thumbnailWidth: 320,
-                persist: true,
-                errorWidget: const ColoredBox(color: Colors.black12),
-              ),
+              E2eeService.isEncryptedMedia('${message['body'] ?? ''}')
+                  ? _E2eeImage(
+                      mediaId: mediaId,
+                      headers: headers,
+                      conversationId: conversationId,
+                      width: cell,
+                      height: cell,
+                    )
+                  : AppNetworkImage(
+                      url: AppConfig.absoluteUrl('/api/v1/media/$mediaId'),
+                      headers: headers,
+                      fit: BoxFit.cover,
+                      lowQuality: true,
+                      thumbnailWidth: 320,
+                      persist: true,
+                      errorWidget: const ColoredBox(color: Colors.black12),
+                    ),
               if (isLast && remaining > 0)
                 ColoredBox(
                   color: Colors.black.withValues(alpha: 0.45),
@@ -6531,6 +8163,15 @@ class _ImageGridBubble extends StatelessWidget {
 }
 
 /// Poll message card with live counts and tappable options.
+Color scheduleColor(ColorScheme scheme, DateTime closesAt) {
+  final palette = SekitarColors.fromScheme(scheme);
+  final left = closesAt.difference(DateTime.now());
+  if (left.isNegative) return scheme.outline;
+  if (left.inHours < 1) return palette.danger;
+  if (left.inHours < 24) return palette.warningStrong;
+  return scheme.onSurfaceVariant;
+}
+
 class _PollBubble extends StatelessWidget {
   const _PollBubble({
     required this.message,
@@ -6566,6 +8207,10 @@ class _PollBubble extends StatelessWidget {
         .whereType<int>()
         .toSet();
     final multiple = poll['multiple'] == true;
+    final anonymous = poll['anonymous'] == true;
+    final closesAt = DateTime.tryParse('${poll['closes_at'] ?? ''}')?.toLocal();
+    final deadlinePassed = closesAt != null && !closesAt.isAfter(DateTime.now());
+    final closed = poll['closed'] == true || deadlinePassed;
     final total = (poll['total_votes'] as num?)?.toInt() ??
         counts.fold<int>(0, (a, b) => a + b);
 
@@ -6606,15 +8251,33 @@ class _PollBubble extends StatelessWidget {
                         color: scheme.primary,
                       ),
                       const SizedBox(width: 5),
-                      Text(
-                        multiple
-                            ? UiText.t(context, 'Pilih satu atau lebih')
-                            : UiText.t(context, 'Pilih satu'),
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: scheme.onSurfaceVariant,
+                      Expanded(
+                        child: Text(
+                          closed
+                              ? UiText.t(context, 'Poll ditutup')
+                              : multiple
+                                  ? UiText.t(context, 'Pilih satu atau lebih')
+                                  : UiText.t(context, 'Pilih satu'),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
+                      if (anonymous)
+                        Icon(
+                          Icons.visibility_off_outlined,
+                          size: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      if (closesAt != null) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.timer_outlined,
+                          size: 13,
+                          color: scheduleColor(scheme, closesAt),
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -6622,7 +8285,7 @@ class _PollBubble extends StatelessWidget {
             ),
             for (var i = 0; i < options.length; i++)
               InkWell(
-                onTap: onVote == null ? null : () => onVote!(i),
+                onTap: onVote == null || closed ? null : () => onVote!(i),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
                   child: Column(
@@ -6718,7 +8381,7 @@ class _PollBubble extends StatelessWidget {
                       color: failed
                           ? scheme.error
                           : read
-                              ? const Color(0xFF38BDF8)
+                              ? context.sekitar.info
                               : scheme.onSurfaceVariant,
                     ),
                   ],
@@ -6837,12 +8500,14 @@ class _VoiceNoteBubble extends StatefulWidget {
     required this.token,
     required this.color,
     this.waveform = const [],
+    this.e2eeConversationId,
   });
 
   final int mediaId;
   final String? token;
   final Color color;
   final List<int> waveform;
+  final int? e2eeConversationId;
 
   @override
   State<_VoiceNoteBubble> createState() => _VoiceNoteBubbleState();
@@ -6900,12 +8565,36 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
       if (_duration <= Duration.zero) {
         setState(() => _loading = true);
         final token = widget.token;
-        await _player.setUrl(
-          AppConfig.absoluteUrl('/api/v1/media/${widget.mediaId}'),
-          headers: token == null || token.isEmpty
-              ? null
-              : {'Authorization': 'Bearer $token'},
-        );
+        if (widget.e2eeConversationId != null) {
+          final request = http.Request(
+            'GET',
+            Uri.parse(AppConfig.absoluteUrl('/api/v1/media/${widget.mediaId}')),
+          );
+          if (token != null && token.isNotEmpty) {
+            request.headers['Authorization'] = 'Bearer $token';
+          }
+          final response = await request.send();
+          if (response.statusCode != 200) {
+            throw Exception('Media tidak dapat diputar.');
+          }
+          final encrypted = await response.stream.toBytes();
+          final decrypted = E2eeService.decryptBytes(
+              widget.e2eeConversationId!, encrypted);
+          if (decrypted == null) {
+            throw Exception('Kunci rahasia diperlukan untuk membuka media ini.');
+          }
+          final dir = await getTemporaryDirectory();
+          final file = File('${dir.path}/voice_${widget.mediaId}.m4a');
+          await file.writeAsBytes(decrypted, flush: true);
+          await _player.setFilePath(file.path);
+        } else {
+          await _player.setUrl(
+            AppConfig.absoluteUrl('/api/v1/media/${widget.mediaId}'),
+            headers: token == null || token.isEmpty
+                ? null
+                : {'Authorization': 'Bearer $token'},
+          );
+        }
         _posSub?.cancel();
         _posSub = _player.positionStream.listen((pos) {
           if (mounted) setState(() => _position = pos);
@@ -7104,6 +8793,230 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Downloads and decrypts an E2EE image message in memory.
+class _E2eeImage extends StatefulWidget {
+  const _E2eeImage({
+    required this.mediaId,
+    required this.headers,
+    required this.conversationId,
+    this.width,
+    this.height,
+  });
+
+  final int mediaId;
+  final Map<String, String>? headers;
+  final int conversationId;
+  final double? width;
+  final double? height;
+
+  @override
+  State<_E2eeImage> createState() => _E2eeImageState();
+}
+
+class _E2eeImageState extends State<_E2eeImage> {
+  late Future<Uint8List?> _future = _load();
+
+  Future<Uint8List?> _load() async {
+    try {
+      final response = await http.get(
+        Uri.parse(AppConfig.absoluteUrl('/api/v1/media/${widget.mediaId}')),
+        headers: widget.headers,
+      ).timeout(const Duration(seconds: 30));
+      if (response.statusCode != 200) return null;
+      return E2eeService.decryptBytes(widget.conversationId, response.bodyBytes);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: FutureBuilder<Uint8List?>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(
+              child: SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            );
+          }
+          final bytes = snapshot.data;
+          if (bytes == null) {
+            return Container(
+              color: Colors.black12,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(8),
+              child: const Icon(Icons.lock_outline, size: 22),
+            );
+          }
+          return Image.memory(
+            bytes,
+            width: widget.width,
+            height: widget.height,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+class _GifPickerSheet extends StatefulWidget {
+  const _GifPickerSheet();
+
+  @override
+  State<_GifPickerSheet> createState() => _GifPickerSheetState();
+}
+
+class _GifPickerSheetState extends State<_GifPickerSheet> {
+  final TextEditingController _controller = TextEditingController();
+  Timer? _debounce;
+  int _loadSeq = 0;
+  bool _loading = true;
+  List<Map<String, String>> _gifs = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load('');
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load(String query) async {
+    final seq = ++_loadSeq;
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _gifs = [];
+      });
+    }
+    var out = <Map<String, String>>[];
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'gifs/search',
+            query: {'q': query.trim()},
+          );
+      final rows = data['data'];
+      if (rows is List) {
+        for (final row in rows) {
+          if (row is! Map) continue;
+          final preview = '${row['preview'] ?? ''}';
+          final url = '${row['url'] ?? ''}';
+          if (url.isNotEmpty) {
+            out.add({
+              'preview': preview.isNotEmpty ? preview : url,
+              'url': url,
+            });
+          }
+        }
+      }
+    } catch (_) {
+      out = [];
+    }
+    if (!mounted || seq != _loadSeq) return;
+    setState(() {
+      _gifs = out;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.62,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: TextField(
+                controller: _controller,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.search, size: 18),
+                  hintText: UiText.t(context, 'Cari GIF'),
+                ),
+                onChanged: (value) {
+                  _debounce?.cancel();
+                  _debounce = Timer(const Duration(milliseconds: 350), () {
+                    if (mounted) _load(value);
+                  });
+                },
+                onSubmitted: (value) {
+                  _debounce?.cancel();
+                  _load(value);
+                },
+              ),
+            ),
+            if (_loading)
+              const Expanded(
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_gifs.isEmpty)
+              Expanded(
+                child: Center(
+                  child: Text(
+                    UiText.t(context, 'Belum ada GIF.'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Expanded(
+                child: GridView.builder(
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 4,
+                    crossAxisSpacing: 4,
+                    childAspectRatio: 0.85,
+                  ),
+                  itemCount: _gifs.length,
+                  itemBuilder: (context, index) {
+                    final gif = _gifs[index];
+                    return InkWell(
+                      onTap: () => Navigator.of(context).pop(gif['url']),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          gif['preview'] ?? '',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => ColoredBox(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHigh,
+                            child: const Icon(Icons.gif_box_outlined, size: 28),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
           ],
         ),
       ),

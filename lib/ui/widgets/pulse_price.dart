@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 /// Price label that gently pulses to draw attention to a new offer.
 class PulsePrice extends StatefulWidget {
@@ -22,7 +23,28 @@ class _PulsePriceState extends State<PulsePrice>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 800),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant PulsePrice oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) _sync();
+  }
+
+  void _sync() {
+    if (widget.active && !_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    } else if (!widget.active && _controller.isAnimating) {
+      _controller.stop();
+      _controller.value = 0;
+    }
+  }
 
   @override
   void dispose() {
@@ -45,7 +67,7 @@ class _PulsePriceState extends State<PulsePrice>
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
             decoration: BoxDecoration(
-              color: const Color(0xFFF59E0B).withValues(alpha: 0.10 + 0.10 * t),
+              color: context.sekitar.warningBright.withValues(alpha: 0.10 + 0.10 * t),
               borderRadius: BorderRadius.circular(8),
             ),
             child: child,

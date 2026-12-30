@@ -204,6 +204,7 @@
   "apiErrorForbidden": "Je hebt hier geen toestemming voor.",
   "apiErrorNotFound": "Gegevens niet gevonden.",
   "apiErrorConflict": "De gegevens bestaan al of conflicteren.",
+  "apiErrorBusy": "De ontvanger is bezet (in een gesprek of livestream).",
   "apiErrorValidation": "De verzonden gegevens zijn ongeldig.",
   "apiErrorRateLimited": "Te veel pogingen. Wacht even.",
   "apiErrorServer": "De server heeft problemen. Probeer later opnieuw.",

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
+import '../../core/client_platform.dart';
 import '../../state/auth_store.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/business_types.dart';
@@ -20,6 +21,11 @@ import '../notifications/notifications_screen.dart';
 import '../business/order_history_screen.dart';
 import '../settings/settings_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/ad_banner_slot.dart';
+import 'channels_screen.dart';
+import 'referral_screen.dart';
+import '../business/events_screen.dart';
+import 'affiliate_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/expandable_bio.dart';
 import '../widgets/photo_viewer.dart';
@@ -27,9 +33,13 @@ import '../widgets/profile_stats.dart';
 import 'business_location_screen.dart';
 import 'edit_profile_screen.dart';
 import 'follow_list_screen.dart';
+import '../auth/qr_scan_screen.dart';
+import '../theme.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.active = true});
+
+  final bool active;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -46,9 +56,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.didChangeDependencies();
     final active = context.watch<AuthStore>().activeAccount;
     final id = active?['account_id'] as int?;
-    if (id != _loadedAccountId) {
+    if (id != _loadedAccountId && widget.active) {
       _loadedAccountId = id;
       _load(id);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      final id = context.read<AuthStore>().activeAccount?['account_id'] as int?;
+      if (id != _loadedAccountId || _posts.isEmpty) {
+        _loadedAccountId = id;
+        _load(id);
+      }
     }
   }
 
@@ -339,6 +361,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 case 'business':
                   _openBusinessSettings();
                   break;
+                case 'qrlogin':
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const QrScanScreen(),
+                    ),
+                  );
+                  break;
+                case 'channels':
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ChannelsScreen(),
+                    ),
+                  );
+                  break;
+                case 'referral':
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ReferralScreen(),
+                    ),
+                  );
+                  break;
+                case 'affiliate':
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AffiliateScreen(),
+                    ),
+                  );
+                  break;
+                case 'events':
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const EventsScreen(),
+                    ),
+                  );
+                  break;
                 case 'settings':
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -377,6 +434,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
+              PopupMenuItem(
+                value: 'channels',
+                height: 40,
+                child: Row(
+                  children: [
+                    const Icon(Icons.campaign_outlined, size: 18),
+                    const SizedBox(width: 10),
+                    Text(UiText.t(menuContext, 'Saluran')),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'referral',
+                height: 40,
+                child: Row(
+                  children: [
+                    const Icon(Icons.card_giftcard_outlined, size: 18),
+                    const SizedBox(width: 10),
+                    Text(UiText.t(menuContext, 'Undang teman')),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'affiliate',
+                height: 40,
+                child: Row(
+                  children: [
+                    const Icon(Icons.campaign_outlined, size: 18),
+                    const SizedBox(width: 10),
+                    Text(UiText.t(menuContext, 'Program affiliate')),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'events',
+                height: 40,
+                child: Row(
+                  children: [
+                    const Icon(Icons.event_outlined, size: 18),
+                    const SizedBox(width: 10),
+                    Text(UiText.t(menuContext, 'Event sekitar')),
+                  ],
+                ),
+              ),
+              if (!isDesktopClient)
+                PopupMenuItem(
+                  value: 'qrlogin',
+                  height: 40,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.qr_code_scanner, size: 18),
+                      const SizedBox(width: 10),
+                      Text(UiText.t(menuContext, 'Pindai QR Login')),
+                    ],
+                  ),
+                ),
               PopupMenuItem(
                 value: 'switch',
                 height: 40,
@@ -483,9 +596,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         radius: 23,
                                         token: token,
                                         showBadge: true,
-                                        backgroundColor: typeColor(type)
+                                        backgroundColor: typeColor(context, type)
                                             .withValues(alpha: 0.15),
-                                        foregroundColor: typeColor(type),
+                                        foregroundColor: typeColor(context, type),
                                       ),
                                     )
                                   : AccountTypeAvatar(
@@ -493,9 +606,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       radius: 23,
                                       token: token,
                                       showBadge: true,
-                                      backgroundColor: typeColor(type)
+                                      backgroundColor: typeColor(context, type)
                                           .withValues(alpha: 0.15),
-                                      foregroundColor: typeColor(type),
+                                      foregroundColor: typeColor(context, type),
                                     ),
                             ),
                             const SizedBox(width: 10),
@@ -572,10 +685,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                               if (account?['verified'] == true) ...[
                                 const SizedBox(width: 4),
-                                const Icon(
+                                Icon(
                                   Icons.verified,
                                   size: 15,
-                                  color: Color(0xFF16A34A),
+                                  color: context.sekitar.success,
                                 ),
                               ],
                             ],
@@ -609,18 +722,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     Container(
                                       width: 8,
                                       height: 8,
-                                      decoration: const BoxDecoration(
+                                      decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color: Color(0xFFE11D48),
+                                        color: context.sekitar.accent,
                                       ),
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
                                       UiText.t(context, 'Sedang live'),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
-                                        color: Color(0xFFE11D48),
+                                        color: context.sekitar.accent,
                                       ),
                                     ),
                                   ],
@@ -825,6 +938,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ],
                   ),
                 ),
+                AdBannerSlot(active: widget.active),
               ],
             ),
           );

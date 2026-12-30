@@ -8,12 +8,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../config.dart';
+import '../../core/client_platform.dart';
 import '../../core/api_exception.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/countdown_text.dart';
 import 'payment_webview_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 /// Duitku checkout for an approved chat order: pick a channel, show the VA /
 /// QR / payment URL, then poll until the callback marks it paid.
@@ -85,13 +87,15 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
 
   int get _orderId => widget.kind == 'broadcast'
       ? (widget.order['job_id'] as num?)?.toInt() ?? 0
-      : (widget.order['order_id'] as num?)?.toInt() ?? 0;
+      : widget.kind == 'event'
+          ? (widget.order['ticket_id'] as num?)?.toInt() ?? 0
+          : (widget.order['order_id'] as num?)?.toInt() ?? 0;
   int get _amount {
     if (widget.kind == 'broadcast') {
       final price = widget.order['price'];
       if (price is num && price > 0) return price.toInt();
     }
-    if (widget.kind == 'market' || widget.kind == 'debt') {
+    if (widget.kind == 'market' || widget.kind == 'debt' || widget.kind == 'event') {
       final total = widget.order['total'];
       if (total is num && total > 0) return total.round();
     }
@@ -129,7 +133,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                 ? 'payments/for-job/$_orderId'
                 : widget.kind == 'market'
                     ? 'payments/for-market-order/$_orderId'
-                    : 'payments/for-order/$_orderId';
+                    : widget.kind == 'event'
+                        ? 'payments/for-event-ticket/$_orderId'
+                        : 'payments/for-order/$_orderId';
         final data = await api.get(path);
         if (data['payment'] is Map) {
           existing = Map<String, dynamic>.from(data['payment'] as Map);
@@ -279,7 +285,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                     ? 'broadcast/$_orderId/pay'
                     : widget.kind == 'market'
                         ? 'orders/$_orderId/pay'
-                        : 'chat-orders/$_orderId/pay',
+                        : widget.kind == 'event'
+                            ? 'payments/event-ticket/$_orderId'
+                            : 'chat-orders/$_orderId/pay',
             widget.kind == 'debt'
                 ? {
                     'channel': _channel,
@@ -438,6 +446,11 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
   }
 
   Future<void> _openPaymentPage(String url) async {
+    if (isDesktopClient) {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (mounted) await _checkPayment(manual: true);
+      return;
+    }
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => PaymentWebViewScreen(
@@ -458,6 +471,13 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
 
   String _orderSubtitle() {
     final parts = <String>[];
+    if (widget.kind == 'event') {
+      final title = '${widget.order['event_title'] ?? ''}'.trim();
+      if (title.isNotEmpty) parts.add(title);
+      final code = '${widget.order['code'] ?? ''}'.trim();
+      if (code.isNotEmpty) parts.add(code);
+      return parts.join(' · ');
+    }
     if (_orderId > 0) parts.add('${_t('Order')} #$_orderId');
     final end = widget.order['end'];
     if (end is Map) {
@@ -674,15 +694,18 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final paid = '${_payment?['status'] ?? ''}' == 'paid';
-    final successBg =
-        dark ? const Color(0xFF052E16) : const Color(0xFFDCFCE7);
+    final successBg = context.sekitar.successContainer;
     final successFg =
-        dark ? const Color(0xFF4ADE80) : const Color(0xFF166534);
+        dark ? context.sekitar.success : context.sekitar.successText;
     final orderSubtitle = _orderSubtitle();
     final waiting = _isWaitingPayment;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_t(widget.kind == 'debt' ? 'Bayar hutang' : 'Bayar order')),
+        title: Text(_t(widget.kind == 'debt'
+            ? 'Bayar hutang'
+            : widget.kind == 'event'
+                ? 'Bayar tiket'
+                : 'Bayar order')),
       ),
       bottomNavigationBar: _restoring
           ? null

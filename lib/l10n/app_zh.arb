@@ -204,6 +204,7 @@
   "apiErrorForbidden": "你没有执行此操作的权限。",
   "apiErrorNotFound": "未找到数据。",
   "apiErrorConflict": "数据已存在或冲突。",
+  "apiErrorBusy": "对方正忙（正在通话或直播中）。",
   "apiErrorValidation": "提交的数据无效。",
   "apiErrorRateLimited": "尝试次数过多。请稍等。",
   "apiErrorServer": "服务器出现问题。请稍后重试。",

@@ -1,0 +1,1544 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/api_exception.dart';
+import '../../l10n/ui_text.dart';
+import '../../state/auth_store.dart';
+import '../../state/network_status.dart';
+import '../common.dart';
+import '../../services/thermal_printer_service.dart';
+import '../../services/receipt_pdf.dart';
+
+/// Quick walk-in cashier screen. Works offline: paid sales are queued locally
+/// and replayed against `POST /orders/pos` when connectivity returns.
+class PosScreen extends StatefulWidget {
+  const PosScreen({
+    super.key,
+    required this.accountId,
+    required this.account,
+  });
+
+  final int accountId;
+  final Map<String, dynamic> account;
+
+  @override
+  State<PosScreen> createState() => _PosScreenState();
+}
+
+class _PosScreenState extends State<PosScreen> {
+  static const _offlineCodes = {
+    'network_error',
+    'timeout',
+    'tls_error',
+    'offline',
+  };
+
+  final _search = TextEditingController();
+  final _customer = TextEditingController();
+  final Map<int, int> _cart = {};
+  final List<Map<String, dynamic>> _held = [];
+  List<Map<String, dynamic>> _services = [];
+  List<Map<String, dynamic>> _pending = [];
+  bool _loading = true;
+  bool _busy = false;
+  String _payment = 'cash';
+  String _query = '';
+  NetworkStatus? _network;
+
+  String get _currency => '${widget.account['currency_code'] ?? 'IDR'}';
+  String get _queueKey => 'sekitar_pos_queue_${widget.accountId}';
+  String get _holdKey => 'sekitar_pos_hold_${widget.accountId}';
+  String get _lastPrinterKey => 'sekitar_thermal_printer';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final network = context.read<NetworkStatus>();
+    if (_network != network) {
+      _network?.removeListener(_onNetwork);
+      _network = network;
+      network.addListener(_onNetwork);
+      if (network.online) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _syncQueue());
+      }
+    }
+  }
+
+  void _onNetwork() {
+    if (_network?.online == true) _syncQueue();
+  }
+
+  @override
+  void dispose() {
+    _network?.removeListener(_onNetwork);
+    _search.dispose();
+    _customer.dispose();
+    super.dispose();
+  }
+
+  num _priceOf(Map<String, dynamic> service) {
+    final price = service['price'] as num? ?? 0;
+    final discount = service['discount_price'] as num?;
+    if (discount != null && discount > 0 && discount < price) return discount;
+    return price;
+  }
+
+  List<Map<String, dynamic>> get _filtered {
+    final q = _query.trim().toLowerCase();
+    return _services.where((service) {
+      if (service['is_active'] == false) return false;
+      final kind = '${service['kind'] ?? 'service'}';
+      if (kind == 'ride') return false;
+      if (q.isEmpty) return true;
+      final hay = '${service['name'] ?? ''} ${service['category'] ?? ''} '
+              '${service['sku'] ?? ''}'
+          .toLowerCase();
+      return hay.contains(q);
+    }).toList();
+  }
+
+  num get _total {
+    num total = 0;
+    for (final entry in _cart.entries) {
+      final service = _services.where(
+        (s) => s['service_id'] == entry.key,
+      );
+      if (service.isEmpty) continue;
+      total += _priceOf(service.first) * entry.value;
+    }
+    return total;
+  }
+
+  Future<void> _load() async {
+    await _readQueue();
+    await _readHeld();
+    try {
+      final api = context.read<AuthStore>().api;
+      final data = await api.get(
+        'accounts/${widget.accountId}/services',
+        query: {'include_inactive': '0'},
+        accountId: '${widget.accountId}',
+      );
+      final rows = data is Map && data['data'] is List
+          ? (data['data'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList()
+          : <Map<String, dynamic>>[];
+      if (!mounted) return;
+      setState(() {
+        _services = rows;
+        _loading = false;
+      });
+      await _syncQueue();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      if (!_offlineCodes.contains(error is ApiException ? error.code : '')) {
+        showErrorSnack(context, error);
+      }
+    }
+  }
+
+  Future<void> _readQueue() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_queueKey);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        _pending = decoded
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+    } catch (_) {
+      _pending = [];
+    }
+  }
+
+  Future<void> _readHeld() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_holdKey);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        _held
+          ..clear()
+          ..addAll(decoded
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e)));
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _writeHeld() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_holdKey, jsonEncode(_held));
+  }
+
+  Future<void> _holdCart() async {
+    if (_cart.isEmpty || _busy) return;
+    final labelController = TextEditingController(
+      text: _customer.text.trim(),
+    );
+    final label = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiText.t(dialogContext, 'Tahan pesanan')),
+        content: TextField(
+          controller: labelController,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: UiText.t(
+              dialogContext,
+              'Nama pesanan',
+            ),
+            isDense: true,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(UiText.t(dialogContext, 'Batal')),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(labelController.text.trim()),
+            child: Text(UiText.t(dialogContext, 'Simpan')),
+          ),
+        ],
+      ),
+    );
+    labelController.dispose();
+    if (label == null || !mounted) return;
+    setState(() {
+      _held.insert(0, {
+        'id': DateTime.now().microsecondsSinceEpoch,
+        'label': label.isEmpty ? UiText.t(context, 'Pesanan') : label,
+        'cart': {for (final entry in _cart.entries) '${entry.key}': entry.value},
+        'customer': _customer.text.trim(),
+        'payment': _payment,
+        'total': _total,
+        'created_at': DateTime.now().toUtc().toIso8601String(),
+      });
+      _cart.clear();
+      _customer.clear();
+    });
+    await _writeHeld();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(UiText.t(context, 'Pesanan ditahan.'))),
+      );
+    }
+  }
+
+  Future<void> _openHeld() async {
+    await _readHeld();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: _held.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    UiText.t(sheetContext, 'Tidak ada pesanan ditahan.'),
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              : ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final item in _held)
+                      ListTile(
+                        dense: true,
+                        title: Text(
+                          '${item['label'] ?? ''}',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${formatMoney(_currency, item['total'] as num? ?? 0)} · ${timeAgo('${item['created_at'] ?? ''}')}',
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextButton(
+                              onPressed: () {
+                                final raw = item['cart'];
+                                final restored = <int, int>{};
+                                if (raw is Map) {
+                                  for (final entry in raw.entries) {
+                                    final id = int.tryParse('${entry.key}');
+                                    final qty = (entry.value as num?)?.toInt() ??
+                                        0;
+                                    if (id != null && qty > 0) {
+                                      restored[id] = qty;
+                                    }
+                                  }
+                                }
+                                setState(() {
+                                  _cart
+                                    ..clear()
+                                    ..addAll(restored);
+                                  _customer.text =
+                                      '${item['customer'] ?? ''}';
+                                  _payment =
+                                      '${item['payment'] ?? 'cash'}' == 'transfer'
+                                          ? 'transfer'
+                                          : 'cash';
+                                });
+                                _held.remove(item);
+                                _writeHeld();
+                                Navigator.of(sheetContext).pop();
+                              },
+                              child: Text(UiText.t(sheetContext, 'Pulihkan')),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, size: 19),
+                              onPressed: () {
+                                setState(() => _held.remove(item));
+                                _writeHeld();
+                                setSheetState(() {});
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _splitBill() async {
+    if (_cart.isEmpty) return;
+    var people = 2;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final per = people > 0 ? _total / people : _total;
+          return AlertDialog(
+            title: Text(UiText.t(dialogContext, 'Split bill')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      onPressed: people <= 2
+                          ? null
+                          : () => setDialogState(() => people--),
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                    Text(
+                      '$people ${UiText.t(dialogContext, 'orang')}',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: people >= 20
+                          ? null
+                          : () => setDialogState(() => people++),
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  UiText.t(dialogContext, 'Per orang'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+                Text(
+                  formatMoney(_currency, per),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${UiText.t(dialogContext, 'Total')}: ${formatMoney(_currency, _total)}',
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+              ],
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(UiText.t(dialogContext, 'Tutup')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _openShiftReport() async {
+    final api = context.read<AuthStore>().api;
+    Map<String, dynamic>? report;
+    try {
+      final data = await api.get(
+        'orders/pos/shift',
+        accountId: '${widget.accountId}',
+      );
+      if (data is Map) report = Map<String, dynamic>.from(data);
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+      return;
+    }
+    if (!mounted || report == null) return;
+    final summary = report['summary'] is Map
+        ? Map<String, dynamic>.from(report['summary'] as Map)
+        : <String, dynamic>{};
+    final rows = report['orders'] is List ? report['orders'] as List : const [];
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          Future<void> refresh() async {
+            try {
+              final data = await context.read<AuthStore>().api.get(
+                    'orders/pos/shift',
+                    accountId: '${widget.accountId}',
+                  );
+              if (data is Map && sheetContext.mounted) {
+                setSheetState(() {
+                  report = Map<String, dynamic>.from(data);
+                });
+              }
+            } catch (_) {}
+          }
+
+          final sum = report?['summary'] is Map
+              ? Map<String, dynamic>.from(report!['summary'] as Map)
+              : summary;
+          final list = report?['orders'] is List
+              ? report!['orders'] as List
+              : rows;
+          return SafeArea(
+            child: SizedBox(
+              height: MediaQuery.sizeOf(sheetContext).height * 0.7,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                    child: Text(
+                      '${UiText.t(sheetContext, 'Laporan shift')} · ${report?['date'] ?? ''}',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _shiftCard(
+                            sheetContext,
+                            UiText.t(sheetContext, 'Total'),
+                            formatMoney(
+                              _currency,
+                              sum['total'] as num? ?? 0,
+                            ),
+                            '${sum['orders'] ?? 0} order',
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _shiftCard(
+                            sheetContext,
+                            UiText.t(sheetContext, 'Tunai'),
+                            formatMoney(
+                              _currency,
+                              sum['cash_total'] as num? ?? 0,
+                            ),
+                            '${sum['cash_count'] ?? 0} order',
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _shiftCard(
+                            sheetContext,
+                            UiText.t(sheetContext, 'Transfer'),
+                            formatMoney(
+                              _currency,
+                              sum['transfer_total'] as num? ?? 0,
+                            ),
+                            '${sum['transfer_count'] ?? 0} order',
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _shiftCard(
+                            sheetContext,
+                            UiText.t(sheetContext, 'Void'),
+                            formatMoney(
+                              _currency,
+                              sum['void_total'] as num? ?? 0,
+                            ),
+                            '${sum['void_count'] ?? 0}',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: list.isEmpty
+                        ? Center(
+                            child: Text(
+                              UiText.t(
+                                sheetContext,
+                                'Belum ada transaksi hari ini.',
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: list.length,
+                            separatorBuilder: (_, __) =>
+                                const Divider(height: 1),
+                            itemBuilder: (context, index) {
+                              final raw = list[index];
+                              if (raw is! Map) return const SizedBox.shrink();
+                              final order = Map<String, dynamic>.from(raw);
+                              final voided = '${order['status']}' == 'cancelled';
+                              return ListTile(
+                                dense: true,
+                                title: Text(
+                                  '${order['code'] ?? ''}',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    decoration: voided
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${'${order['payment_method']}' == 'cash' ? UiText.t(context, 'Tunai') : UiText.t(context, 'Transfer')} · ${timeAgo('${order['created_at'] ?? ''}')}',
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      formatMoney(
+                                        _currency,
+                                        order['total'] as num? ?? 0,
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        decoration: voided
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                      ),
+                                    ),
+                                    if (!voided)
+                                      TextButton(
+                                        onPressed: () async {
+                                          final reason = TextEditingController();
+                                          final ok = await showDialog<bool>(
+                                            context: context,
+                                            builder: (dialogContext) =>
+                                                AlertDialog(
+                                              title: Text(UiText.t(
+                                                  dialogContext,
+                                                  'Void transaksi?')),
+                                              content: TextField(
+                                                controller: reason,
+                                                decoration: InputDecoration(
+                                                  labelText: UiText.t(
+                                                    dialogContext,
+                                                    'Alasan void',
+                                                  ),
+                                                  isDense: true,
+                                                ),
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () => Navigator.of(
+                                                          dialogContext)
+                                                      .pop(false),
+                                                  child: Text(UiText.t(
+                                                      dialogContext, 'Batal')),
+                                                ),
+                                                FilledButton(
+                                                  onPressed: () => Navigator.of(
+                                                          dialogContext)
+                                                      .pop(true),
+                                                  child: Text(UiText.t(
+                                                      dialogContext, 'Void')),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                          final note = reason.text.trim();
+                                          reason.dispose();
+                                          if (ok != true || !mounted) return;
+                                          try {
+                                            await context
+                                                .read<AuthStore>()
+                                                .api
+                                                .post(
+                                              'orders/pos/${order['order_id']}/void',
+                                              {'reason': note},
+                                              '${widget.accountId}',
+                                            );
+                                            await refresh();
+                                            if (mounted) {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                SnackBar(
+                                                  content: Text(UiText.t(
+                                                    context,
+                                                    'Transaksi di-void.',
+                                                  )),
+                                                ),
+                                              );
+                                            }
+                                          } catch (error) {
+                                            if (mounted) {
+                                              showErrorSnack(context, error);
+                                            }
+                                          }
+                                        },
+                                        child: Text(
+                                          UiText.t(context, 'Void'),
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .error,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _shiftCard(
+    BuildContext context,
+    String label,
+    String value,
+    String sub,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+          ),
+          Text(
+            sub,
+            style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _saveQueue() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_queueKey, jsonEncode(_pending));
+  }
+
+  bool _isOfflineError(Object error) {
+    if (error is ApiException) return _offlineCodes.contains(error.code);
+    return true;
+  }
+
+  Future<void> _syncQueue({bool notify = false}) async {
+    if (_pending.isEmpty || _busy) return;
+    if (_network?.online == false) return;
+    final auth = context.read<AuthStore>();
+    final remaining = <Map<String, dynamic>>[];
+    var synced = 0;
+    for (final item in _pending) {
+      try {
+        await auth.api.post(
+          'orders/pos',
+          item,
+          '${widget.accountId}',
+        );
+        synced++;
+      } catch (error) {
+        if (_isOfflineError(error)) {
+          remaining.add(item);
+        } else {
+          // Rejected by the server (e.g. stock/price changed): drop it so the
+          // queue cannot loop forever, and surface the failure once.
+          if (notify && mounted) showErrorSnack(context, error);
+        }
+      }
+    }
+    final stillQueued = _pending.length != synced;
+    _pending = remaining;
+    if (stillQueued) await _saveQueue();
+    if (!mounted) return;
+    setState(() {});
+    if (notify && synced > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            UiText.t(context, '{0} transaksi offline tersinkron.', [
+              '$synced',
+            ]),
+          ),
+        ),
+      );
+    }
+  }
+
+  void _add(Map<String, dynamic> service) {
+    final id = service['service_id'] as int;
+    final track = service['track_stock'] == true;
+    final stock = (service['stock_quantity'] as num?)?.toInt() ?? 0;
+    final next = (_cart[id] ?? 0) + 1;
+    if (track && next > stock) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(UiText.t(context, 'Stok tidak mencukupi.'))),
+      );
+      return;
+    }
+    setState(() => _cart[id] = next);
+  }
+
+  void _remove(Map<String, dynamic> service) {
+    final id = service['service_id'] as int;
+    final current = _cart[id] ?? 0;
+    setState(() {
+      if (current <= 1) {
+        _cart.remove(id);
+      } else {
+        _cart[id] = current - 1;
+      }
+    });
+  }
+
+  String _clientRef() {
+    final now = DateTime.now().microsecondsSinceEpoch;
+    final rand = math.Random().nextInt(1 << 30);
+    return '$now-$rand';
+  }
+
+  Future<void> _checkout() async {
+    if (_cart.isEmpty || _busy) return;
+    final items = <Map<String, dynamic>>[
+      for (final entry in _cart.entries)
+        {'service_id': entry.key, 'quantity': entry.value},
+    ];
+    final payload = <String, dynamic>{
+      'account_id': widget.accountId,
+      'items': items,
+      'payment_method': _payment,
+      'customer_name': _customer.text.trim(),
+      'client_ref': _clientRef(),
+    };
+    final auth = context.read<AuthStore>();
+    setState(() => _busy = true);
+    Map<String, dynamic>? order;
+    var queued = false;
+    try {
+      final response = await auth.api.post(
+        'orders/pos',
+        payload,
+        '${widget.accountId}',
+      );
+      if (response['order'] is Map) {
+        order = Map<String, dynamic>.from(response['order'] as Map);
+      }
+    } catch (error) {
+      if (_isOfflineError(error)) {
+        _pending.add(payload);
+        await _saveQueue();
+        queued = true;
+        order = {
+          'order_id': 0,
+          'code': 'OFFLINE',
+          'items': [
+            for (final entry in _cart.entries)
+              {
+                'name': _serviceName(entry.key),
+                'price': _servicePrice(entry.key),
+                'quantity': entry.value,
+                'subtotal': _servicePrice(entry.key) * entry.value,
+              },
+          ],
+          'total': _total,
+          'currency': _currency,
+          'payment_method': _payment,
+          'payment_status': 'paid',
+          'status': 'completed',
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+          'offline': true,
+        };
+      } else {
+        if (mounted) showErrorSnack(context, error);
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (order != null) {
+        _cart.clear();
+        _customer.clear();
+      }
+    });
+    if (order == null) return;
+    await _showReceipt(order, queued: queued);
+    if (queued && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            UiText.t(context, 'Tersimpan offline. Akan disinkronkan otomatis.'),
+          ),
+        ),
+      );
+    }
+  }
+
+  String _serviceName(int id) {
+    for (final service in _services) {
+      if (service['service_id'] == id) return '${service['name'] ?? ''}';
+    }
+    return '#$id';
+  }
+
+  num _servicePrice(int id) {
+    for (final service in _services) {
+      if (service['service_id'] == id) return _priceOf(service);
+    }
+    return 0;
+  }
+
+  Future<void> _showReceipt(
+    Map<String, dynamic> order, {
+    required bool queued,
+  }) async {
+    final items = order['items'] is List ? order['items'] as List : const [];
+    final printer = await SharedPreferences.getInstance();
+    final savedPrinter = printer.getString(_lastPrinterKey);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.receipt_long, color: scheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  queued
+                      ? UiText.t(dialogContext, 'Struk offline')
+                      : UiText.t(dialogContext, 'Pembayaran berhasil'),
+                ),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 360,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '${order['code'] ?? ''}',
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${_payment == 'cash' ? UiText.t(dialogContext, 'Tunai') : UiText.t(dialogContext, 'Transfer')}'
+                    ' · ${UiText.t(dialogContext, 'Lunas')}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const Divider(height: 18),
+                  for (final raw in items)
+                    if (raw is Map)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${raw['quantity'] ?? 1}x ${raw['name'] ?? ''}',
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                            ),
+                            Text(
+                              formatMoney(
+                                _currency,
+                                raw['subtotal'] as num? ?? 0,
+                              ),
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                  const Divider(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          UiText.t(dialogContext, 'Total'),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      Text(
+                        formatMoney(
+                          _currency,
+                          order['total'] as num? ?? _total,
+                        ),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(UiText.t(dialogContext, 'Tutup')),
+            ),
+            FilledButton.icon(
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                await _printReceipt(
+                  order,
+                  savedPrinter: savedPrinter,
+                  queued: queued,
+                );
+              },
+              icon: const Icon(Icons.print_outlined, size: 18),
+              label: Text(UiText.t(dialogContext, 'Cetak')),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _printReceipt(
+    Map<String, dynamic> order, {
+    required String? savedPrinter,
+    required bool queued,
+  }) async {
+    if (queued || (order['order_id'] as num? ?? 0) <= 0) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              UiText.t(context, 'Struk akan dicetak setelah sinkron.'),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      await shareOrderReceiptPdf(
+        context,
+        order: order,
+        provider: widget.account,
+        items: order['items'] is List ? order['items'] as List : const [],
+        currency: _currency,
+      );
+      return;
+    }
+    try {
+      final printers = await ThermalPrinterService.listPrinters();
+      if (!mounted) return;
+      if (printers.isEmpty) {
+        showErrorSnack(context, UiText.t(context, 'Printer tidak ditemukan.'));
+        return;
+      }
+      final preferred = printers.where((p) => p.address == savedPrinter);
+      final device = preferred.isNotEmpty ? preferred.first : printers.first;
+      final bytes = _receiptBytes(order);
+      await ThermalPrinterService.printBytes(device.address, bytes);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_lastPrinterKey, device.address);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Struk dicetak.'))),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        showErrorSnack(context, UiText.t(context, 'Cetak struk gagal.'));
+      }
+    }
+  }
+
+  Uint8List _receiptBytes(Map<String, dynamic> order) {
+    final bytes = <int>[];
+    void line(String value, {bool bold = false}) {
+      if (bold) bytes.addAll([0x1B, 0x45, 1]);
+      bytes.addAll(value.codeUnits.map((c) => c < 128 ? c : 63));
+      bytes.addAll([0x0A]);
+      if (bold) bytes.addAll([0x1B, 0x45, 0]);
+    }
+
+    final provider = '${widget.account['display_name'] ?? ''}';
+    bytes.addAll([0x1B, 0x61, 1]);
+    line(provider, bold: true);
+    bytes.addAll([0x1B, 0x61, 0]);
+    line('-' * 32);
+    line('${order['code'] ?? ''}');
+    final items = order['items'] is List ? order['items'] as List : const [];
+    for (final raw in items) {
+      if (raw is Map) {
+        line('${raw['quantity'] ?? 1}x ${raw['name'] ?? ''}');
+        line('   ${formatMoney(_currency, raw['subtotal'] as num? ?? 0)}');
+      }
+    }
+    line('-' * 32);
+    line('${UiText.global('Total')}: ${formatMoney(_currency, order['total'] as num? ?? 0)}', bold: true);
+    line('');
+    bytes.addAll([0x1B, 0x64, 3]);
+    bytes.addAll([0x1D, 0x56, 66, 0]);
+    return Uint8List.fromList(bytes);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final services = _filtered;
+    final wide = MediaQuery.sizeOf(context).width >= 800;
+    final grid = GridView.builder(
+      padding: EdgeInsets.fromLTRB(8, 6, 8, wide ? 8 : 6),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 188,
+        mainAxisExtent: 88,
+        crossAxisSpacing: 7,
+        mainAxisSpacing: 7,
+      ),
+      itemCount: services.length,
+      itemBuilder: (context, index) {
+        final service = services[index];
+        final id = service['service_id'] as int;
+        final qty = _cart[id] ?? 0;
+        final track = service['track_stock'] == true;
+        final stock = (service['stock_quantity'] as num?)?.toInt() ?? 0;
+        final soldOut = track && stock <= 0;
+        return Material(
+          color: scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(11),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(11),
+            onTap: soldOut ? null : () => _add(service),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 7, 8, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${service['name'] ?? ''}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.2,
+                      height: 1.12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        formatMoney(_currency, _priceOf(service)),
+                        style: TextStyle(
+                          fontSize: 12.3,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      SizedBox(
+                        height: 24,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                soldOut
+                                    ? UiText.t(context, 'Stok habis')
+                                    : track
+                                        ? '${UiText.t(context, 'Stok')} $stock'
+                                        : '${service['category'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: soldOut
+                                      ? scheme.error
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            if (qty > 0) ...[
+                              _stepButton(
+                                icon: Icons.remove,
+                                onTap: () => _remove(service),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                child: Text(
+                                  '$qty',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              _stepButton(
+                                icon: Icons.add,
+                                onTap: soldOut ? null : () => _add(service),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    Widget payloadChip(String value, String label) {
+      final selected = _payment == value;
+      return Padding(
+        padding: const EdgeInsets.only(left: 4),
+        child: ChoiceChip(
+          label: Text(UiText.t(context, label)),
+          selected: selected,
+          onSelected: (_) => setState(() => _payment = value),
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+          labelStyle: const TextStyle(fontSize: 11),
+        ),
+      );
+    }
+
+    final cartPanel = Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        border: Border(
+          top: wide ? BorderSide.none : BorderSide(color: scheme.outlineVariant),
+          left: wide ? BorderSide(color: scheme.outlineVariant) : BorderSide.none,
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+              child: TextField(
+                controller: _customer,
+                style: const TextStyle(fontSize: 12.5),
+                decoration: InputDecoration(
+                  isDense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  prefixIcon: const Icon(Icons.person_outline, size: 17),
+                  prefixIconConstraints:
+                      const BoxConstraints(minWidth: 34, minHeight: 32),
+                  hintText: UiText.t(context, 'Nama pelanggan (opsional)'),
+                ),
+              ),
+            ),
+            if (_cart.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                child: Row(
+                  children: [
+                    Icon(Icons.shopping_cart_outlined,
+                        size: 15, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Text(
+                      UiText.t(context, 'Keranjang kosong'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 74),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(8, 5, 8, 0),
+                  children: [
+                    for (final entry in _cart.entries)
+                      _cartRow(entry.key, entry.value, scheme),
+                  ],
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 7),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        UiText.t(context, 'Total'),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        formatMoney(_currency, _total),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Spacer(),
+                      payloadChip('cash', 'Tunai'),
+                      payloadChip('transfer', 'Transfer'),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _cart.isEmpty || _busy ? null : _holdCart,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.pause_circle_outline, size: 15),
+                        label: Text(
+                          UiText.t(context, 'Tahan'),
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      OutlinedButton.icon(
+                        onPressed: _cart.isEmpty || _busy ? null : _splitBill,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.call_split, size: 15),
+                        label: Text(
+                          UiText.t(context, 'Split bill'),
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: SizedBox(
+                          height: 42,
+                          child: FilledButton.icon(
+                            onPressed:
+                                _cart.isEmpty || _busy ? null : _checkout,
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                            ),
+                            icon: _busy
+                                ? const SizedBox(
+                                    width: 15,
+                                    height: 15,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  )
+                                : const Icon(Icons.payments_outlined, size: 17),
+                            label: Text(
+                              '${UiText.t(context, 'Bayar')} · ${formatMoney(_currency, _total)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(UiText.t(context, 'Kasir')),
+            if (_pending.isNotEmpty)
+              Text(
+                '${_pending.length} ${UiText.t(context, 'menunggu sinkron')}',
+                style: const TextStyle(fontSize: 10.5),
+              ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: UiText.t(context, 'Pesanan ditahan'),
+            onPressed: _openHeld,
+            icon: Badge(
+              isLabelVisible: _held.isNotEmpty,
+              label: Text('${_held.length}'),
+              child: const Icon(Icons.playlist_play_outlined),
+            ),
+          ),
+          IconButton(
+            tooltip: UiText.t(context, 'Laporan shift'),
+            onPressed: _openShiftReport,
+            icon: const Icon(Icons.summarize_outlined),
+          ),
+          if (_pending.isNotEmpty)
+            TextButton.icon(
+              onPressed: () => _syncQueue(notify: true),
+              icon: const Icon(Icons.cloud_sync_outlined, size: 17),
+              label: Text(UiText.t(context, 'Sinkron')),
+            ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                  child: TextField(
+                    controller: _search,
+                    onChanged: (value) => setState(() => _query = value),
+                    style: const TextStyle(fontSize: 13),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                      prefixIcon: const Icon(Icons.search, size: 17),
+                      prefixIconConstraints:
+                          const BoxConstraints(minWidth: 34, minHeight: 32),
+                      hintText: UiText.t(context, 'Cari produk'),
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close, size: 17),
+                              constraints:
+                                  const BoxConstraints(minWidth: 32, minHeight: 32),
+                              onPressed: () {
+                                _search.clear();
+                                setState(() => _query = '');
+                              },
+                            ),
+                    ),
+                  ),
+                ),
+                if (_network?.online == false)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.fromLTRB(8, 5, 8, 0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.errorContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      UiText.t(context, 'Mode offline: transaksi disimpan lokal.'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: grid),
+                            SizedBox(width: 310, child: cartPanel),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            Expanded(child: grid),
+                            cartPanel,
+                          ],
+                        ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _stepButton({required IconData icon, VoidCallback? onTap}) {
+    return InkResponse(
+      onTap: onTap,
+      radius: 16,
+      child: Container(
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Icon(
+          icon,
+          size: 14,
+          color: Theme.of(context).colorScheme.onPrimaryContainer,
+        ),
+      ),
+    );
+  }
+
+  Widget _cartRow(int id, int qty, ColorScheme scheme) {
+    final service = _services.where((s) => s['service_id'] == id).toList();
+    final name = service.isEmpty ? '#$id' : '${service.first['name'] ?? ''}';
+    final price = service.isEmpty ? 0 : _priceOf(service.first);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  formatMoney(_currency, price * qty),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _stepButton(
+            icon: Icons.remove,
+            onTap: () {
+              setState(() {
+                if (qty <= 1) {
+                  _cart.remove(id);
+                } else {
+                  _cart[id] = qty - 1;
+                }
+              });
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              '$qty',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+            ),
+          ),
+          _stepButton(
+            icon: Icons.add,
+            onTap: () {
+              final matched = service.isEmpty ? null : service.first;
+              if (matched != null) _add(matched);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

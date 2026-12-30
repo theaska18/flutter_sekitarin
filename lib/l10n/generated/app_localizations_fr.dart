@@ -665,6 +665,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les données existent déjà ou sont en conflit.';
 
   @override
+  String get apiErrorBusy =>
+      'Le destinataire est occupé (en appel ou en direct).';
+
+  @override
   String get apiErrorValidation => 'Les données envoyées sont invalides.';
 
   @override

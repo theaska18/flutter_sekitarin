@@ -67,9 +67,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     if (picked == null || !mounted) return;
     setState(() => _avatarBusy = true);
     try {
-      final media = await context.read<AuthStore>().api.uploadFile(
+      final media = await context.read<AuthStore>().api.uploadBytes(
             'media',
-            filePath: picked.path,
+            bytes: await picked.readAsBytes(),
+            filename: picked.name,
             purpose: 'avatar',
           );
       final payload = media['media'];

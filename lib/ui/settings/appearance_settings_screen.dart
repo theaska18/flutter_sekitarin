@@ -7,8 +7,8 @@ import '../../state/auth_store.dart';
 import '../../state/locale_controller.dart';
 import '../../state/theme_controller.dart';
 
-/// Appearance settings (theme and language) live on their own page so the
-/// Settings list stays short.
+/// Appearance settings (theme, region and language) live on their own page so
+/// the Settings list stays short.
 class AppearanceSettingsScreen extends StatefulWidget {
   const AppearanceSettingsScreen({super.key});
 

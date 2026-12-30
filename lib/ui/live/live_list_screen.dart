@@ -12,6 +12,7 @@ import 'live_host_screen.dart';
 import 'live_viewer_screen.dart';
 import 'live_widgets.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class LiveListScreen extends StatefulWidget {
   const LiveListScreen({super.key});
@@ -946,7 +947,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                                 vertical: 1.5,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFACC15),
+                                color: context.sekitar.warningBright,
                                 borderRadius: BorderRadius.circular(5),
                               ),
                               child: Text(

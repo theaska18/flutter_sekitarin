@@ -632,6 +632,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiErrorConflict => '数据已存在或冲突。';
 
   @override
+  String get apiErrorBusy => '对方正忙（正在通话或直播中）。';
+
+  @override
   String get apiErrorValidation => '提交的数据无效。';
 
   @override

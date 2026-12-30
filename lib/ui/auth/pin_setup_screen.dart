@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/client_platform.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
 import 'pin_pad.dart';
@@ -20,6 +21,42 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
   String? _first;
   String? _errorText;
   bool _saving = false;
+  int _webEpoch = 0;
+
+  Future<void> _onWebPinComplete(String pin) async {
+    final l10n = AppLocalizations.of(context);
+    if (_first == null) {
+      setState(() {
+        _first = pin;
+        _errorText = null;
+        _webEpoch++;
+      });
+      return;
+    }
+    if (pin != _first) {
+      setState(() {
+        _errorText = l10n.pinMismatch;
+        _first = null;
+        _webEpoch++;
+      });
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _errorText = null;
+    });
+    final auth = context.read<AuthStore>();
+    final ok = await auth.setPin(pin);
+    if (!mounted) return;
+    if (!ok) {
+      setState(() {
+        _saving = false;
+        _errorText = auth.lastError ?? l10n.pinMismatch;
+        _first = null;
+        _webEpoch++;
+      });
+    }
+  }
 
   void _onDigit(String digit) {
     if (_saving || _entry.length >= 6) return;
@@ -68,14 +105,117 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
     // On success `PinGate` removes this overlay automatically.
   }
 
+  Widget _buildWeb(
+    BuildContext context,
+    AppLocalizations l10n,
+    ColorScheme scheme,
+  ) {
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: scheme.surface,
+        appBar: AppBar(
+          title: Text(l10n.pinSetupTitle),
+          automaticallyImplyLeading: false,
+        ),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Icon(Icons.lock_outline, size: 40, color: scheme.primary),
+                    const SizedBox(height: 14),
+                    Text(
+                      _first != null ? l10n.pinConfirmLabel : l10n.pinLabel,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.pinSetupBody,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.pinDeviceNote,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.35,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    PinBoxField(
+                      key: ValueKey(_webEpoch),
+                      enabled: !_saving,
+                      hasError: _errorText != null,
+                      onChanged: (_) {},
+                      onCompleted: _onWebPinComplete,
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 20,
+                      child: _errorText != null
+                          ? Text(
+                              _errorText!,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: scheme.error,
+                              ),
+                            )
+                          : null,
+                    ),
+                    if (_saving)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 10),
+                    TextButton(
+                      onPressed: _saving
+                          ? null
+                          : () => context.read<AuthStore>().logout(),
+                      child: Text(l10n.signOut),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    if (isDesktopClient) return _buildWeb(context, l10n, scheme);
     final confirming = _first != null;
     return PopScope(
       canPop: false,
       child: Scaffold(
+        backgroundColor: scheme.surface,
         appBar: AppBar(
           title: Text(l10n.pinSetupTitle),
           automaticallyImplyLeading: false,
@@ -162,8 +302,14 @@ class PinGate extends StatelessWidget {
     final needsPin = auth.signedIn && !auth.pinSet;
     return Stack(
       children: [
-        child,
-        if (needsPin) const PinSetupScreen(),
+        Visibility(
+          visible: !needsPin,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
+          child: child,
+        ),
+        if (needsPin) const Positioned.fill(child: PinSetupScreen()),
       ],
     );
   }

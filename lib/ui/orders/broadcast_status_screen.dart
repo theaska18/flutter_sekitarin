@@ -13,6 +13,7 @@ import '../chat/chat_room_screen.dart';
 import '../common.dart';
 import '../widgets/theme_map_tile_layer.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 /// Requester view for an automatic driver search, refreshed while active.
 class BroadcastStatusScreen extends StatefulWidget {
@@ -116,9 +117,9 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                   point: pickup,
                   width: 34,
                   height: 34,
-                  child: const Icon(
+                  child: Icon(
                     Icons.location_on,
-                    color: Color(0xFF16A34A),
+                    color: context.sekitar.success,
                     size: 34,
                   ),
                 ),
@@ -126,9 +127,9 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                   point: drop,
                   width: 34,
                   height: 34,
-                  child: const Icon(
+                  child: Icon(
                     Icons.flag,
-                    color: Color(0xFFDC2626),
+                    color: context.sekitar.danger,
                     size: 30,
                   ),
                 ),
@@ -137,9 +138,9 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                     point: driver,
                     width: 36,
                     height: 36,
-                    child: const Icon(
+                    child: Icon(
                       Icons.local_taxi,
-                      color: Color(0xFF2563EB),
+                      color: context.sekitar.info,
                       size: 32,
                     ),
                   ),
@@ -182,7 +183,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                           setDialogState(() => stars = i),
                       icon: Icon(
                         i <= stars ? Icons.star : Icons.star_border,
-                        color: const Color(0xFFF59E0B),
+                        color: context.sekitar.warningBright,
                       ),
                     ),
                 ],
@@ -337,7 +338,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                                               ? Icons.star
                                               : Icons.star_border,
                                           size: 15,
-                                          color: const Color(0xFFF59E0B),
+                                          color: context.sekitar.warningBright,
                                         ),
                                     ],
                                   ),

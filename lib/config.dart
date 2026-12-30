@@ -23,6 +23,14 @@ class AppConfig {
         .toString();
   }
 
+  /// Public safety & safe transaction guide.
+  static String get safetyUrl {
+    final base = Uri.parse(apiBaseUrl);
+    return base
+        .replace(path: '/safety', query: null, fragment: null)
+        .toString();
+  }
+
   /// Public terms of service page.
   static String get termsUrl {
     final base = Uri.parse(apiBaseUrl);
@@ -74,11 +82,42 @@ class AppConfig {
     defaultValue: 'com.kamal.sekitarin',
   );
 
+  // Firebase Web app config (public client config from the Firebase console).
+  static const String firebaseWebApiKey = String.fromEnvironment(
+    'FIREBASE_WEB_API_KEY',
+    defaultValue: 'AIzaSyDND4m5pJJX7PwrrG4T8LRo8slmL-kaQOw',
+  );
+  static const String firebaseWebAppId = String.fromEnvironment(
+    'FIREBASE_WEB_APP_ID',
+    defaultValue: '1:747805421377:web:d7c90eba543ffb5896bbc0',
+  );
+  static const String firebaseWebMessagingSenderId = String.fromEnvironment(
+    'FIREBASE_WEB_MESSAGING_SENDER_ID',
+    defaultValue: '747805421377',
+  );
+  static const String firebaseWebProjectId = String.fromEnvironment(
+    'FIREBASE_WEB_PROJECT_ID',
+    defaultValue: 'sekitarin-773f7',
+  );
+  static const String firebaseAuthDomain = String.fromEnvironment(
+    'FIREBASE_AUTH_DOMAIN',
+    defaultValue: 'sekitarin-773f7.firebaseapp.com',
+  );
+  static const String firebaseWebVapidKey = String.fromEnvironment(
+    'FIREBASE_WEB_VAPID_KEY',
+  );
+
   static bool get firebaseConfigured =>
       firebaseApiKey.isNotEmpty &&
       firebaseAppId.isNotEmpty &&
       firebaseMessagingSenderId.isNotEmpty &&
       firebaseProjectId.isNotEmpty;
+
+  static bool get firebaseWebConfigured =>
+      firebaseWebApiKey.isNotEmpty &&
+      firebaseWebAppId.isNotEmpty &&
+      firebaseWebMessagingSenderId.isNotEmpty &&
+      firebaseWebProjectId.isNotEmpty;
 
   static String absoluteUrl(String path) {
     if (path.startsWith('http://') || path.startsWith('https://')) {

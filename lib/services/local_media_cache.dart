@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 
 /// Removes persisted media (profile/chat images) for the signed-out user.
@@ -7,6 +8,7 @@ class LocalMediaCache {
   const LocalMediaCache._();
 
   static Future<void> clear() async {
+    if (kIsWeb) return;
     try {
       final base = await getApplicationSupportDirectory();
       final dir = Directory(

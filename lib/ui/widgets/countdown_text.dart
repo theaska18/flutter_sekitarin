@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../common.dart';
+import '../theme.dart';
 
 /// Single 1-second ticker shared by every countdown on screen. Previously each
 /// chip owned a `Timer.periodic`, so a list with 20 orders woke up 20 times a
@@ -128,11 +129,11 @@ class _CountdownTextState extends State<CountdownText>
       color = scheme.error;
       background = scheme.error.withValues(alpha: 0.14);
     } else if (remaining <= 120) {
-      color = const Color(0xFFEA580C);
-      background = const Color(0xFFEA580C).withValues(alpha: 0.14);
+      color = context.sekitar.warningStrong;
+      background = context.sekitar.warningStrong.withValues(alpha: 0.14);
     } else {
-      color = const Color(0xFFB45309);
-      background = const Color(0xFFB45309).withValues(alpha: 0.12);
+      color = context.sekitar.warning;
+      background = context.sekitar.warning.withValues(alpha: 0.12);
     }
 
     Widget chip = Container(

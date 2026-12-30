@@ -661,6 +661,9 @@ class AppLocalizationsFil extends AppLocalizations {
   String get apiErrorConflict => 'Umiiral na ang data o may conflict.';
 
   @override
+  String get apiErrorBusy => 'Abala ang tatanggap (nasa tawag o live stream).';
+
+  @override
   String get apiErrorValidation => 'Walang bisa ang ipinadalang data.';
 
   @override

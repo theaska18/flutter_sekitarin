@@ -1,7 +1,7 @@
 name: sekitar_app
 description: Sekitar mobile client for iOS and Android.
 publish_to: none
-version: 0.12.719+735
+version: 0.12.730+746
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -53,6 +53,13 @@ dependencies:
   apivideo_live_stream: ^1.2.0
   photo_manager: ^3.12.0
   livekit_client: ^2.15.0
+  mobile_scanner: ^7.5.1
+  web: ^1.1.2
+  window_manager: ^0.4.3
+  tray_manager: ^0.5.0
+  local_notifier: ^0.1.6
+  google_mobile_ads: ^9.3.0
+  dynamic_color: ^1.7.0
 
 dependency_overrides:
   native_device_orientation:
@@ -69,6 +76,7 @@ flutter:
   assets:
     - assets/brand/app_icon.png
     - assets/icons/floating/
+    - assets/sounds/
     - assets/fonts/NotoSans-Regular.ttf
     - assets/fonts/NotoSans-Bold.ttf
     - assets/fonts/NotoSansSymbols2-Regular.ttf

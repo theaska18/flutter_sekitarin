@@ -21,6 +21,7 @@ import '../widgets/inline_message.dart';
 import 'add_contact_screen.dart';
 import 'blocked_accounts_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../theme.dart';
 
 class ContactsScreen extends StatefulWidget {
   const ContactsScreen({super.key});
@@ -426,9 +427,9 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                         radius: 20,
                                         token: token,
                                         showStatusDot: true,
-                                        backgroundColor: typeColor(type)
+                                        backgroundColor: typeColor(context, type)
                                             .withValues(alpha: 0.15),
-                                        foregroundColor: typeColor(type),
+                                        foregroundColor: typeColor(context, type),
                                       ),
                                       title: Row(
                                         children: [
@@ -448,10 +449,10 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                           ),
                                           if (account['verified'] == true) ...[
                                             const SizedBox(width: 4),
-                                            const Icon(
+                                            Icon(
                                               Icons.verified,
                                               size: 14,
-                                              color: Color(0xFF16A34A),
+                                              color: context.sekitar.success,
                                             ),
                                           ],
                                         ],

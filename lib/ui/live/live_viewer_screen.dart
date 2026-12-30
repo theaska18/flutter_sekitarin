@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -18,6 +20,12 @@ import '../orders/business_catalog_screen.dart';
 import 'live_guest_screen.dart';
 import 'live_guest_tiles.dart';
 import 'live_widgets.dart';
+import '../theme.dart';
+
+bool _nativeGuestPermission() =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
 
 class LiveViewerScreen extends StatefulWidget {
   const LiveViewerScreen({
@@ -237,21 +245,23 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     if (_joinBusy) return;
     setState(() => _joinBusy = true);
     try {
-      final statuses = await [
-        Permission.camera,
-        Permission.microphone,
-      ].request();
-      if (!mounted) return;
-      if (statuses[Permission.camera] != PermissionStatus.granted ||
-          statuses[Permission.microphone] != PermissionStatus.granted) {
-        showErrorSnack(
-          context,
-          UiText.t(
+      if (_nativeGuestPermission()) {
+        final statuses = await [
+          Permission.camera,
+          Permission.microphone,
+        ].request();
+        if (!mounted) return;
+        if (statuses[Permission.camera] != PermissionStatus.granted ||
+            statuses[Permission.microphone] != PermissionStatus.granted) {
+          showErrorSnack(
             context,
-            'Izin kamera dan mikrofon diperlukan untuk bergabung.',
-          ),
-        );
-        return;
+            UiText.t(
+              context,
+              'Izin kamera dan mikrofon diperlukan untuk bergabung.',
+            ),
+          );
+          return;
+        }
       }
       final data = await context.read<AuthStore>().api.post(
         'live/${widget.liveId}/join',
@@ -414,7 +424,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
             context,
             icon: Icons.call_end,
             tooltip: UiText.t(context, 'Keluar'),
-            background: const Color(0xFF991B1B).withValues(alpha: 0.88),
+            background: context.sekitar.dangerOverlay.withValues(alpha: 0.88),
             onTap: _leaveJoin,
           ),
         ],
@@ -953,10 +963,10 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.confirmation_number_outlined,
                     size: 16,
-                    color: Color(0xFFFBBF24),
+                    color: context.sekitar.warning,
                   ),
                   const SizedBox(width: 5),
                   Text(

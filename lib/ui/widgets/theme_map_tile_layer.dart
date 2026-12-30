@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import '../../services/offline_tile_cache.dart';
 
 /// Shared Google Maps tile layer for all maps.
 ///
@@ -51,6 +53,7 @@ class ThemeMapTileLayer extends StatelessWidget {
       keepBuffer: 1,
       panBuffer: 0,
       userAgentPackageName: 'com.kamal.sekitarin',
+      tileProvider: kIsWeb ? null : OfflineTileProvider.instance,
     );
     if (!dark) return tiles;
     return ColorFiltered(

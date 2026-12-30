@@ -654,6 +654,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get apiErrorConflict => 'ข้อมูลมีอยู่แล้วหรือขัดแย้ง';
 
   @override
+  String get apiErrorBusy => 'ผู้รับไม่ว่าง (กำลังโทรหรือไลฟ์สด)';
+
+  @override
   String get apiErrorValidation => 'ข้อมูลที่ส่งไม่ถูกต้อง';
 
   @override

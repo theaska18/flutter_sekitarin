@@ -204,6 +204,7 @@
   "apiErrorForbidden": "Vous n’êtes pas autorisé à faire cela.",
   "apiErrorNotFound": "Données introuvables.",
   "apiErrorConflict": "Les données existent déjà ou sont en conflit.",
+  "apiErrorBusy": "Le destinataire est occupé (en appel ou en direct).",
   "apiErrorValidation": "Les données envoyées sont invalides.",
   "apiErrorRateLimited": "Trop de tentatives. Patientez un instant.",
   "apiErrorServer": "Le serveur rencontre des problèmes. Réessayez plus tard.",

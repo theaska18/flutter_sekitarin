@@ -3,8 +3,10 @@ import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
+import '../../state/auth_store.dart';
 import '../../services/call_service.dart';
 import '../../services/livekit/livekit_call_client.dart';
 import '../../services/call_session.dart';
@@ -12,6 +14,7 @@ import '../../services/pip_service.dart';
 import '../../services/proximity_service.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/fit_video_view.dart';
+import '../theme.dart';
 
 /// Custom in-call screen backed by flutter_webrtc + Jitsi XMPP signaling.
 ///
@@ -92,9 +95,9 @@ class _PendingReaction {
 class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
   static const Color _surface = Color(0xFF111214);
   static const Color _surfaceHigh = Color(0xFF1E1F22);
-  static const Color _accent = Color(0xFF4C8DFF);
-  static const Color _danger = Color(0xFFE5484D);
-  static const Color _success = Color(0xFF44D483);
+  Color get _accent => context.sekitar.info;
+  Color get _danger => context.sekitar.danger;
+  Color get _success => context.sekitar.success;
 
   static const List<(String, String)> _reactionItems = [
     ('like', '👍'),
@@ -123,6 +126,9 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
 
   bool _swapped = false;
   bool _frontCamera = true;
+  bool _screenSharing = false;
+  bool _recording = false;
+  bool _recordingBusy = false;
   _CallLayout _layout = _CallLayout.auto;
   String? _pinnedOwner;
   bool _pipSupported = false;
@@ -160,6 +166,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     _cameraOff = _client.videoMuted;
     _speaker = _client.speakerOn;
     _frontCamera = _client.frontCamera;
+    _screenSharing = _client.screenSharing;
     _error = _client.error;
     CallService.instance.endSignal.addListener(_onRemoteEnd);
     CallService.instance.markCallScreenVisible(widget.callId);
@@ -202,6 +209,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       _cameraOff = _client.videoMuted;
       _speaker = _client.speakerOn;
       _frontCamera = _client.frontCamera;
+      _screenSharing = _client.screenSharing;
     });
     if (!wasConnected && _connected) {
       unawaited(_syncProximity());
@@ -353,6 +361,11 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     _showControls();
     await _client.switchCamera();
     if (mounted) setState(() => _frontCamera = _client.frontCamera);
+  }
+
+  Future<void> _toggleScreenShare() async {
+    await _client.toggleScreenShare();
+    if (mounted) setState(() => _screenSharing = _client.screenSharing);
   }
 
   Future<void> _toggleSpeaker() async {
@@ -2031,6 +2044,46 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
 
   // ------------------------------------------------------------ more sheet
 
+  Future<void> _toggleRecording() async {
+    final callId = widget.callId;
+    if (callId == null || _recordingBusy) return;
+    setState(() => _recordingBusy = true);
+    try {
+      final api = context.read<AuthStore>().api;
+      if (_recording) {
+        await api.post('calls/$callId/recording/stop', const {});
+        if (!mounted) return;
+        setState(() => _recording = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              UiText.t(context, 'Perekaman dihentikan, file sedang diproses.'),
+            ),
+          ),
+        );
+      } else {
+        await api.post('calls/$callId/recording/start', const {});
+        if (!mounted) return;
+        setState(() => _recording = true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(UiText.t(context, 'Perekaman dimulai.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              UiText.t(context, 'Perekam panggilan belum tersedia di server.'),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _recordingBusy = false);
+    }
+  }
+
   void _showMoreMenu() {
     _showControls();
     showModalBottomSheet(
@@ -2153,6 +2206,27 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   },
                 ),
                 ListTile(
+                  leading: Icon(
+                    _screenSharing
+                        ? Icons.stop_screen_share
+                        : Icons.screen_share,
+                    color: _screenSharing ? _accent : Colors.white70,
+                  ),
+                  title: Text(
+                    UiText.t(
+                      sheetContext,
+                      _screenSharing
+                          ? 'Berhenti berbagi layar'
+                          : 'Bagikan layar',
+                    ),
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _toggleScreenShare();
+                  },
+                ),
+                ListTile(
                   leading:
                       const Icon(Icons.cameraswitch, color: Colors.white70),
                   title: Text(
@@ -2164,6 +2238,38 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                     _flipCamera();
                   },
                 ),
+                if (widget.callId != null)
+                  ListTile(
+                    leading: Icon(
+                      _recording
+                          ? Icons.stop_circle_outlined
+                          : Icons.fiber_manual_record,
+                      color: _recording ? _danger : Colors.white70,
+                    ),
+                    title: Text(
+                      UiText.t(
+                        sheetContext,
+                        _recording ? 'Hentikan rekaman' : 'Rekam panggilan',
+                      ),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    subtitle: Text(
+                      UiText.t(
+                        sheetContext,
+                        _recording
+                            ? 'Rekaman sedang berjalan'
+                            : 'Rekam audio panggilan di server',
+                      ),
+                      style: const TextStyle(
+                          color: Colors.white54, fontSize: 11),
+                    ),
+                    onTap: _recordingBusy
+                        ? null
+                        : () {
+                            Navigator.pop(sheetContext);
+                            _toggleRecording();
+                          },
+                  ),
                 ListTile(
                   leading: const Icon(
                     Icons.people_alt_outlined,

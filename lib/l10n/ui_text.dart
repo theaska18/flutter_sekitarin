@@ -13,6 +13,8 @@ import 'modules/common_strings.dart';
 import 'modules/identity_strings.dart';
 import 'modules/onboarding_strings.dart';
 import 'modules/live_strings.dart';
+import 'modules/business_strings.dart';
+import 'modules/safety_strings.dart';
 
 /// Transitional translator for legacy UI strings that have not been moved to
 /// `AppLocalizations` yet. Keys are the original Indonesian text so screens can
@@ -27,7 +29,7 @@ class UiText {
   /// Locale used for number/currency formatting (e.g. `id_ID`, `en_US`).
   static String moneyLocale = 'id_ID';
 
-  static const List<Map<String, Map<String, String>>> _tables = [
+  static final List<Map<String, Map<String, String>>> _tables = [
     authStrings,
     homeStrings,
     chatStrings,
@@ -41,6 +43,8 @@ class UiText {
     identityStrings,
     onboardingStrings,
     liveStrings,
+    businessStrings,
+    safetyStrings,
   ];
 
   /// Like [t] but for helpers without a context (no rebuild dependency).

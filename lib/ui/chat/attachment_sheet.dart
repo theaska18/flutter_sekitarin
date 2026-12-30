@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 import '../../l10n/ui_text.dart';
+import '../theme.dart';
 
 /// Chat attachment picker: a compact action grid followed by the device
 /// gallery, which loads progressively as the sheet is dragged up/scrolled.
@@ -141,18 +142,21 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
   Widget _buildBody(BuildContext context, double actionsFactor) {
     final scheme = Theme.of(context).colorScheme;
     final actions = <(String, IconData, Color, String)>[
-      ('photo', Icons.photo_library_outlined, const Color(0xFF2563EB),
+      ('photo', Icons.photo_library_outlined, context.sekitar.info,
           UiText.t(context, 'Foto')),
-      ('camera', Icons.photo_camera_outlined, const Color(0xFF64748B),
+      ('camera', Icons.photo_camera_outlined, context.sekitar.muted,
           UiText.t(context, 'Kamera')),
-      ('location', Icons.location_on_outlined, const Color(0xFF16A34A),
+      ('location', Icons.location_on_outlined, context.sekitar.success,
           UiText.t(context, 'Lokasi')),
-      ('contact', Icons.person_outline, const Color(0xFF4F46E5),
+      ('contact', Icons.person_outline, context.sekitar.accent,
           UiText.t(context, 'Kontak')),
-      ('file', Icons.insert_drive_file_outlined, const Color(0xFF0EA5E9),
+      ('file', Icons.insert_drive_file_outlined, context.sekitar.info,
           UiText.t(context, 'File')),
-      ('poll', Icons.bar_chart, const Color(0xFFD97706),
+      ('poll', Icons.bar_chart, context.sekitar.warningStrong,
           UiText.t(context, 'Poll')),
+      ('sticker', Icons.emoji_emotions_outlined, context.sekitar.accent,
+          UiText.t(context, 'Stiker')),
+      ('gif', Icons.gif_box_outlined, context.sekitar.accent, 'GIF'),
     ];
     final expanded = actionsFactor <= 0.01;
     final showBar = expanded || _selected.isNotEmpty;
