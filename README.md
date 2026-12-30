@@ -1,11 +1,14 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.730+746** (APK rilis terbaru 0.12.730 build 2746) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.731+747** (APK rilis terbaru 0.12.731 build 2747) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
 
+- **Fitur utama rilis 0.12.731**:
+  - **Migrasi penuh UI ke Fluent 2 (`fluent_ui`)**: seluruh 149 file UI dimigrasikan dari widget Material ke Fluent 2 (FluentApp, FluentThemeData, NavigationView/command bar, ContentDialog, InfoBar, TextBox, ComboBox, ToggleButton, DatePicker/TimePicker, FluentPageRoute, MenuFlyout); aksen dinamis OS dipertahankan dengan fallback biru ByDerr `#1D4ED8`; palet semantik harmonis lewat `SekitarPaletteScope`/`context.sekitar`; jembatan Material dihapus.
+  - **Surface native Fluent**: splash Android light `#F3F3F3`/dark `#202020`, CallKit accept `#107C10`/decline `#C42B1C`, iOS launch background adaptif, web manifest/index, dan window desktop diperbarui.
 - **UI Fluent 2 (`fluent_ui`)**: seluruh layar Flutter dimigrasikan ke bahasa desain Microsoft Fluent 2 — `FluentApp`/`FluentThemeData`, aksen dinamis OS (fallback biru ByDerr), `SekitarPaletteScope` + `context.sekitar`, `NavigationView`/bottom command bar, `ContentDialog`, `InfoBar`, `TextBox`, `ComboBox`, `ToggleButton`, `ProgressRing`, serta surface native (CallKit, notifikasi Android, splash/launcher, window desktop) bernuansa Fluent. Overlay gelap panggilan/live, struk monokrom, marker peta, dan logo tetap fixed.
 - **Fitur utama rilis 0.12.730**:
   - **Material You menyeluruh**: seluruh warna aksen dan semantik UI (success/verified, warning/promo, danger, info, accent, muted, container/border) dipusatkan di `SekitarColors` ThemeExtension, diharmonisasi dengan `colorScheme.primary` dinamis, dan seluruh 59 file UI tidak lagi memakai hex hardcode untuk warna non-layout. Overlay gelap panggilan/live, struk monokrom, marker peta, dan logo tetap fixed demi kontras.
