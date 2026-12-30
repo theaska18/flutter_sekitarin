@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/services.dart';
 import '../widgets/fluent/app_menu.dart';
 import 'package:provider/provider.dart';
 
@@ -38,6 +39,7 @@ import '../auth/qr_scan_screen.dart';
 import '../theme.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/fluent/app_messenger.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, this.active = true});
@@ -280,15 +282,817 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  int _columnsFor(double width) {
+    if (width >= 760) return 5;
+    if (width >= 430) return 4;
+    if (width >= 300) return 3;
+    return 2;
+  }
+
+  Future<void> _copyHandle(Map<String, dynamic>? account) async {
+    final handle = '${account?['handle'] ?? ''}'.trim();
+    if (handle.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: '@$handle'));
+    if (!mounted) return;
+    showAppToast(context, UiText.t(context, 'Username disalin.'));
+  }
+
+  Future<void> _openCreatePost() async {
+    await Navigator.of(context).push(
+      FluentPageRoute<void>(builder: (_) => const CreatePostScreen()),
+    );
+    if (!mounted) return;
+    final auth = context.read<AuthStore>();
+    await auth.refresh();
+    if (mounted) await _load(auth.activeAccount?['account_id'] as int?);
+  }
+
+  void _openFollowList(int tab) {
+    final auth = context.read<AuthStore>();
+    final account = auth.activeAccount;
+    final activeId = account?['account_id'] as int?;
+    if (activeId == null) return;
+    Navigator.of(context).push(
+      FluentPageRoute<void>(
+        builder: (_) => FollowListScreen(
+          accountId: activeId,
+          initialTab: tab,
+          accountName: accountName(account),
+          followersCount:
+              (account?['followers_count'] as num?)?.toInt() ?? 0,
+          followingCount:
+              (account?['following_count'] as num?)?.toInt() ?? 0,
+        ),
+      ),
+    );
+  }
+
+  Widget _bar(BuildContext context, double width, double height) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: FluentTheme.of(context).resources.controlFillColorSecondary,
+        borderRadius: BorderRadius.circular(4),
+      ),
+    );
+  }
+
+  Widget _profileSkeleton(BuildContext context) {
+    Widget statSkeleton() => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _bar(context, 22, 15),
+        const SizedBox(height: 5),
+        _bar(context, 54, 10),
+      ],
+    );
+    final fill = FluentTheme.of(context).resources.controlFillColorSecondary;
+    return Card(
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Expanded(child: statSkeleton()),
+                      Expanded(child: statSkeleton()),
+                      Expanded(child: statSkeleton()),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _bar(context, 150, 16),
+            const SizedBox(height: 6),
+            _bar(context, 84, 12),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                Container(
+                  width: 120,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: fill,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                Container(
+                  width: 140,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: fill,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _postsSkeleton(BuildContext context, int columns) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        crossAxisSpacing: 6,
+        mainAxisSpacing: 6,
+      ),
+      itemCount: columns * 2,
+      itemBuilder: (_, __) => Container(
+        decoration: BoxDecoration(
+          color: FluentTheme.of(context).resources.controlFillColorSecondary,
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
+  }
+
+  Widget _businessInfo(
+    BuildContext context,
+    Map<String, dynamic>? account,
+    String? type,
+  ) {
+    if (type == null || type == 'personal' || type.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final theme = FluentTheme.of(context);
+    final secondary = theme.resources.textFillColorSecondary;
+    final accountAddress = '${account?['address'] ?? ''}'.trim();
+    final location = account?['location'];
+    final locationAddress = location is Map
+        ? '${location['address'] ?? ''}'.trim()
+        : '';
+    final address = accountAddress.isNotEmpty
+        ? accountAddress
+        : locationAddress;
+    final hoursRaw = account?['hours'];
+    final hours = hoursRaw is List
+        ? hoursRaw.whereType<Map>().toList()
+        : const <Map>[];
+    Map? today;
+    if (hours.isNotEmpty) {
+      final weekday = DateTime.now().weekday % 7;
+      for (final hour in hours) {
+        if ((hour['weekday'] as num?)?.toInt() == weekday) {
+          today = hour;
+          break;
+        }
+      }
+    }
+    if (address.isEmpty && today == null) return const SizedBox.shrink();
+    const weekdayKeys = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    final weekdayLabel = UiText.t(
+      context,
+      weekdayKeys[(DateTime.now().weekday % 7).clamp(0, 6)],
+    );
+    final closed = today?['is_closed'] == true || today == null;
+    final hoursText = closed
+        ? '${UiText.t(context, 'Jam buka')}: '
+              '$weekdayLabel · ${UiText.t(context, 'Tutup')}'
+        : '${UiText.t(context, 'Jam buka')}: '
+              '$weekdayLabel ${today['open_time']}-${today['close_time']}';
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (address.isNotEmpty)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(FluentIcons.map_pin, size: 14, color: secondary),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    address,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.3,
+                      color: secondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          if (address.isNotEmpty && today != null) const SizedBox(height: 4),
+          if (today != null)
+            Row(
+              children: [
+                Icon(FluentIcons.clock, size: 14, color: secondary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    hoursText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: secondary),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _profileCard(
+    BuildContext context,
+    AuthStore auth,
+    Map<String, dynamic>? account,
+    String? type,
+    String? token,
+  ) {
+    final theme = FluentTheme.of(context);
+    final secondary = theme.resources.textFillColorSecondary;
+    final accent = theme.accentColor.normal;
+    final showType = type != null && type != 'personal';
+    final typeLabel = businessTypeName(
+      context,
+      type ?? '',
+      '${account?['type_label'] ?? ''}',
+    );
+    final typeColorValue = typeColor(context, type);
+    final handle = '${account?['handle'] ?? ''}'.trim();
+    final activeId = auth.activeAccount?['account_id'] as int?;
+    final otherBusiness = auth.accounts.any(
+      (item) =>
+          item['account_id'] != activeId &&
+          '${item['type_code']}' != 'personal' &&
+          item['is_active'] == true,
+    );
+
+    final avatarBase = AccountTypeAvatar(
+      account: account,
+      radius: 26,
+      token: token,
+      showBadge: true,
+      backgroundColor: typeColorValue.withValues(alpha: 0.15),
+      foregroundColor: typeColorValue,
+    );
+    final avatarWidget = _live != null
+        ? LiveProfileRing(
+            onTap: _openOwnLive,
+            label: UiText.t(context, 'Sedang live'),
+            size: 66,
+            child: avatarBase,
+          )
+        : avatarBase;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 280;
+                final stats = ProfileStats(
+                  posts: _posts.length,
+                  followers:
+                      (account?['followers_count'] as num?)?.toInt() ?? 0,
+                  following:
+                      (account?['following_count'] as num?)?.toInt() ?? 0,
+                  onFollowersTap: activeId == null
+                      ? null
+                      : () => _openFollowList(0),
+                  onFollowingTap: activeId == null
+                      ? null
+                      : () => _openFollowList(1),
+                );
+                final avatar = GestureDetector(
+                  onTap: _live != null
+                      ? _openOwnLive
+                      : () => _openProfilePhoto(account, token),
+                  child: avatarWidget,
+                );
+                final nameRow = Semantics(
+                  container: true,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          accountName(account),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      if (account?['verified'] == true) ...[
+                        const SizedBox(width: 4),
+                        Semantics(
+                          label: UiText.t(context, 'Terverifikasi'),
+                          child: Icon(
+                            FluentIcons.verified_brand,
+                            size: 15,
+                            color: context.sekitar.success,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+                final handleRow = Row(
+                  children: [
+                    Flexible(
+                      child: Semantics(
+                        container: true,
+                        child: Text(
+                          '@$handle',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12.5, color: secondary),
+                        ),
+                      ),
+                    ),
+                    if (showType) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: typeColorValue.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              typeIcon(type),
+                              size: 11,
+                              color: typeColorValue,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                typeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: typeColorValue,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (handle.isNotEmpty) ...[
+                      const SizedBox(width: 2),
+                      Tooltip(
+                        message: UiText.t(context, 'Salin username'),
+                        child: SizedBox(
+                          width: 26,
+                          height: 26,
+                          child: IconButton(
+                            iconButtonMode: IconButtonMode.small,
+                            onPressed: () => _copyHandle(account),
+                            style: const ButtonStyle(
+                              padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                            ),
+                            icon: Icon(
+                              FluentIcons.copy,
+                              size: 14,
+                              color: secondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+                if (compact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          avatar,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                nameRow,
+                                const SizedBox(height: 1),
+                                handleRow,
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      stats,
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        avatar,
+                        const SizedBox(width: 12),
+                        Expanded(child: stats),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    nameRow,
+                    const SizedBox(height: 1),
+                    handleRow,
+                  ],
+                );
+              },
+            ),
+            if (_live != null) ...[
+              const SizedBox(height: 6),
+              Semantics(
+                button: true,
+                label: UiText.t(context, 'Kelola live'),
+                child: ExcludeSemantics(
+                  child: Tooltip(
+                    message: UiText.t(context, 'Kelola live'),
+                    child: HoverButton(
+                      onPressed: _openOwnLive,
+                      builder: (context, states) {
+                        final pressed = states.isPressed;
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(
+                              alpha: pressed ? 0.22 : 0.12,
+                            ),
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: accent,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                UiText.t(context, 'Sedang live'),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: accent,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              Icon(
+                                FluentIcons.chevron_right,
+                                size: 11,
+                                color: accent,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if ('${account?['bio'] ?? ''}'.trim().isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Semantics(
+                container: true,
+                child: ExpandableBio('${account?['bio']}'),
+              ),
+            ],
+            _businessInfo(context, account, type),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                SizedBox(
+                  height: 44,
+                  child: FilledButton(
+                    onPressed: _openCreatePost,
+                    style: ButtonStyle(
+                      padding: const WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(FluentIcons.add, size: 15),
+                        const SizedBox(width: 6),
+                        Text(UiText.t(context, 'Buat post')),
+                      ],
+                    ),
+                  ),
+                ),
+                if (auth.accounts.length > 1)
+                  SizedBox(
+                    height: 44,
+                    child: Button(
+                      onPressed: _switchAccount,
+                      style: ButtonStyle(
+                        padding: const WidgetStatePropertyAll(
+                          EdgeInsets.symmetric(horizontal: 12),
+                        ),
+                        shape: WidgetStatePropertyAll(
+                          RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(FluentIcons.switch_user, size: 15),
+                          const SizedBox(width: 6),
+                          Text(
+                            otherBusiness
+                                ? UiText.t(context, 'Ganti ke bisnis')
+                                : UiText.t(context, 'Ganti akun'),
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyPosts(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.11),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(FluentIcons.picture_library, size: 24, color: accent),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            UiText.t(context, 'Belum ada post'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: theme.resources.textFillColorPrimary,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            UiText.t(context, 'Post yang Anda buat akan tampil di sini.'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.3,
+              color: theme.resources.textFillColorSecondary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 40,
+            child: FilledButton(
+              onPressed: _openCreatePost,
+              style: ButtonStyle(
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 12),
+                ),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.add, size: 15),
+                  const SizedBox(width: 6),
+                  Text(
+                    UiText.t(context, 'Buat post'),
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _postTile(
+    BuildContext context,
+    Map<String, dynamic> post,
+    String? token,
+  ) {
+    final theme = FluentTheme.of(context);
+    final secondary = theme.resources.textFillColorSecondary;
+    final media = post['media'];
+    final first = media is List && media.isNotEmpty ? media.first : null;
+    final caption = '${post['caption'] ?? ''}'.trim();
+    final headers = token == null || token.isEmpty
+        ? null
+        : <String, String>{'Authorization': 'Bearer $token'};
+    final fallbackColor = theme.resources.controlFillColorSecondary;
+    return Semantics(
+      button: true,
+      label: caption.isEmpty
+          ? UiText.t(context, 'Post')
+          : '${UiText.t(context, 'Post')}: $caption',
+      child: ExcludeSemantics(
+        child: HoverButton(
+          onPressed: () => _openPost(post),
+          builder: (context, states) {
+            final pressed = states.isPressed;
+            return AnimatedOpacity(
+              duration: const Duration(milliseconds: 100),
+              opacity: pressed ? 0.82 : 1,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: first is Map
+                    ? AppNetworkImage(
+                        url: AppConfig.absoluteUrl('${first['url'] ?? ''}'),
+                        headers: headers,
+                        fit: BoxFit.cover,
+                        lowQuality: true,
+                        thumbnailWidth: 240,
+                        errorWidget: ColoredBox(
+                          color: fallbackColor,
+                          child: Center(
+                            child: Icon(
+                              FluentIcons.photo_error,
+                              size: 22,
+                              color: secondary,
+                            ),
+                          ),
+                        ),
+                      )
+                    : Container(
+                        color: fallbackColor,
+                        padding: const EdgeInsets.all(8),
+                        alignment: caption.isEmpty
+                            ? Alignment.center
+                            : Alignment.centerLeft,
+                        child: caption.isEmpty
+                            ? Icon(
+                                FluentIcons.document,
+                                size: 22,
+                                color: secondary,
+                              )
+                            : Text(
+                                caption,
+                                maxLines: 4,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  height: 1.25,
+                                ),
+                              ),
+                      ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _postsPane(
+    BuildContext context,
+    int columns,
+    String? token, {
+    required bool scrollable,
+  }) {
+    if (_loading) {
+      return scrollable
+          ? const Center(child: ProgressRing())
+          : const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: ProgressRing()),
+            );
+    }
+    if (_posts.isEmpty) {
+      final empty = _emptyPosts(context);
+      return scrollable
+          ? Center(child: SingleChildScrollView(child: empty))
+          : empty;
+    }
+    if (scrollable) {
+      return CustomScrollView(
+        physics: const ClampingScrollPhysics(),
+        slivers: [
+          SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: 6,
+              mainAxisSpacing: 6,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => _postTile(context, _posts[index], token),
+              childCount: _posts.length,
+            ),
+          ),
+          if (widget.active)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: AdBannerSlot(active: widget.active),
+              ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: 6,
+            mainAxisSpacing: 6,
+          ),
+          itemCount: _posts.length,
+          itemBuilder: (context, index) =>
+              _postTile(context, _posts[index], token),
+        ),
+        if (widget.active) AdBannerSlot(active: widget.active),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
     final account = auth.activeAccount;
     final type = account?['type_code'] as String?;
     final token = auth.api.accessToken;
-    final headers = token == null
-        ? null
-        : <String, String>{'Authorization': 'Bearer $token'};
     return AppScaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context).profileTitle),
@@ -482,413 +1286,70 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
-      backgroundColor: FluentTheme.of(context).micaBackgroundColor,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final contentWidth = math.min(constraints.maxWidth, 980.0);
+          final isWide = constraints.maxWidth >= 480;
+          final maxContent = isWide ? 1180.0 : 980.0;
+          final contentWidth = math.min(constraints.maxWidth, maxContent);
           final side = (constraints.maxWidth - contentWidth) / 2;
-          final columns = contentWidth >= 900
-              ? 5
-              : (contentWidth >= 620 ? 4 : 3);
-          final activeId = auth.activeAccount?['account_id'] as int?;
-          final otherBusiness = auth.accounts.any(
-            (item) =>
-                item['account_id'] != activeId &&
-                '${item['type_code']}' != 'personal' &&
-                item['is_active'] == true,
-          );
-          final showType = type != null && type != 'personal';
-          final typeLabel = businessTypeName(
-            context,
-            type,
-            '${account?['type_label'] ?? ''}',
-          );
-          final handleText = showType
-              ? '@${account?['handle'] ?? ''} · $typeLabel'
-              : '@${account?['handle'] ?? ''}';
+          final innerWidth = math.max(0.0, contentWidth - 24);
+          final sidebarWidth = isWide
+              ? (innerWidth * 0.42).clamp(200.0, 280.0)
+              : innerWidth;
+          final postsWidth = isWide
+              ? math.max(0.0, innerWidth - sidebarWidth - 14)
+              : innerWidth;
+          final columns = _columnsFor(postsWidth);
+          final profileWidget = account == null
+              ? _profileSkeleton(context)
+              : _profileCard(context, auth, account, type, token);
+          final postsWidget = _loading
+              ? _postsSkeleton(context, columns)
+              : _postsPane(context, columns, token, scrollable: isWide);
           return _Refreshable(
             onRefresh: () async {
               await auth.refresh();
               await _load(auth.activeAccount?['account_id'] as int?);
             },
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(side, 0, side, 24),
-              children: [
-                Card(
-                  margin: EdgeInsets.zero,
-                  padding: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                    child: Column(
+            child: isWide
+                ? Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      side + 12,
+                      10,
+                      side + 12,
+                      16,
+                    ),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            GestureDetector(
-                              onTap: _live != null
-                                  ? _openOwnLive
-                                  : () => _openProfilePhoto(account, token),
-                              child: _live != null
-                                  ? LiveProfileRing(
-                                      onTap: _openOwnLive,
-                                      label: UiText.t(context, 'Sedang live'),
-                                      size: 62,
-                                      child: AccountTypeAvatar(
-                                        account: account,
-                                        radius: 23,
-                                        token: token,
-                                        showBadge: true,
-                                        backgroundColor: typeColor(
-                                          context,
-                                          type,
-                                        ).withValues(alpha: 0.15),
-                                        foregroundColor: typeColor(
-                                          context,
-                                          type,
-                                        ),
-                                      ),
-                                    )
-                                  : AccountTypeAvatar(
-                                      account: account,
-                                      radius: 23,
-                                      token: token,
-                                      showBadge: true,
-                                      backgroundColor: typeColor(
-                                        context,
-                                        type,
-                                      ).withValues(alpha: 0.15),
-                                      foregroundColor: typeColor(context, type),
-                                    ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: ProfileStats(
-                                posts: _posts.length,
-                                followers:
-                                    (account?['followers_count'] as num?)
-                                        ?.toInt() ??
-                                    0,
-                                following:
-                                    (account?['following_count'] as num?)
-                                        ?.toInt() ??
-                                    0,
-                                onFollowersTap: activeId == null
-                                    ? null
-                                    : () => Navigator.of(context).push(
-                                        FluentPageRoute<void>(
-                                          builder: (_) => FollowListScreen(
-                                            accountId: activeId,
-                                            initialTab: 0,
-                                            accountName: accountName(account),
-                                            followersCount:
-                                                (account?['followers_count']
-                                                        as num?)
-                                                    ?.toInt() ??
-                                                0,
-                                            followingCount:
-                                                (account?['following_count']
-                                                        as num?)
-                                                    ?.toInt() ??
-                                                0,
-                                          ),
-                                        ),
-                                      ),
-                                onFollowingTap: activeId == null
-                                    ? null
-                                    : () => Navigator.of(context).push(
-                                        FluentPageRoute<void>(
-                                          builder: (_) => FollowListScreen(
-                                            accountId: activeId,
-                                            initialTab: 1,
-                                            accountName: accountName(account),
-                                            followersCount:
-                                                (account?['followers_count']
-                                                        as num?)
-                                                    ?.toInt() ??
-                                                0,
-                                            followingCount:
-                                                (account?['following_count']
-                                                        as num?)
-                                                    ?.toInt() ??
-                                                0,
-                                          ),
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Semantics(
-                          container: true,
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  accountName(account),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              if (account?['verified'] == true) ...[
-                                const SizedBox(width: 4),
-                                Icon(
-                                  FluentIcons.verified_brand,
-                                  size: 15,
-                                  color: context.sekitar.success,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        Semantics(
-                          container: true,
-                          child: Text(
-                            handleText,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: FluentTheme.of(context).resources.textFillColorSecondary,
+                        SizedBox(
+                          width: sidebarWidth,
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.zero,
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: profileWidget,
                             ),
                           ),
                         ),
-                        if (_live != null) ...[
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Semantics(
-                                container: true,
-                                label: UiText.t(context, 'Sedang live'),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: context.sekitar.accent,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      UiText.t(context, 'Sedang live'),
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: context.sekitar.accent,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Button(
-                                onPressed: _openOwnLive,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(FluentIcons.filter, size: 16),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      UiText.t(context, 'Kelola live'),
-                                      style: const TextStyle(fontSize: 12.5),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                        if ('${account?['bio'] ?? ''}'.trim().isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Semantics(
-                            container: true,
-                            child: ExpandableBio('${account?['bio']}'),
-                          ),
-                        ],
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            FilledButton(
-                              onPressed: () async {
-                                await Navigator.of(context).push(
-                                  FluentPageRoute<void>(
-                                    builder: (_) => const CreatePostScreen(),
-                                  ),
-                                );
-                                if (mounted) {
-                                  await auth.refresh();
-                                  await _load(
-                                    auth.activeAccount?['account_id'] as int?,
-                                  );
-                                }
-                              },
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(FluentIcons.add, size: 15),
-                                  const SizedBox(width: 6),
-                                  Text(UiText.t(context, 'Buat post')),
-                                ],
-                              ),
-                            ),
-                            if (auth.accounts.length > 1)
-                              Button(
-                                onPressed: _switchAccount,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      FluentIcons.switch_user,
-                                      size: 15,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      otherBusiness
-                                          ? UiText.t(
-                                              context,
-                                              'Ganti ke bisnis',
-                                            )
-                                          : UiText.t(context, 'Ganti akun'),
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
+                        const SizedBox(width: 14),
+                        Expanded(child: postsWidget),
                       ],
                     ),
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  )
+                : ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      side + 12,
+                      8,
+                      side + 12,
+                      20,
+                    ),
                     children: [
-                      const SizedBox(height: 4),
-                      if (_loading)
-                        const Padding(
-                          padding: EdgeInsets.all(32),
-                          child: Center(child: ProgressRing()),
-                        )
-                      else if (_posts.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 48, 24, 32),
-                          child: Column(
-                            children: [
-                              Icon(
-                                FluentIcons.picture_library,
-                                size: 40,
-                                color: FluentTheme.of(context)
-                                    .resources
-                                    .textFillColorSecondary,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                UiText.t(context, 'Belum ada post'),
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                UiText.t(
-                                  context,
-                                  'Post yang Anda buat akan tampil di sini.',
-                                ),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: FluentTheme.of(context)
-                                      .resources
-                                      .textFillColorSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: columns,
-                                crossAxisSpacing: 4,
-                                mainAxisSpacing: 4,
-                              ),
-                          itemCount: _posts.length,
-                          itemBuilder: (context, index) {
-                            final post = _posts[index];
-                            final media = post['media'];
-                            final first = media is List && media.isNotEmpty
-                                ? media.first
-                                : null;
-                            final caption = '${post['caption'] ?? ''}'.trim();
-                            return Semantics(
-                              button: true,
-                              label: caption.isEmpty
-                                  ? UiText.t(context, 'Post')
-                                  : '${UiText.t(context, 'Post')}: $caption',
-                              child: GestureDetector(
-                                onTap: () => _openPost(post),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: first is Map
-                                      ? AppNetworkImage(
-                                          url: AppConfig.absoluteUrl(
-                                            '${first['url'] ?? ''}',
-                                          ),
-                                          headers: headers,
-                                          fit: BoxFit.cover,
-                                          lowQuality: true,
-                                          thumbnailWidth: 240,
-                                          errorWidget: ColoredBox(
-                                            color: FluentTheme.of(context)
-                                                .resources
-                                                .controlFillColorSecondary,
-                                            child: const Icon(
-                                              FluentIcons.photo_error,
-                                            ),
-                                          ),
-                                        )
-                                      : Container(
-                                          color: FluentTheme.of(context)
-                                              .resources
-                                              .controlFillColorSecondary,
-                                          padding: const EdgeInsets.all(6),
-                                          child: Text(
-                                            '${post['caption'] ?? ''}',
-                                            maxLines: 4,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                            ),
-                                          ),
-                                        ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                      profileWidget,
+                      const SizedBox(height: 8),
+                      postsWidget,
                     ],
                   ),
-                ),
-                AdBannerSlot(active: widget.active),
-              ],
-            ),
           );
         },
       ),
