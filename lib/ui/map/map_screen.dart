@@ -1433,8 +1433,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final result = await showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) {
         final sheetScheme = _schemeOf(sheetContext);
         final secondaryActionStyle = _buttonStyle(
-          minimumSize: const Size(48, 48),
-          fixedSize: const Size(48, 48),
+          minimumSize: const Size(44, 44),
+          fixedSize: const Size(44, 44),
           padding: EdgeInsets.zero,
           shape: const CircleBorder(),
           side: BorderSide(
@@ -1446,14 +1446,60 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         final isDriver =
             type != null && (type.startsWith('driver_') || type == 'courier');
         final isOwn = place['is_own'] == true;
+        final media = MediaQuery.sizeOf(sheetContext);
         return SafeArea(
           top: false,
-          child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: media.height * 0.9),
+            child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              SizedBox(
+                width: double.infinity,
+                height: 34,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: sheetScheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      top: 0,
+                      end: 0,
+                      child: SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Tooltip(
+                          message: UiText.t(sheetContext, 'Tutup'),
+                          child: IconButton(
+                            iconButtonMode: IconButtonMode.small,
+                            style: const ButtonStyle(
+                              padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                            ),
+                            onPressed: () => Navigator.of(sheetContext).pop(),
+                            icon: Icon(
+                              FluentIcons.chrome_close,
+                              size: 17,
+                              color: sheetScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               Tooltip(message: UiText.t(sheetContext, 'Lihat akun'), child: GestureDetector(onTap: () => Navigator.of(sheetContext).pop(
                   type == 'personal' ? 'profile' : 'view',
                 ), child: Row(
@@ -1520,8 +1566,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 const SizedBox(width: 6),
                                 _sheetStatusBadge(
                                   sheetContext,
-                                  UiText.t(sheetContext, 'Akunmu'),
-                                  sheetContext.sekitar.warning,
+                                  UiText.t(sheetContext, 'Kamu'),
+                                  sheetScheme.primary,
                                 ),
                               ],
                               if (place['is_active'] == false) ...[
@@ -1608,11 +1654,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                             children: [
                               for (var i = 1; i <= 5; i++)
                                 Icon(
-                                  i <= average.floor()
-                                      ? FluentIcons.favorite_star
-                                      : (i - average <= 0.5
-                                          ? FluentIcons.favorite_star
-                                          : FluentIcons.favorite_star),
+                                  i <= average.round()
+                                      ? FluentIcons.favorite_star_fill
+                                      : FluentIcons.favorite_star,
                                   size: 17,
                                   color: sheetContext.sekitar.warningBright,
                                 ),
@@ -1655,30 +1699,56 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 const SizedBox(height: 12),
                 Text('${place['bio']}'),
               ],
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   if (place['is_own'] != true) ...[
                     Expanded(
-                      child: OutlinedButton(onPressed: () => Navigator.of(sheetContext).pop('chat'), child: _btnChild(const Icon(FluentIcons.chat), Text(UiText.t(sheetContext, 'Chat')))),
+                      child: SizedBox(
+                        height: 44,
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(sheetContext)
+                              .pop('chat'),
+                          child: _btnChild(
+                            const Icon(FluentIcons.chat, size: 18),
+                            Text(UiText.t(sheetContext, 'Chat')),
+                          ),
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 10),
                   ],
                   Expanded(
-                    child: FilledButton(onPressed: () => Navigator.of(sheetContext)
-                          .pop(isDriver && !isOwn ? 'order' : 'view'), child: _btnChild(Icon(
-                        isOwn
-                            ? FluentIcons.shop
-                            : isDriver
-                                ? FluentIcons.taxi
-                                : FluentIcons.shop,
-                      ), Text(
-                        isOwn
-                            ? UiText.t(sheetContext, 'Lihat akun')
-                            : isDriver
-                                ? UiText.t(sheetContext, 'Order')
-                                : UiText.t(sheetContext, 'Lihat & pesan'),
-                      ))),
+                    child: SizedBox(
+                      height: 44,
+                      child: FilledButton(
+                        onPressed: () => Navigator.of(sheetContext)
+                            .pop(isDriver && !isOwn ? 'order' : 'view'),
+                        child: _btnChild(
+                          isOwn
+                              ? const Icon(FluentIcons.shop, size: 18)
+                              : TypeGlyph.usesMotorbike(type)
+                                  ? TypeGlyph(
+                                      type: type,
+                                      size: 18,
+                                      color: sheetScheme.onPrimary,
+                                    )
+                                  : Icon(
+                                      isDriver
+                                          ? FluentIcons.taxi
+                                          : FluentIcons.shop,
+                                      size: 18,
+                                    ),
+                          Text(
+                            isOwn
+                                ? UiText.t(sheetContext, 'Lihat akun')
+                                : isDriver
+                                    ? UiText.t(sheetContext, 'Order')
+                                    : UiText.t(sheetContext, 'Lihat & pesan'),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -1687,8 +1757,17 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(onPressed: () =>
-                            Navigator.of(sheetContext).pop('route'), child: _btnChild(const Icon(FluentIcons.map_directions, size: 18), Text(UiText.t(sheetContext, 'Rute ke sini')))),
+                      child: SizedBox(
+                        height: 44,
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(sheetContext)
+                              .pop('route'),
+                          child: _btnChild(
+                            const Icon(FluentIcons.map_directions, size: 18),
+                            Text(UiText.t(sheetContext, 'Rute ke sini')),
+                          ),
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 6),
                     _iconBtnOutlined(
@@ -1696,12 +1775,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       style: secondaryActionStyle,
                       onPressed: () =>
                           Navigator.of(sheetContext).pop('favorite'),
-                      icon: const Icon(FluentIcons.add_bookmark, size: 20),
+                      icon: const Icon(FluentIcons.add_bookmark, size: 18),
                     ),
                     const SizedBox(width: 6),
                     Container(
-                      width: 48,
-                      height: 48,
+                      width: 44,
+                      height: 44,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
@@ -1725,6 +1804,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               ],
             ],
           ),
+            ),
           ),
         );
       });
