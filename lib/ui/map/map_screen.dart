@@ -1238,7 +1238,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       ),
                       if (count > 0) ...[
                         Icon(FluentIcons.favorite_star,
-                            size: 16, color: context.sekitar.warningBright),
+                            size: 16, color: reviewContext.sekitar.warningBright),
                         const SizedBox(width: 4),
                         Text(
                           average.toStringAsFixed(1),
@@ -1340,7 +1340,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                                     ? FluentIcons.favorite_star
                                                     : FluentIcons.favorite_star,
                                                 size: 13,
-                                                color: context.sekitar.warningBright,
+                                                color: reviewContext.sekitar.warningBright,
                                               ),
                                           ],
                                         ),
@@ -1487,7 +1487,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 Icon(
                                   FluentIcons.completed,
                                   size: 18,
-                                  color: context.sekitar.success,
+                                  color: sheetContext.sekitar.success,
                                 ),
                               ],
                               const SizedBox(width: 2),
@@ -1521,7 +1521,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 _sheetStatusBadge(
                                   sheetContext,
                                   UiText.t(sheetContext, 'Akunmu'),
-                                  context.sekitar.warning,
+                                  sheetContext.sekitar.warning,
                                 ),
                               ],
                               if (place['is_active'] == false) ...[
@@ -1529,14 +1529,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 _sheetStatusBadge(
                                   sheetContext,
                                   UiText.t(sheetContext, 'Tutup'),
-                                  context.sekitar.muted,
+                                  sheetContext.sekitar.muted,
                                 ),
                               ] else if (type != null && type != 'personal') ...[
                                 const SizedBox(width: 6),
                                 _sheetStatusBadge(
                                   sheetContext,
                                   UiText.t(sheetContext, 'Buka'),
-                                  context.sekitar.successText,
+                                  sheetContext.sekitar.successText,
                                 ),
                               ],
                               if (place['order_busy'] == true) ...[
@@ -1544,7 +1544,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 _sheetStatusBadge(
                                   sheetContext,
                                   UiText.t(sheetContext, 'Sibuk'),
-                                  context.sekitar.warning,
+                                  sheetContext.sekitar.warning,
                                 ),
                               ],
                             ],
@@ -1614,7 +1614,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                           ? FluentIcons.favorite_star
                                           : FluentIcons.favorite_star),
                                   size: 17,
-                                  color: context.sekitar.warningBright,
+                                  color: sheetContext.sekitar.warningBright,
                                 ),
                               const SizedBox(width: 6),
                               Text(
@@ -2990,13 +2990,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              row(FluentIcons.location, context.sekitar.info,
+              row(FluentIcons.location, sheetContext.sekitar.info,
                   UiText.t(sheetContext, 'Lokasi Anda')),
-              row(FluentIcons.shop, context.sekitar.success,
+              row(FluentIcons.shop, sheetContext.sekitar.success,
                   UiText.t(sheetContext, 'Area / bangunan')),
               row(FluentIcons.shop, scheme.primary,
                   UiText.t(sheetContext, 'Bisnis')),
-              row(FluentIcons.taxi, context.sekitar.info,
+              row(FluentIcons.taxi, sheetContext.sekitar.info,
                   UiText.t(sheetContext, 'Driver')),
             ],
           ),
@@ -3016,7 +3016,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       maxWidth: landscape ? 760 : 620,
       builder: (sheetContext) => _NearbyPlacesSheet(
         places: places,
-        token: context.read<AuthStore>().api.accessToken,
+        token: sheetContext.read<AuthStore>().api.accessToken,
         onPick: (place) {
           Navigator.of(sheetContext).pop();
           _openPlace(place);
