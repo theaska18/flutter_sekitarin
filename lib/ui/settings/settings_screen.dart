@@ -624,6 +624,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     radius: 20,
                     token: auth.api.accessToken,
                     fallbackIcon: typeIcon(account['type_code'] as String?),
+                    fallbackType: account['type_code'] as String?,
                     backgroundColor: typeColor(context, account['type_code'] as String?)
                         .withValues(alpha: 0.15),
                     foregroundColor: typeColor(context, account['type_code'] as String?),

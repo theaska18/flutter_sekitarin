@@ -3,6 +3,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import '../common.dart';
 import '../theme.dart';
 import 'account_avatar.dart';
+import 'type_glyph.dart';
 
 /// Account avatar with a small badge for non-personal accounts showing the
 /// account type (driver car, warung, restaurant, etc.) and an optional
@@ -55,6 +56,7 @@ class AccountTypeAvatar extends StatelessWidget {
             radius: radius,
             token: token,
             fallbackIcon: typeIcon(type),
+            fallbackType: type,
             backgroundColor: backgroundColor,
             foregroundColor: foregroundColor,
             persist: persist,
@@ -75,8 +77,8 @@ class AccountTypeAvatar extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: borderColor, width: 1.5),
               ),
-              child: Icon(
-                typeIcon(type),
+              child: TypeGlyph(
+                type: type,
                 size: radius * 0.42,
                 color: Colors.white,
               ),

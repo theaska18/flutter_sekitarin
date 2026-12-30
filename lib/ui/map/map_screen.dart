@@ -33,6 +33,7 @@ import 'area_business_sheet.dart';
 import 'directions_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
+import '../widgets/type_glyph.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 import '../widgets/fluent/app_menu.dart';
 import '../widgets/fluent/app_dialogs.dart';
@@ -632,62 +633,25 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       return;
     }
     if (!mounted) return;
-    await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
-        top: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetContext).size.height * 0.65,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-                child: Text(UiText.t(sheetContext, 'Titik favorit'),
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w700)),
-              ),
-              if (favorites.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Text(UiText.t(sheetContext, 'Belum ada favorit')),
-                )
-              else
-                Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: favorites.length,
-                    separatorBuilder: (_, __) => const Divider(size: 1),
-                    itemBuilder: (_, index) {
-                      final item = favorites[index];
-                      return ListTile(leading: const Icon(FluentIcons.single_bookmark_solid), title: Text('${item['name'] ?? ''}'), subtitle: item['address'] == null
-                            ? null
-                            : Text('${item['address']}'), onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          _startDirection({
-                            'account_id': null,
-                            'display_name': item['name'],
-                            'lat': item['lat'],
-                            'lng': item['lng'],
-                          });
-                        }, trailing: _iconBtn(icon: const Icon(FluentIcons.delete), onPressed: () async {
-                            try {
-                              await context.read<AuthStore>().api.delete(
-                                  'me/favorite-places/${item['favorite_id']}');
-                              if (sheetContext.mounted) {
-                                Navigator.of(sheetContext).pop();
-                              }
-                              _showFavorites();
-                            } catch (_) {}
-                          }));
-                    },
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ));
+    final landscape =
+        MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
+    await showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      maxWidth: landscape ? 760 : 620,
+      builder: (sheetContext) => _FavoritesSheet(
+        favorites: favorites,
+        onPick: (item) {
+          Navigator.of(sheetContext).pop();
+          _startDirection({
+            'account_id': null,
+            'display_name': item['name'],
+            'lat': item['lat'],
+            'lng': item['lng'],
+          });
+        },
+      ),
+    );
   }
 
   List<Map<String, dynamic>> get _filteredPlaces {
@@ -918,15 +882,15 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ),
           ],
         ),
-        child: Icon(
-          typeIcon(type),
+        child: TypeGlyph(
+          type: type,
           size: size * 0.56,
           color: color,
         ),
       );
     }
-    return Icon(
-      typeIcon(type),
+    return TypeGlyph(
+      type: type,
       size: (20.4 * scale).clamp(12, 20.4),
       color: color,
       shadows: dark
@@ -2108,8 +2072,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       overflow: TextOverflow.ellipsis,
       style: FluentTheme.of(context).typography.caption,
     );
-    return ListTile(leading: _CircleAvatar(radius: 14, backgroundColor: typeColor(context, type).withValues(alpha: 0.15), child: Icon(
-          typeIcon(type),
+    return ListTile(leading: _CircleAvatar(radius: 14, backgroundColor: typeColor(context, type).withValues(alpha: 0.15), child: TypeGlyph(
+          type: type,
           size: 16,
           color: typeColor(context, type),
         )), title: Text.rich(
@@ -2193,30 +2157,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   Widget _typeChip(BuildContext context, String? type, String label) {
     final selected = _typeFilter == type;
+    final standard = ToggleButtonThemeData.standard(FluentTheme.of(context));
+    final compact = ButtonStyle(
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: ToggleButton(
         checked: selected,
         onChanged: (_) => setState(() => _typeFilter = selected ? null : type),
         style: ToggleButtonThemeData(
-          checkedButtonStyle: _buttonStyle(
-            backgroundColor: _schemeOf(context).primary,
-            foregroundColor: _schemeOf(context).onPrimary,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            shape: const StadiumBorder(),
-          ),
-          uncheckedButtonStyle: _buttonStyle(
-            backgroundColor: _schemeOf(context).surface,
-            foregroundColor: _schemeOf(context).onSurface,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            shape: StadiumBorder(
-              side: BorderSide(
-                color: _schemeOf(context)
-                    .outlineVariant
-                    .withValues(alpha: 0.65),
-              ),
-            ),
-          ),
+          checkedButtonStyle: standard.checkedButtonStyle?.merge(compact),
+          uncheckedButtonStyle: compact,
         ),
         child: Text(label, style: const TextStyle(fontSize: 12)),
       ),
@@ -2331,9 +2285,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // Floating pill navigation overlays the map on phones only; tablets use
     // the side rail instead of a bottom bar.
     final mediaSize = MediaQuery.sizeOf(context);
-    final narrow = mediaSize.width < 700;
-    final navInset = (narrow ? 86.0 : 0.0) +
-        MediaQuery.viewPaddingOf(context).bottom;
+    final navInset = MediaQuery.viewPaddingOf(context).bottom;
     final selfMarkerSize = (42 * _markerScale).clamp(24, 42).toDouble();
     if (_lastConsent != consent) {
       _lastConsent = consent;
@@ -2409,7 +2361,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         ),
         Positioned(
           left: 12,
-          bottom: 10 + navInset,
+          bottom: 6 + navInset,
           child: Builder(
             builder: (context) {
               final dark = FluentTheme.of(context).brightness == Brightness.dark;
@@ -3062,8 +3014,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           final place = places[index];
                           final type =
                               '${place['type_code'] ?? 'personal'}';
-                          return ListTile(leading: Icon(
-                              typeIcon(type),
+                          return ListTile(leading: TypeGlyph(
+                              type: type,
                               color: typeColor(context, type),
                               size: 22,
                             ), title: Text(
@@ -3093,6 +3045,307 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 }
 
+
+class _FavoritesSheet extends StatefulWidget {
+  const _FavoritesSheet({required this.favorites, required this.onPick});
+
+  final List<Map<String, dynamic>> favorites;
+  final ValueChanged<Map<String, dynamic>> onPick;
+
+  @override
+  State<_FavoritesSheet> createState() => _FavoritesSheetState();
+}
+
+class _FavoritesSheetState extends State<_FavoritesSheet> {
+  late List<Map<String, dynamic>> _items =
+      List<Map<String, dynamic>>.from(widget.favorites);
+  final Set<String> _busy = <String>{};
+
+  Future<void> _delete(Map<String, dynamic> item) async {
+    final rawId = item['favorite_id'];
+    if (rawId == null) return;
+    final key = '$rawId';
+    if (_busy.contains(key)) return;
+    setState(() => _busy.add(key));
+    try {
+      await context.read<AuthStore>().api.delete(
+            'me/favorite-places/$rawId',
+          );
+      if (!mounted) return;
+      setState(() {
+        _busy.remove(key);
+        _items.removeWhere((row) => '${row['favorite_id']}' == key);
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _busy.remove(key));
+      showErrorSnack(context, error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.sizeOf(context);
+    final landscape = media.width > media.height;
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final primary = theme.resources.textFillColorPrimary;
+    final secondary = theme.resources.textFillColorSecondary;
+    final divider = theme.resources.dividerStrokeColorDefault;
+    final maxHeight = media.height * (landscape ? 0.86 : 0.68);
+
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 3),
+              child: Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: divider,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                12,
+                2,
+                8,
+                landscape ? 5 : 7,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      FluentIcons.single_bookmark_solid,
+                      size: 16,
+                      color: accent,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            UiText.t(context, 'Titik favorit'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w600,
+                              height: 1.2,
+                              color: primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${_items.length}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: Tooltip(
+                      message: UiText.t(context, 'Tutup'),
+                      child: IconButton(
+                        iconButtonMode: IconButtonMode.small,
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                        ),
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: Icon(
+                          FluentIcons.chrome_close,
+                          size: 17,
+                          color: secondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(height: 0.6, color: divider.withValues(alpha: 0.6)),
+            if (_items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 28,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.11),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        FluentIcons.single_bookmark,
+                        size: 22,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      UiText.t(context, 'Belum ada favorit'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: primary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      UiText.t(
+                        context,
+                        'Simpan tempat dari peta agar mudah dibuka lagi.',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.3,
+                        color: secondary,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                  itemCount: _items.length,
+                  separatorBuilder: (_, __) => Container(
+                    height: 0.6,
+                    margin: const EdgeInsetsDirectional.only(
+                      start: 52,
+                      end: 12,
+                    ),
+                    color: divider.withValues(alpha: 0.55),
+                  ),
+                  itemBuilder: (context, index) {
+                    final item = _items[index];
+                    final name = '${item['name'] ?? ''}'.trim();
+                    final address = '${item['address'] ?? ''}'.trim();
+                    final busy = _busy.contains('${item['favorite_id']}');
+                    return ListTile(
+                      contentPadding: const EdgeInsetsDirectional.fromSTEB(
+                        10,
+                        2,
+                        6,
+                        2,
+                      ),
+                      leading: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Icon(
+                          FluentIcons.single_bookmark_solid,
+                          size: 17,
+                          color: accent,
+                        ),
+                      ),
+                      title: Text(
+                        name.isEmpty
+                            ? UiText.t(context, 'Titik favorit')
+                            : name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: primary,
+                        ),
+                      ),
+                      subtitle: address.isEmpty
+                          ? null
+                          : Text(
+                              address,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                height: 1.3,
+                                color: secondary,
+                              ),
+                            ),
+                      onPressed: () => widget.onPick(item),
+                      trailing: Tooltip(
+                        message: UiText.t(context, 'Hapus'),
+                        child: SizedBox(
+                          width: 34,
+                          height: 34,
+                          child: IconButton(
+                            iconButtonMode: IconButtonMode.small,
+                            style: const ButtonStyle(
+                              padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                            ),
+                            onPressed: busy ? null : () => _delete(item),
+                            icon: busy
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: ProgressRing(strokeWidth: 1.8),
+                                  )
+                                : Icon(
+                                    FluentIcons.delete,
+                                    size: 16,
+                                    color: secondary,
+                                  ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _AppBadge extends StatelessWidget {
   const _AppBadge({

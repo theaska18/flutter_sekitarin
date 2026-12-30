@@ -8,6 +8,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../theme.dart';
+import '../widgets/type_glyph.dart';
 
 class GroupCreateScreen extends StatefulWidget {
   const GroupCreateScreen({super.key});
@@ -206,8 +207,9 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                               });
                             }), const SizedBox(width: 8), _CircleAvatar(backgroundColor:
                                   typeColor(context, account['type_code'] as String?)
-                                      .withValues(alpha: 0.15), child: Icon(
-                                typeIcon(account['type_code'] as String?),
+                                      .withValues(alpha: 0.15), child: TypeGlyph(
+                                type: account['type_code'] as String?,
+                                size: 18,
                                 color:
                                     typeColor(context, account['type_code'] as String?),
                               ))])),

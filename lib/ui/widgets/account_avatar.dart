@@ -3,6 +3,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import '../../config.dart';
 import '../theme.dart';
 import 'app_network_image.dart';
+import 'type_glyph.dart';
 
 class AccountAvatar extends StatelessWidget {
   const AccountAvatar({
@@ -11,6 +12,7 @@ class AccountAvatar extends StatelessWidget {
     this.radius = 24,
     this.token,
     this.fallbackIcon = FluentIcons.people,
+    this.fallbackType,
     this.backgroundColor,
     this.foregroundColor,
     this.persist = true,
@@ -20,6 +22,7 @@ class AccountAvatar extends StatelessWidget {
   final double radius;
   final String? token;
   final IconData fallbackIcon;
+  final String? fallbackType;
   final Color? backgroundColor;
   final Color? foregroundColor;
   final bool persist;
@@ -36,11 +39,17 @@ class AccountAvatar extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
-      child: Icon(
-        fallbackIcon,
-        size: radius * 1.05,
-        color: foregroundColor ?? palette.info,
-      ),
+      child: TypeGlyph.usesMotorbike(fallbackType)
+          ? TypeGlyph(
+              type: fallbackType,
+              size: radius * 1.05,
+              color: foregroundColor ?? palette.info,
+            )
+          : Icon(
+              fallbackIcon,
+              size: radius * 1.05,
+              color: foregroundColor ?? palette.info,
+            ),
     );
     if (mediaId is! int) return fallback;
     final headers = token == null || token!.isEmpty

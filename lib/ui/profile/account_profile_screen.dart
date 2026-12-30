@@ -24,6 +24,7 @@ import '../widgets/profile_stats.dart';
 
 import 'follow_list_screen.dart';
 import '../theme.dart';
+import '../widgets/type_glyph.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
 
@@ -652,6 +653,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
       radius: 28,
       token: token,
       fallbackIcon: typeIcon(type),
+      fallbackType: type,
       backgroundColor: typeColorValue.withValues(alpha: 0.15),
       foregroundColor: typeColorValue,
     );
@@ -790,8 +792,8 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          typeIcon(type),
+                        TypeGlyph(
+                          type: type,
                           size: 11,
                           color: typeColorValue,
                         ),

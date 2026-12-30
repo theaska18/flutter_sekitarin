@@ -30,6 +30,7 @@ import '../business/events_screen.dart';
 import 'affiliate_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/expandable_bio.dart';
+import '../widgets/type_glyph.dart';
 import '../widgets/photo_viewer.dart';
 import '../widgets/profile_stats.dart';
 import 'business_location_screen.dart';
@@ -650,8 +651,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              typeIcon(type),
+                            TypeGlyph(
+                              type: type,
                               size: 11,
                               color: typeColorValue,
                             ),

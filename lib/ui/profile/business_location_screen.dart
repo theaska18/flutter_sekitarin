@@ -393,6 +393,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                   radius: 30,
                   token: token,
                   fallbackIcon: typeIcon(_typeCode),
+                    fallbackType: _typeCode,
                 ),
                 Container(
                   padding: const EdgeInsets.all(4),

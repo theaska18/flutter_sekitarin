@@ -13,6 +13,7 @@ import '../orders/location_picker_screen.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../theme.dart';
+import '../widgets/type_glyph.dart';
 import 'package:flutter/services.dart';
 
 class CreateAccountScreen extends StatefulWidget {
@@ -226,7 +227,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(typeIcon(code), size: 18),
+            TypeGlyph(type: code, size: 18),
             const SizedBox(width: 8),
             Text(
               businessTypeName(context, code, '${type['label'] ?? ''}'),
@@ -315,6 +316,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   radius: 26,
                   token: context.read<AuthStore>().api.accessToken,
                   fallbackIcon: typeIcon(_type),
+                    fallbackType: _type,
                 ),
                 Container(
                   padding: const EdgeInsets.all(4),
