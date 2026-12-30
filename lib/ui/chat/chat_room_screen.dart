@@ -52,6 +52,7 @@ import '../widgets/cancel_reason_dialog.dart';
 import '../widgets/countdown_text.dart';
 import '../widgets/price_offer_dialog.dart';
 import '../widgets/message_ticks.dart';
+import '../widgets/highlight_text.dart';
 import '../widgets/block_account_action.dart';
 import '../widgets/report_account_dialog.dart';
 import '../business/chat_order_screen.dart';
@@ -6277,6 +6278,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   addingContacts: _addingContactHandles,
                   onLookupContact: _resolveContactHandle,
                   onAddContact: _addContactByHandle,
+                  searchQuery: _chatSearchActive ? _chatSearchQuery : null,
                   senderName: mine
                       ? null
                       : _memberNames[message['sender_user_id'] as int?],
@@ -8548,6 +8550,7 @@ class _MessageBubble extends StatelessWidget {
     this.addingContacts = const {},
     this.onLookupContact,
     this.onAddContact,
+    this.searchQuery,
   });
 
   final Map<String, dynamic> message;
@@ -8568,6 +8571,7 @@ class _MessageBubble extends StatelessWidget {
   final Set<String> addingContacts;
   final ValueChanged<String>? onLookupContact;
   final Future<void> Function(String, Map<String, dynamic>)? onAddContact;
+  final String? searchQuery;
 
   @override
   Widget build(BuildContext context) {
@@ -8608,6 +8612,7 @@ class _MessageBubble extends StatelessWidget {
         delivered: delivered,
         read: read,
         onLongPress: onLongPress,
+        searchQuery: searchQuery,
         onVote: onPollVote == null
             ? null
             : (index) => onPollVote!(message, index),
@@ -8709,13 +8714,20 @@ class _MessageBubble extends StatelessWidget {
                 color: bubbleTextColor),
             const SizedBox(width: 6),
             Flexible(
-              child: Text(
+              child: HighlightText(
                 '${fileName.isEmpty ? UiText.t(context, 'File') : fileName}',
+                query: searchQuery ?? '',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: bubbleTextColor,
                   decoration: TextDecoration.underline,
+                ),
+                highlightStyle: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: bubbleTextColor,
+                  backgroundColor:
+                      bubbleTextColor.withValues(alpha: mine ? 0.22 : 0.14),
                 ),
               ),
             ),
@@ -8898,6 +8910,8 @@ class _MessageBubble extends StatelessWidget {
             handle: '@${contactCard['handle']!}',
             color: bubbleTextColor,
             dark: dark,
+            searchQuery: searchQuery,
+            highlightColor: mine ? bubbleTextColor : scheme.primary,
             token: token,
             account: account,
             isContact: savedAccount != null,
@@ -8908,12 +8922,19 @@ class _MessageBubble extends StatelessWidget {
                 : () => onAddContact!(handleKey, account),
           );
         } else {
-          content = Text(
+          content = HighlightText(
             effective,
+            query: searchQuery ?? '',
             style: TextStyle(
               color: bubbleTextColor,
               fontSize: 14.5,
               height: 1.35,
+            ),
+            highlightStyle: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: mine ? bubbleTextColor : scheme.primary,
+              backgroundColor: (mine ? bubbleTextColor : scheme.primary)
+                  .withValues(alpha: mine ? 0.22 : 0.14),
             ),
           );
         }
@@ -9451,6 +9472,8 @@ class _ContactCardContent extends StatelessWidget {
     required this.dark,
     this.token,
     this.account,
+    this.searchQuery,
+    this.highlightColor,
     this.isContact = false,
     this.showAdd = false,
     this.adding = false,
@@ -9463,6 +9486,8 @@ class _ContactCardContent extends StatelessWidget {
   final bool dark;
   final String? token;
   final Map<String, dynamic>? account;
+  final String? searchQuery;
+  final Color? highlightColor;
   final bool isContact;
   final bool showAdd;
   final bool adding;
@@ -9542,8 +9567,9 @@ class _ContactCardContent extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
+                      HighlightText(
                         name,
+                        query: searchQuery ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -9552,16 +9578,29 @@ class _ContactCardContent extends StatelessWidget {
                           height: 1.2,
                           color: color,
                         ),
+                        highlightStyle: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: highlightColor ?? color,
+                          backgroundColor: (highlightColor ?? color)
+                              .withValues(alpha: 0.18),
+                        ),
                       ),
                       const SizedBox(height: 1),
-                      Text(
+                      HighlightText(
                         handle,
+                        query: searchQuery ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
                           height: 1.2,
                           color: color.withValues(alpha: 0.76),
+                        ),
+                        highlightStyle: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: highlightColor ?? color,
+                          backgroundColor: (highlightColor ?? color)
+                              .withValues(alpha: 0.18),
                         ),
                       ),
                     ],
@@ -9625,6 +9664,7 @@ class _PollBubble extends StatelessWidget {
     required this.read,
     this.onLongPress,
     this.onVote,
+    this.searchQuery,
   });
 
   final Map<String, dynamic> message;
@@ -9635,6 +9675,7 @@ class _PollBubble extends StatelessWidget {
   final bool read;
   final VoidCallback? onLongPress;
   final ValueChanged<int>? onVote;
+  final String? searchQuery;
 
   Widget _chip(
     BuildContext context,
@@ -9735,8 +9776,9 @@ class _PollBubble extends StatelessWidget {
                       ),
                       const SizedBox(width: 5),
                       Expanded(
-                        child: Text(
+                        child: HighlightText(
                           label,
+                          query: searchQuery ?? '',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -9745,6 +9787,11 @@ class _PollBubble extends StatelessWidget {
                             fontWeight:
                                 voted ? FontWeight.w600 : FontWeight.w400,
                             color: scheme.onSurface,
+                          ),
+                          highlightStyle: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: scheme.primary,
+                            backgroundColor: scheme.primary.withValues(alpha: 0.16),
                           ),
                         ),
                       ),
@@ -9897,13 +9944,19 @@ class _PollBubble extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 5),
-          Text(
+          HighlightText(
             question,
+            query: searchQuery ?? '',
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
               height: 1.22,
               color: scheme.onSurface,
+            ),
+            highlightStyle: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: scheme.primary,
+              backgroundColor: scheme.primary.withValues(alpha: 0.16),
             ),
           ),
           const SizedBox(height: 5),
