@@ -2,7 +2,6 @@
 import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
@@ -451,6 +450,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         builder: (ctx, setSheetState) {
           final scheme = _schemeOf(ctx);
           return SafeArea(
+            top: false,
+            bottom: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -471,7 +472,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                         message: UiText.t(ctx, 'Tutup'),
                         child: IconButton(
                           onPressed: () => Navigator.of(ctx).pop(),
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(FluentIcons.cancel),
                         ),
                       ),
                     ],
@@ -493,8 +494,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                         ),
                         leading: Icon(
                           selected
-                              ? Icons.check_circle
-                              : Icons.bookmark_outline,
+                              ? FluentIcons.completed_solid
+                              : FluentIcons.single_bookmark,
                           color: selected
                               ? scheme.primary
                               : scheme.onSurfaceVariant,
@@ -512,7 +513,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                           child: Tooltip(
                             message: UiText.t(ctx, 'Hapus'),
                             child: IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 20),
+                              icon: const Icon(FluentIcons.delete, size: 20),
                               onPressed: id is int
                                   ? () async {
                                       final confirmed = await showAppDialog(
@@ -966,8 +967,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   String _scheduleLabel(BuildContext context) {
     final value = _scheduledAt;
     if (value == null) return UiText.t(context, 'Pilih jadwal');
-    final l10n = MaterialLocalizations.of(context);
-    final date = l10n.formatMediumDate(value);
+    final date = formatMediumDate(context, value);
     final time =
         '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
     return UiText.t(context, 'Dijadwalkan {0}', ['$date · $time']);
@@ -997,26 +997,26 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             children: [
               _detailRow(
                 dialogContext,
-                Icons.shopping_bag_outlined,
+                FluentIcons.shopping_cart,
                 UiText.t(dialogContext, '{0} item', ['$_totalQty']),
               ),
               if (fulfillment != null)
                 _detailRow(
                   dialogContext,
                   _fulfillment == 'internal'
-                      ? Icons.local_shipping_outlined
+                      ? FluentIcons.delivery_truck
                       : _fulfillment == 'delivery'
-                      ? Icons.delivery_dining_outlined
-                      : Icons.storefront_outlined,
+                      ? FluentIcons.delivery_truck
+                      : FluentIcons.shop,
                   fulfillment,
                 ),
               if (_scheduledAt != null)
                 _detailRow(
                   dialogContext,
-                  Icons.event_outlined,
+                  FluentIcons.event,
                   _scheduleLabel(dialogContext),
                 ),
-              _detailRow(dialogContext, Icons.payments_outlined, payment),
+              _detailRow(dialogContext, FluentIcons.payment_card, payment),
               const SizedBox(height: 18),
               Row(
                 children: [
@@ -1198,22 +1198,24 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final choice = await showAppSheet(
       context: context,
       builder: (sheetContext) => SafeArea(
+        top: false,
+        bottom: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.flash_on_outlined),
+              leading: const Icon(FluentIcons.lightning_bolt),
               title: Text(UiText.t(sheetContext, 'Sekarang')),
               trailing: _scheduledAt == null
-                  ? Icon(Icons.check, color: _schemeOf(sheetContext).primary)
+                  ? Icon(FluentIcons.check_mark, color: _schemeOf(sheetContext).primary)
                   : null,
               onPressed: () => Navigator.of(sheetContext).pop('now'),
             ),
             ListTile(
-              leading: const Icon(Icons.event_outlined),
+              leading: const Icon(FluentIcons.event),
               title: Text(UiText.t(sheetContext, 'Pilih jadwal')),
               trailing: _scheduledAt != null
-                  ? Icon(Icons.check, color: _schemeOf(sheetContext).primary)
+                  ? Icon(FluentIcons.check_mark, color: _schemeOf(sheetContext).primary)
                   : null,
               onPressed: () => Navigator.of(sheetContext).pop('pick'),
             ),
@@ -1277,7 +1279,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
               color: scheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               typeLabel,
@@ -1359,7 +1361,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           color: selected
               ? scheme.primaryContainer.withValues(alpha: 0.45)
               : scheme.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: selected ? scheme.primary : scheme.outlineVariant,
             width: selected ? 1.6 : 1,
@@ -1405,7 +1407,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         color: selected
             ? scheme.primaryContainer.withValues(alpha: 0.45)
             : scheme.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: selected ? scheme.primary : scheme.outlineVariant,
         ),
@@ -1420,7 +1422,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  selected ? Icons.check_circle : Icons.bookmark_outline,
+                  selected ? FluentIcons.completed_solid : FluentIcons.single_bookmark,
                   size: 16,
                   color: selected ? scheme.primary : scheme.onSurfaceVariant,
                 ),
@@ -1458,7 +1460,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             Row(
               children: [
                 Icon(
-                  Icons.location_on_outlined,
+                  FluentIcons.map_pin,
                   size: 18,
                   color: scheme.primary,
                 ),
@@ -1508,7 +1510,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                                 height: 16,
                                 child: ProgressRing(strokeWidth: 2),
                               )
-                            : const Icon(Icons.my_location, size: 17),
+                            : const Icon(FluentIcons.location, size: 17),
                         const SizedBox(width: 6),
                         Text(
                           UiText.t(context, 'Lokasi GPS'),
@@ -1525,7 +1527,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.place_outlined, size: 17),
+                        const Icon(FluentIcons.map_pin, size: 17),
                         const SizedBox(width: 6),
                         Text(
                           UiText.t(context, 'Pilih di peta'),
@@ -1598,7 +1600,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 context,
                 'Contoh: Jl. Mawar No. 12, dekat masjid',
               ),
-              prefixIcon: const Icon(Icons.place_outlined),
+              prefixIcon: const Icon(FluentIcons.map_pin),
             ),
             const SizedBox(height: 6),
             Text(
@@ -1635,7 +1637,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         if (_pickupAllowed)
           {
             'value': 'pickup',
-            'icon': Icons.storefront_outlined,
+            'icon': FluentIcons.shop,
             'title': UiText.t(context, 'Ambil di tempat'),
             'subtitle': UiText.t(
               context,
@@ -1645,7 +1647,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         if (_deliveryAllowed)
           {
             'value': 'delivery',
-            'icon': Icons.delivery_dining_outlined,
+            'icon': FluentIcons.delivery_truck,
             'title': UiText.t(context, 'Diantar'),
             'subtitle': UiText.t(
               context,
@@ -1655,7 +1657,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         if (_internalAllowed)
           {
             'value': 'internal',
-            'icon': Icons.local_shipping_outlined,
+            'icon': FluentIcons.delivery_truck,
             'title': UiText.t(context, 'Kirim internal'),
             'subtitle': UiText.t(
               context,
@@ -1702,7 +1704,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           _TField(
             controller: _pickupInfo,
             label: UiText.t(context, 'Nama pemesan / No. meja (opsional)'),
-            prefixIcon: const Icon(Icons.person_outline),
+            prefixIcon: const Icon(FluentIcons.contact),
           ),
         );
       }
@@ -1713,7 +1715,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         Card(
           margin: EdgeInsets.zero,
           child: ListTile(
-            leading: const Icon(Icons.my_location),
+            leading: const Icon(FluentIcons.location),
             title: Text(UiText.t(context, 'Titik jemput')),
             subtitle: Text(
               _pickup == null
@@ -1727,21 +1729,21 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           margin: EdgeInsets.zero,
           child: ListTile(
             onPressed: _pickDropoff,
-            leading: const Icon(Icons.place),
+            leading: const Icon(FluentIcons.map_pin),
             title: Text(UiText.t(context, 'Titik tujuan')),
             subtitle: Text(
               _dropoff == null
                   ? UiText.t(context, 'Ketuk untuk memilih di peta')
                   : '${_dropoff!.latitude.toStringAsFixed(5)}, ${_dropoff!.longitude.toStringAsFixed(5)}',
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(FluentIcons.chevron_right),
           ),
         ),
         const SizedBox(height: 8),
         _TField(
           controller: _address,
           label: UiText.t(context, 'Alamat tujuan (opsional)'),
-          prefixIcon: const Icon(Icons.place_outlined),
+          prefixIcon: const Icon(FluentIcons.map_pin),
         ),
       ]);
     }
@@ -1771,7 +1773,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             if (!_notesExpanded) setState(() => _notesExpanded = true);
           },
           label: UiText.t(context, 'Catatan untuk penyedia'),
-          prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+          prefixIcon: const Icon(FluentIcons.quick_note),
           suffixIcon: Tooltip(
             message: UiText.t(
               context,
@@ -1780,7 +1782,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             child: IconButton(
               onPressed: () => setState(() => _notesExpanded = !_notesExpanded),
               icon: Icon(
-                _notesExpanded ? Icons.expand_less : Icons.expand_more,
+                _notesExpanded ? FluentIcons.chevron_up : FluentIcons.chevron_down,
                 size: 20,
               ),
             ),
@@ -1864,7 +1866,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             color: selected
                 ? scheme.primaryContainer.withValues(alpha: 0.45)
                 : (disabled ? scheme.surfaceContainerLow : scheme.surface),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: selected ? scheme.primary : scheme.outlineVariant,
               width: selected ? 1.6 : 1,
@@ -1910,7 +1912,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               ),
               const SizedBox(width: 4),
               Icon(
-                selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                selected ? FluentIcons.completed_solid : FluentIcons.radio_btn_off,
                 size: 19,
                 color: selected ? scheme.primary : scheme.outlineVariant,
               ),
@@ -2007,10 +2009,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                             final zoneName = _deliveryZoneName;
                             return Icon(
                               internalQuote
-                                  ? Icons.home_work_outlined
+                                  ? FluentIcons.home
                                   : zoneName != null
-                                  ? Icons.location_on_outlined
-                                  : Icons.receipt_long_outlined,
+                                  ? FluentIcons.map_pin
+                                  : FluentIcons.bill,
                               size: 12,
                               color: scheme.primary,
                             );
@@ -2098,7 +2100,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         _paymentCard(
           context,
           value: 'cash',
-          icon: Icons.payments_outlined,
+          icon: FluentIcons.payment_card,
           title: UiText.t(context, 'Bayar di tempat'),
           subtitle: codBlocked
               ? UiText.t(context, 'Tidak tersedia untuk order antar.')
@@ -2111,7 +2113,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         _paymentCard(
           context,
           value: 'transfer',
-          icon: Icons.account_balance_outlined,
+          icon: FluentIcons.bank,
           title: UiText.t(context, 'Transfer bank'),
           subtitle: UiText.t(
             context,
@@ -2130,8 +2132,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               children: [
                 Icon(
                   _scheduledAt == null
-                      ? Icons.schedule_outlined
-                      : Icons.event_available,
+                      ? FluentIcons.clock
+                      : FluentIcons.event_accepted,
                   size: 18,
                 ),
                 const SizedBox(width: 6),
@@ -2153,7 +2155,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.edit_calendar_outlined, size: 18),
+                  const Icon(FluentIcons.edit_event, size: 18),
                   const SizedBox(width: 6),
                   Text(
                     _scheduleLabel(context),
@@ -2275,6 +2277,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             });
           }
           return SafeArea(
+            top: false,
+            bottom: false,
             child: SizedBox(
               height: MediaQuery.sizeOf(sheetContext).height * 0.55,
               child: Column(
@@ -2484,7 +2488,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               ].join(' '),
               style: const TextStyle(fontSize: 11.5),
             ),
-            secondary: Icon(Icons.loyalty_outlined, color: scheme.primary),
+            secondary: Icon(FluentIcons.coupon, color: scheme.primary),
           ),
           Align(
             alignment: AlignmentDirectional.centerEnd,
@@ -2495,7 +2499,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.card_giftcard_outlined, size: 16),
+                    const Icon(FluentIcons.gift_card, size: 16),
                     const SizedBox(width: 6),
                     Text(UiText.t(context, 'Tukar poin')),
                   ],
@@ -2522,7 +2526,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             Row(
               children: [
                 Icon(
-                  Icons.confirmation_number_outlined,
+                  FluentIcons.ticket,
                   size: 18,
                   color: scheme.primary,
                 ),
@@ -2577,7 +2581,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                       onSubmitted: (_) => _applyPromo(),
                       placeholder: UiText.t(context, 'Kode promo'),
                       prefixIcon: const Icon(
-                        Icons.local_offer_outlined,
+                        FluentIcons.tag,
                         size: 17,
                       ),
                     ),
@@ -2600,7 +2604,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Row(
                     children: [
-                      Icon(Icons.check_circle, size: 15, color: scheme.primary),
+                      Icon(FluentIcons.completed_solid, size: 15, color: scheme.primary),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
@@ -2661,13 +2665,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         color: scheme.surface,
         border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
@@ -2727,7 +2729,6 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 ],
               ),
             ],
-          ),
         ),
       ),
     );
@@ -2751,11 +2752,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
-        title: Text(title),
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       body: _available.isEmpty
           ? Center(
@@ -2765,7 +2767,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.remove_shopping_cart_outlined,
+                      FluentIcons.remove_from_shopping_list,
                       size: 42,
                       color: scheme.onSurfaceVariant,
                     ),
@@ -2856,19 +2858,19 @@ class _ServiceRow extends StatelessWidget {
 
   IconData _categoryIcon() {
     final kind = '${service['kind'] ?? ''}';
-    if (kind == 'service') return Icons.handyman_outlined;
+    if (kind == 'service') return FluentIcons.repair;
     final category = '${service['category'] ?? ''}'.toLowerCase();
     if (category.contains('minum') ||
         category.contains('kopi') ||
         category.contains('teh')) {
-      return Icons.local_cafe_outlined;
+      return FluentIcons.coffee;
     }
     if (category.contains('makan') ||
         category.contains('snack') ||
         category.contains('kue')) {
-      return Icons.restaurant_outlined;
+      return FluentIcons.eat_drink;
     }
-    return Icons.inventory_2_outlined;
+    return FluentIcons.package;
   }
 
   @override
@@ -2889,7 +2891,7 @@ class _ServiceRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             child: SizedBox(
               width: 46,
               height: 46,
@@ -3051,7 +3053,7 @@ class _ServiceRow extends StatelessWidget {
                 message: UiText.t(context, 'Tambah'),
                 child: IconButton(
                   onPressed: canAdd ? () => onChanged(1) : null,
-                  icon: const Icon(Icons.add, size: 18),
+                  icon: const Icon(FluentIcons.add, size: 18),
                   style: ButtonStyle(
                     backgroundColor: WidgetStatePropertyAll(
                       FluentTheme.of(
@@ -3067,7 +3069,7 @@ class _ServiceRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _QtyButton(
-                  icon: Icons.remove,
+                  icon: FluentIcons.remove,
                   onTap: () => onChanged(quantity - 1),
                 ),
                 Padding(
@@ -3081,7 +3083,7 @@ class _ServiceRow extends StatelessWidget {
                   ),
                 ),
                 _QtyButton(
-                  icon: Icons.add,
+                  icon: FluentIcons.add,
                   onTap: canAdd ? () => onChanged(quantity + 1) : null,
                 ),
                 if (onRemove != null)
@@ -3090,7 +3092,7 @@ class _ServiceRow extends StatelessWidget {
                     child: IconButton(
                       onPressed: onRemove,
                       icon: Icon(
-                        Icons.delete_outline,
+                        FluentIcons.delete,
                         size: 19,
                         color: scheme.error,
                       ),

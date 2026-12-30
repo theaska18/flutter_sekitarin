@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sekitar_app/ui/common.dart';
 
 void main() {
   test('typeIcon maps account types', () {
-    expect(typeIcon('driver_motor'), Icons.two_wheeler);
-    expect(typeIcon('warung'), Icons.storefront);
-    expect(typeIcon('unknown'), Icons.person);
+    expect(typeIcon('driver_motor'), FluentIcons.car);
+    expect(typeIcon('warung'), FluentIcons.shop);
+    expect(typeIcon('unknown'), FluentIcons.contact);
   });
 
   test('messagePreview handles media and deleted messages', () {
@@ -104,6 +104,6 @@ void main() {
       'body': '{"kind":"call","call_kind":"video","status":"ended","duration_seconds":9}',
     };
     expect(messagePreview(message), contains('9 dtk'));
-    expect(messagePreviewIcon(message), Icons.videocam_outlined);
+    expect(messagePreviewIcon(message), FluentIcons.video);
   });
 }

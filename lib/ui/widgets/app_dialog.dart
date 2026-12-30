@@ -3,17 +3,6 @@ import 'package:fluent_ui/fluent_ui.dart';
 import '../theme.dart';
 import 'fluent/app_dialogs.dart';
 
-/// Legacy wrapper kept for call sites; Fluent dialogs already carry their own
-/// compact button styling.
-class AppDialogTheme extends StatelessWidget {
-  const AppDialogTheme({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => child;
-}
-
 /// App-wide dialog wrapper with consistent Fluent prompt styling and actions.
 class AppAlertDialog extends StatelessWidget {
   const AppAlertDialog({

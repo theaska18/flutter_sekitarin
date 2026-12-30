@@ -7,7 +7,6 @@ import 'package:photo_manager/photo_manager.dart';
 import '../../l10n/ui_text.dart';
 import '../theme.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 
 /// Chat attachment picker: a compact action grid followed by the device
 /// gallery, which loads progressively as the sheet is dragged up/scrolled.
@@ -143,21 +142,21 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
   Widget _buildBody(BuildContext context, double actionsFactor) {
     final scheme = _schemeOf(context);
     final actions = <(String, IconData, Color, String)>[
-      ('photo', Icons.photo_library_outlined, context.sekitar.info,
+      ('photo', FluentIcons.picture_library, context.sekitar.info,
           UiText.t(context, 'Foto')),
-      ('camera', Icons.photo_camera_outlined, context.sekitar.muted,
+      ('camera', FluentIcons.camera, context.sekitar.muted,
           UiText.t(context, 'Kamera')),
-      ('location', Icons.location_on_outlined, context.sekitar.success,
+      ('location', FluentIcons.location_outline, context.sekitar.success,
           UiText.t(context, 'Lokasi')),
-      ('contact', Icons.person_outline, context.sekitar.accent,
+      ('contact', FluentIcons.contact, context.sekitar.accent,
           UiText.t(context, 'Kontak')),
-      ('file', Icons.insert_drive_file_outlined, context.sekitar.info,
+      ('file', FluentIcons.document, context.sekitar.info,
           UiText.t(context, 'File')),
-      ('poll', Icons.bar_chart, context.sekitar.warningStrong,
+      ('poll', FluentIcons.bar_chart_vertical, context.sekitar.warningStrong,
           UiText.t(context, 'Poll')),
-      ('sticker', Icons.emoji_emotions_outlined, context.sekitar.accent,
+      ('sticker', FluentIcons.emoji, context.sekitar.accent,
           UiText.t(context, 'Stiker')),
-      ('gif', Icons.gif_box_outlined, context.sekitar.accent, 'GIF'),
+      ('gif', FluentIcons.gif, context.sekitar.accent, 'GIF'),
     ];
     final expanded = actionsFactor <= 0.01;
     final showBar = expanded || _selected.isNotEmpty;
@@ -199,7 +198,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       visualDensity: VisualDensity.compact,
                       side: BorderSide(color: scheme.outlineVariant),
-                    ), onPressed: () => Navigator.of(context).pop(), child: _btnChild(const Icon(Icons.close, size: 17), Text(
+                    ), onPressed: () => Navigator.of(context).pop(), child: _btnChild(const Icon(FluentIcons.cancel, size: 17), Text(
                       UiText.t(context, 'Tutup'),
                       style: const TextStyle(fontSize: 12.5),
                     ))),
@@ -217,7 +216,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                           'action': 'photos',
                           'assets': assets,
                         });
-                      }, child: _btnChild(const Icon(Icons.send, size: 16), Text(
+                      }, child: _btnChild(const Icon(FluentIcons.send, size: 16), Text(
                         '${UiText.t(context, 'Kirim')} (${_selected.length})',
                         style: const TextStyle(fontSize: 12.5),
                       ))),
@@ -382,7 +381,7 @@ class _AttachmentSheetState extends State<AttachmentSheet> {
                               border: Border.all(color: Colors.white, width: 1),
                             ),
                             child: isSelected
-                                ? Icon(Icons.check,
+                                ? Icon(FluentIcons.check_mark,
                                     size: 12, color: scheme.onPrimary)
                                 : null,
                           ),
@@ -458,7 +457,12 @@ ButtonStyle _buttonStyle({
 }) {
   return ButtonStyle(
     padding: padding != null ? WidgetStatePropertyAll(padding) : null,
-    shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(4), side: side!)),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(4),
+        side: side ?? BorderSide.none,
+      ),
+    ),
   );
 }
 

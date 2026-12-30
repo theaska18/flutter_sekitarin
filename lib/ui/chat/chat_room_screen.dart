@@ -61,7 +61,6 @@ import 'forward_sheet.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
@@ -589,15 +588,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final accountId = _peerAccountId;
     if (accountId == null) return;
     final action = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
+        top: false,
         child: Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (_peerDriver)
-                ListTile(leading: const Icon(Icons.local_taxi_outlined), title: Text(UiText.t(sheetContext, 'Order')), onPressed: () => Navigator.of(sheetContext).pop('order'))
+                ListTile(leading: const Icon(FluentIcons.taxi), title: Text(UiText.t(sheetContext, 'Order')), onPressed: () => Navigator.of(sheetContext).pop('order'))
               else
-                ListTile(leading: const Icon(Icons.info_outline), title: Text(UiText.t(sheetContext, 'Belum ada menu'))),
+                ListTile(leading: const Icon(FluentIcons.info), title: Text(UiText.t(sheetContext, 'Belum ada menu'))),
             ],
           ),
         ),
@@ -1381,9 +1381,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                 when = DateTime(date.year, date.month, date.day,
                                     time.hour, time.minute);
                               });
-                            }, child: _btnChild(const Icon(Icons.event_outlined, size: 18), Text(
+                            }, child: _btnChild(const Icon(FluentIcons.calendar, size: 18), Text(
                               '${UiText.t(dialogContext, 'Kirim pada')}: '
-                              '${MaterialLocalizations.of(dialogContext).formatMediumDate(when)} '
+                              '${formatMediumDate(dialogContext, when)} '
                               '${_TimeValue.fromDateTime(when).format(dialogContext)}',
                             ))),
                         ],
@@ -1430,10 +1430,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
           final items = _scheduled;
           return SafeArea(
+            top: false,
             child: Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-              ),
+              padding: const EdgeInsets.only(bottom: 12),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1451,7 +1450,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             ),
                           ),
                         ),
-                        Button(onPressed: create, child: _btnChild(const Icon(Icons.add, size: 18), Text(UiText.t(sheetContext, 'Buat jadwal')))),
+                        Button(onPressed: create, child: _btnChild(const Icon(FluentIcons.add, size: 18), Text(UiText.t(sheetContext, 'Buat jadwal')))),
                       ],
                     ),
                   ),
@@ -1482,9 +1481,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             ), subtitle: Text(
                               at == null
                                   ? '${item['send_at'] ?? ''}'
-                                  : '${MaterialLocalizations.of(context).formatMediumDate(at)} ${_TimeValue.fromDateTime(at).format(context)}',
+                                  : '${formatMediumDate(context, at)} ${_TimeValue.fromDateTime(at).format(context)}',
                               style: const TextStyle(fontSize: 11),
-                            ), trailing: _iconBtn(tooltip: UiText.t(context, 'Batalkan'), icon: const Icon(Icons.delete_outline, size: 19), onPressed: () async {
+                            ), trailing: _iconBtn(tooltip: UiText.t(context, 'Batalkan'), icon: const Icon(FluentIcons.delete, size: 19), onPressed: () async {
                                 try {
                                   await context.read<AuthStore>().api.delete(
                                         'messages/scheduled/${item['scheduled_id']}',
@@ -1679,7 +1678,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final enable = await showAppDialog(context: context, builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(title: Row(
             children: [
-              const Icon(Icons.lock_outline, size: 20),
+              const Icon(FluentIcons.lock, size: 20),
               const SizedBox(width: 8),
               Expanded(child: Text(UiText.t(dialogContext, 'Chat rahasia'))),
             ],
@@ -1726,7 +1725,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 ),
                 const SizedBox(height: 6),
                 Button(onPressed: () =>
-                      Navigator.of(dialogContext).pop('recovery'), child: _btnChild(const Icon(Icons.key_outlined, size: 17), Text(UiText.t(dialogContext, 'Kunci pemulihan')))),
+                      Navigator.of(dialogContext).pop('recovery'), child: _btnChild(const Icon(FluentIcons.password_field, size: 17), Text(UiText.t(dialogContext, 'Kunci pemulihan')))),
               ],
               if (!_e2ee) ...[
                 const SizedBox(height: 10),
@@ -1735,7 +1734,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(dialogContext, 'Ulangi kode rahasia'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: repeat, obscureText: true)]),
                 const SizedBox(height: 6),
                 Button(onPressed: () =>
-                      Navigator.of(dialogContext).pop('restore'), child: _btnChild(const Icon(Icons.restore, size: 17), Text(
+                      Navigator.of(dialogContext).pop('restore'), child: _btnChild(const Icon(FluentIcons.history, size: 17), Text(
                     UiText.t(dialogContext, 'Pulihkan dari kunci pemulihan'),
                   ))),
               ],
@@ -1902,6 +1901,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   Future<void> _chooseDisappear() async {
     final selected = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
+        top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1919,8 +1919,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             for (final option in const [0, 3600, 86400, 604800])
               ListTile(leading: Icon(
                   _disappearSeconds == option
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
+                      ? FluentIcons.radio_btn_on
+                      : FluentIcons.radio_btn_off,
                   color: _disappearSeconds == option
                       ? _schemeOf(sheetContext).primary
                       : null,
@@ -1953,7 +1953,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       child: Row(
         children: [
-          Icon(Icons.timer_outlined, size: 14, color: scheme.onSurfaceVariant),
+          Icon(FluentIcons.timer, size: 14, color: scheme.onSurfaceVariant),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -2035,6 +2035,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   Future<void> _showPinnedList() async {
     final scheme = _schemeOf(context);
     await showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) => SafeArea(
+        top: false,
         child: StatefulBuilder(
           builder: (sheetContext, setSheetState) => SizedBox(
             height: MediaQuery.sizeOf(sheetContext).height * 0.5,
@@ -2075,14 +2076,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             final sender = '${item['sender_name'] ?? ''}';
                             final preview = messagePreview(item);
                             return ListTile(leading:
-                                  Icon(Icons.push_pin, color: scheme.primary), title: Text(
+                                  Icon(FluentIcons.pinned, color: scheme.primary), title: Text(
                                 sender.isNotEmpty
                                     ? '$sender: $preview'
                                     : preview,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 13),
-                              ), trailing: _iconBtn(tooltip: UiText.t(sheetContext, 'Lepas sematan'), icon: const Icon(Icons.close, size: 18), onPressed: () async {
+                              ), trailing: _iconBtn(tooltip: UiText.t(sheetContext, 'Lepas sematan'), icon: const Icon(FluentIcons.cancel, size: 18), onPressed: () async {
                                   final id = item['message_id'];
                                   if (id is! int) return;
                                   await _unpinMessage(id);
@@ -2111,7 +2112,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
           child: Row(
             children: [
-              Icon(Icons.push_pin, size: 16, color: scheme.primary),
+              Icon(FluentIcons.pinned, size: 16, color: scheme.primary),
               const SizedBox(width: 8),
               Container(width: 2, height: 28, color: scheme.primary),
               const SizedBox(width: 8),
@@ -2138,7 +2139,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   ],
                 ),
               ),
-              _iconBtn(tooltip: UiText.t(context, 'Lepas sematan'), visualDensity: VisualDensity.compact, onPressed: _unpinAllMessages, icon: const Icon(Icons.close, size: 18)),
+              _iconBtn(tooltip: UiText.t(context, 'Lepas sematan'), visualDensity: VisualDensity.compact, onPressed: _unpinAllMessages, icon: const Icon(FluentIcons.cancel, size: 18)),
             ],
           ),
         )));
@@ -2178,6 +2179,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         message['message_id'] is int &&
         (message['message_id'] as int) > 0;
     final action = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
+        top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2199,14 +2201,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             if (message['deleted_at'] == null)
               _menuTile(
                 sheetContext,
-                icon: Icons.reply,
+                icon: FluentIcons.reply,
                 label: UiText.t(sheetContext, 'Balas'),
                 onTap: () => Navigator.of(sheetContext).pop('reply'),
               ),
             if (message['deleted_at'] == null)
               _menuTile(
                 sheetContext,
-                icon: Icons.reply,
+                icon: FluentIcons.reply,
                 flipIcon: true,
                 label: UiText.t(sheetContext, 'Teruskan'),
                 onTap: () => Navigator.of(sheetContext).pop('forward'),
@@ -2217,8 +2219,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               _menuTile(
                 sheetContext,
                 icon: _isPinnedMessage(message['message_id'] as int)
-                    ? Icons.push_pin
-                    : Icons.push_pin_outlined,
+                    ? FluentIcons.pinned
+                    : FluentIcons.pin,
                 label: UiText.t(
                   sheetContext,
                   _isPinnedMessage(message['message_id'] as int)
@@ -2230,42 +2232,42 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             if (canCopy)
               _menuTile(
                 sheetContext,
-                icon: Icons.copy_outlined,
+                icon: FluentIcons.copy,
                 label: UiText.t(sheetContext, 'Salin pesan'),
                 onTap: () => Navigator.of(sheetContext).pop('copy'),
               ),
             if (canTranslate)
               _menuTile(
                 sheetContext,
-                icon: Icons.translate_outlined,
+                icon: FluentIcons.translate,
                 label: UiText.t(sheetContext, 'Terjemahkan'),
                 onTap: () => Navigator.of(sheetContext).pop('translate'),
               ),
             if (canEdit)
               _menuTile(
                 sheetContext,
-                icon: Icons.edit_outlined,
+                icon: FluentIcons.edit,
                 label: UiText.t(sheetContext, 'Edit pesan'),
                 onTap: () => Navigator.of(sheetContext).pop('edit'),
               ),
             if (canRemoveMedia)
               _menuTile(
                 sheetContext,
-                icon: Icons.hide_image_outlined,
+                icon: FluentIcons.hide,
                 label: UiText.t(sheetContext, 'Hapus media'),
                 onTap: () => Navigator.of(sheetContext).pop('remove_media'),
               ),
             if (canClosePoll)
               _menuTile(
                 sheetContext,
-                icon: Icons.lock_outline,
+                icon: FluentIcons.lock,
                 label: UiText.t(sheetContext, 'Tutup poll'),
                 onTap: () => Navigator.of(sheetContext).pop('close_poll'),
               ),
             if (mine)
               _menuTile(
                 sheetContext,
-                icon: Icons.delete_outline,
+                icon: FluentIcons.delete,
                 label: UiText.t(sheetContext, 'Hapus pesan'),
                 color: _schemeOf(sheetContext).error,
                 onTap: () => Navigator.of(sheetContext).pop('delete'),
@@ -2317,6 +2319,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
     if (action != 'delete') return;
     final scope = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
+        top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2333,13 +2336,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             ),
             _menuTile(
               sheetContext,
-              icon: Icons.person_outline,
+              icon: FluentIcons.contact,
               label: UiText.t(sheetContext, 'Hapus untuk saya'),
               onTap: () => Navigator.of(sheetContext).pop('me'),
             ),
             _menuTile(
               sheetContext,
-              icon: Icons.delete_outline,
+              icon: FluentIcons.delete,
               label: UiText.t(sheetContext, 'Hapus untuk semua'),
               color: _schemeOf(sheetContext).error,
               onTap: () => Navigator.of(sheetContext).pop('all'),
@@ -2360,7 +2363,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         final scheme = _schemeOf(dialogContext);
         return AppAlertDialog(title: Row(
             children: [
-              const Icon(Icons.translate_outlined, size: 20),
+              const Icon(FluentIcons.translate, size: 20),
               const SizedBox(width: 8),
               Text(UiText.t(dialogContext, 'Terjemahan')),
             ],
@@ -2398,7 +2401,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     child: Button(onPressed: () {
                         Clipboard.setData(ClipboardData(text: translation));
                         Navigator.of(dialogContext).pop();
-                      }, child: _btnChild(const Icon(Icons.copy_outlined, size: 16), Text(UiText.t(dialogContext, 'Salin pesan')))),
+                      }, child: _btnChild(const Icon(FluentIcons.copy, size: 16), Text(UiText.t(dialogContext, 'Salin pesan')))),
                   ),
                 ],
               );
@@ -2527,6 +2530,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       '😜', '🤪', '🥳', '😭', '🥺', '😤', '💯', '✅', '❌', '⚡', '🌟', '💬',
     ];
     final sticker = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
+        top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
           child: GridView.count(
@@ -2770,9 +2774,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     await Navigator.of(context).push(
       FluentPageRoute<void>(
         builder: (_) => AppScaffold(appBar: AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(context).backButtonTooltip,
+          message: backButtonTooltip(context),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ), title: Text(AppLocalizations.of(context).settingsTitle)), body: const SettingsScreen(highlightRealtimeLocation: true)),
@@ -2789,7 +2793,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         actions: [
           Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+            child: Text(UiText.t(context, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -2805,6 +2809,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final auth = context.read<AuthStore>();
     final realtimeOn = auth.backgroundLocation && auth.locationConsent;
     final choice = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
+        top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2821,12 +2826,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 ),
               ),
             ),
-            ListTile(leading: const Icon(Icons.my_location), title: Text(l10n.currentLocation), subtitle: Text(l10n.sendCurrentLocationBody), onPressed: () => Navigator.of(sheetContext).pop('current')),
+            ListTile(leading: const Icon(FluentIcons.location), title: Text(l10n.currentLocation), subtitle: Text(l10n.sendCurrentLocationBody), onPressed: () => Navigator.of(sheetContext).pop('current')),
             const Divider(size: 1),
-              ListTile(leading: const Icon(Icons.share_location), title: Text(l10n.shareLiveOneHour), subtitle: Text(l10n.liveLocation), onPressed: realtimeOn
+              ListTile(leading: const Icon(FluentIcons.location), title: Text(l10n.shareLiveOneHour), subtitle: Text(l10n.liveLocation), onPressed: realtimeOn
                     ? () => Navigator.of(sheetContext).pop('live1')
                     : null),
-              ListTile(leading: const Icon(Icons.share_location), title: Text(l10n.shareLiveEightHours), subtitle: Text(l10n.liveLocation), onPressed: realtimeOn
+              ListTile(leading: const Icon(FluentIcons.location), title: Text(l10n.shareLiveEightHours), subtitle: Text(l10n.liveLocation), onPressed: realtimeOn
                     ? () => Navigator.of(sheetContext).pop('live8')
                     : null),
               if (!realtimeOn)
@@ -3030,7 +3035,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             height: 46,
                             alignment: Alignment.topCenter,
                             child: Icon(
-                              Icons.location_on,
+                              FluentIcons.location,
                               size: 46,
                               color: context.sekitar.accent,
                             ),
@@ -3072,7 +3077,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       child: FilledButton(onPressed: () {
                           Navigator.of(sheetContext).pop();
                           _directionsToLocation(label, lat, lng);
-                        }, child: _btnChild(const Icon(Icons.directions), Text(AppLocalizations.of(context).directions))),
+                        }, child: _btnChild(const Icon(FluentIcons.map_directions), Text(AppLocalizations.of(context).directions))),
                     ),
                   ],
                 ],
@@ -3235,12 +3240,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       return;
     }
     final selected = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
+        top: false,
         child: ListView(
           shrinkWrap: true,
           padding: EdgeInsets.zero,
           children: [
             for (final account in contacts)
-              ListTile(leading: const Icon(Icons.person_outline), title: Text('${account['display_name'] ?? ''}'), subtitle: Text('@${account['handle'] ?? ''}'), onPressed: () => Navigator.of(sheetContext).pop(account)),
+              ListTile(leading: const Icon(FluentIcons.contact), title: Text('${account['display_name'] ?? ''}'), subtitle: Text('@${account['handle'] ?? ''}'), onPressed: () => Navigator.of(sheetContext).pop(account)),
           ],
         ),
       ));
@@ -3748,7 +3754,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       child: Row(
         children: [
           Expanded(
-            child: TextBox(controller: _chatSearch, autofocus: true, onChanged: (value) => setState(() => _chatSearchQuery = value), style: const TextStyle(fontSize: 13.5), placeholder: UiText.t(context, 'Cari dalam percakapan…'), prefix: const Icon(Icons.search, size: 18)),
+            child: TextBox(controller: _chatSearch, autofocus: true, onChanged: (value) => setState(() => _chatSearchQuery = value), style: const TextStyle(fontSize: 13.5), placeholder: UiText.t(context, 'Cari dalam percakapan…'), prefix: const Icon(FluentIcons.search, size: 18)),
           ),
           if (_chatSearchQuery.trim().isNotEmpty && !hasResults)
             Padding(
@@ -3759,7 +3765,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     fontSize: 11.5, color: scheme.onSurfaceVariant),
               ),
             ),
-          _iconBtn(tooltip: UiText.t(context, 'Tutup'), onPressed: _closeChatSearch, icon: const Icon(Icons.close, size: 20)),
+          _iconBtn(tooltip: UiText.t(context, 'Tutup'), onPressed: _closeChatSearch, icon: const Icon(FluentIcons.cancel, size: 20)),
         ],
       ),
     );
@@ -3805,7 +3811,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     final file = files[index];
                     final mediaId = file['media_id'] as int;
                     final name = '${file['body'] ?? ''}'.trim();
-                    return ListTile(leading: const Icon(Icons.insert_drive_file_outlined), title: Text(
+                    return ListTile(leading: const Icon(FluentIcons.document), title: Text(
                         name.isEmpty ? UiText.t(context, 'File') : name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -3830,7 +3836,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           horizontal: 16, vertical: 8),
                       child: Row(
                         children: [
-                          Icon(Icons.graphic_eq, color: scheme.primary),
+                          Icon(FluentIcons.equalizer, color: scheme.primary),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -3894,6 +3900,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           }
 
           return SafeArea(
+            top: false,
             child: SizedBox(
               height: MediaQuery.sizeOf(sheetContext).height * 0.7,
               child: Column(
@@ -4091,7 +4098,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                               );
                             });
                           }
-                        }, child: _btnChild(const Icon(Icons.event_outlined, size: 17), Text(
+                        }, child: _btnChild(const Icon(FluentIcons.calendar, size: 17), Text(
                           '${when.day.toString().padLeft(2, '0')}/'
                           '${when.month.toString().padLeft(2, '0')}/'
                           '${when.year}',
@@ -4115,7 +4122,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             );
                           });
                         }
-                      }, child: _btnChild(const Icon(Icons.schedule, size: 17), Text(
+                      }, child: _btnChild(const Icon(FluentIcons.clock, size: 17), Text(
                         _TimeValue.fromDateTime(when).format(dialogContext),
                         style: const TextStyle(fontSize: 12),
                       ))),
@@ -4209,7 +4216,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 child: Row(
                   children: [
                     Icon(
-                      Icons.event_available,
+                      FluentIcons.event,
                       size: 18,
                       color: scheme.onTertiaryContainer,
                     ),
@@ -4254,7 +4261,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     ),
                     if (schedule['is_mine'] == true)
                       _iconBtn(tooltip: UiText.t(context, 'Batalkan jadwal'), visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 32, minHeight: 32), onPressed: () => _cancelCallSchedule(schedule), icon: Icon(
-                          Icons.close,
+                          FluentIcons.cancel,
                           size: 17,
                           color: scheme.onTertiaryContainer,
                         )),
@@ -4885,7 +4892,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
-                          Icons.delivery_dining_outlined,
+                          FluentIcons.delivery_truck,
                           size: 14,
                           color: scheme.onTertiaryContainer,
                         ),
@@ -4922,7 +4929,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(Icons.verified_outlined, size: 14, color: green),
+                        Icon(FluentIcons.completed, size: 14, color: green),
                         const SizedBox(width: 4),
                         Text(
                           UiText.t(context, 'Sudah dibayar'),
@@ -4941,7 +4948,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(Icons.directions_car_outlined,
+                        Icon(FluentIcons.car,
                             size: 14, color: scheme.onTertiaryContainer),
                         const SizedBox(width: 4),
                         Text(
@@ -5072,57 +5079,57 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
     if (isProvider) {
       if (status == 'pending') {
-        buttons.add(menuRow(Icons.check_circle_outline, 'Terima order', 'accept',
+        buttons.add(menuRow(FluentIcons.completed, 'Terima order', 'accept',
             primary: true));
-        buttons.add(menuRow(Icons.close, 'Tolak', 'reject', danger: true));
+        buttons.add(menuRow(FluentIcons.cancel, 'Tolak', 'reject', danger: true));
       } else if (status == 'accepted') {
         if (!transferUnpaid) {
           buttons.add(menuRow(
-              Icons.play_arrow_rounded, 'Mulai proses', 'progress',
+              FluentIcons.play, 'Mulai proses', 'progress',
               primary: true));
         }
         if (!paid && '${order['payment_method'] ?? 'cash'}' == 'cash') {
           buttons.add(menuRow(
-              Icons.payments_outlined, 'Tandai sudah dibayar', 'cash'));
+              FluentIcons.payment_card, 'Tandai sudah dibayar', 'cash'));
         }
       } else if (status == 'in_progress') {
         if (type == 'food' && hasDelivery) {
           buttons.add(menuRow(
-              Icons.local_shipping_outlined, 'Mulai antar', 'deliver',
+              FluentIcons.delivery_truck, 'Mulai antar', 'deliver',
               primary: true));
         } else {
           buttons.add(menuRow(
-              Icons.flag_outlined, 'Selesaikan order', 'complete',
+              FluentIcons.flag, 'Selesaikan order', 'complete',
               primary: true));
         }
         if (!paid && '${order['payment_method'] ?? 'cash'}' == 'cash') {
           buttons.add(menuRow(
-              Icons.payments_outlined, 'Tandai sudah dibayar', 'cash'));
+              FluentIcons.payment_card, 'Tandai sudah dibayar', 'cash'));
         }
       } else if (status == 'delivering') {
         buttons.add(menuRow(
-            Icons.flag_outlined, 'Selesaikan order', 'complete',
+            FluentIcons.flag, 'Selesaikan order', 'complete',
             primary: true));
         if (!paid && '${order['payment_method'] ?? 'cash'}' == 'cash') {
           buttons.add(menuRow(
-              Icons.payments_outlined, 'Tandai sudah dibayar', 'cash'));
+              FluentIcons.payment_card, 'Tandai sudah dibayar', 'cash'));
         }
       } else if (status == 'completed' &&
           !paid &&
           '${order['payment_method'] ?? 'cash'}' == 'cash') {
         buttons.add(menuRow(
-            Icons.payments_outlined, 'Tandai sudah dibayar', 'cash',
+            FluentIcons.payment_card, 'Tandai sudah dibayar', 'cash',
             primary: true));
       }
     } else if (isCustomer) {
       if (transferUnpaid &&
           ['accepted', 'in_progress'].contains(status)) {
         buttons.add(menuRow(
-            Icons.payments_outlined, 'Bayar sekarang', 'pay',
+            FluentIcons.payment_card, 'Bayar sekarang', 'pay',
             primary: true));
       }
       if (['pending', 'accepted'].contains(status)) {
-        buttons.add(menuRow(Icons.close, 'Batal', 'cancel', danger: true));
+        buttons.add(menuRow(FluentIcons.cancel, 'Batal', 'cancel', danger: true));
       }
     }
     if (buttons.isEmpty) return null;
@@ -5301,30 +5308,30 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
     if (isDriver) {
       if (active) {
-        buttons.add(menuRow(Icons.directions_outlined, 'Rute', 'map',
+        buttons.add(menuRow(FluentIcons.map_directions, 'Rute', 'map',
             primary: true));
       }
       if (!paid && (active || status == 'selesai')) {
-        buttons.add(menuRow(Icons.payments_outlined, 'Bayar cash', 'cash',
+        buttons.add(menuRow(FluentIcons.payment_card, 'Bayar cash', 'cash',
             primary: status == 'selesai'));
       }
       if (active) {
-        buttons.add(menuRow(Icons.flag_outlined, 'Selesai', 'done'));
-        buttons.add(menuRow(Icons.report_gmailerrorred_outlined,
+        buttons.add(menuRow(FluentIcons.flag, 'Selesai', 'done'));
+        buttons.add(menuRow(FluentIcons.error_badge,
             'Tujuan tidak sesuai', 'destination_report',
             danger: true));
-        buttons.add(menuRow(Icons.close, 'Batal', 'cancel', danger: true));
+        buttons.add(menuRow(FluentIcons.cancel, 'Batal', 'cancel', danger: true));
       }
     } else if (isRequester) {
       if (active) {
-        buttons.add(menuRow(Icons.route_outlined, 'Jalur', 'map'));
+        buttons.add(menuRow(FluentIcons.map_directions, 'Jalur', 'map'));
       }
       if (!paid && (active || status == 'selesai')) {
         buttons.add(
-            menuRow(Icons.payments_outlined, 'Bayar', 'pay', primary: true));
+            menuRow(FluentIcons.payment_card, 'Bayar', 'pay', primary: true));
       }
       if (canRequesterCancel) {
-        buttons.add(menuRow(Icons.close, 'Batal', 'cancel', danger: true));
+        buttons.add(menuRow(FluentIcons.cancel, 'Batal', 'cancel', danger: true));
       }
     }
     if (buttons.isEmpty) return null;
@@ -5657,52 +5664,52 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final waitingForDriver = status == 'ditawar' && lastOfferBy == 'requester';
     if (driver) {
       if (status == 'terkirim' || status == 'ditawar') {
-        action('map', Icons.directions_outlined, 'Rute');
+        action('map', FluentIcons.map_directions, 'Rute');
         if (requesterPrice != null) {
-          action('accept', Icons.check_circle_outline, 'Setuju', primary: true);
+          action('accept', FluentIcons.completed, 'Setuju', primary: true);
         }
         if (!waitingForRequester) {
-          action('offer', Icons.price_change_outlined, 'Tawar');
+          action('offer', FluentIcons.money, 'Tawar');
         }
-        action('cancel', Icons.close, 'Batal', danger: true);
+        action('cancel', FluentIcons.cancel, 'Batal', danger: true);
       } else if (status == 'disetujui') {
-        action('map', Icons.directions, 'Rute', primary: true);
+        action('map', FluentIcons.map_directions, 'Rute', primary: true);
         final paid = '${order['payment_status'] ?? 'unpaid'}' == 'paid' ||
             '${order['payment_record_status'] ?? ''}' == 'paid';
         if (!paid) {
-          action('cash', Icons.payments_outlined, 'Bayar cash');
+          action('cash', FluentIcons.payment_card, 'Bayar cash');
         }
-        action('finish', Icons.flag_outlined, 'Selesai');
-        action('destination-report', Icons.report_gmailerrorred_outlined,
+        action('finish', FluentIcons.flag, 'Selesai');
+        action('destination-report', FluentIcons.error_badge,
             'Tujuan tidak sesuai',
             danger: true);
-        action('cancel', Icons.close, 'Batal', danger: true);
+        action('cancel', FluentIcons.cancel, 'Batal', danger: true);
       } else if (status == 'selesai' && !paid) {
-        action('cash', Icons.payments_outlined, 'Bayar cash', primary: true);
+        action('cash', FluentIcons.payment_card, 'Bayar cash', primary: true);
       } else if (status == 'batal_diminta') {
-        action('approve-cancel', Icons.check, 'Setujui batal', primary: true);
-        action('reject-cancel', Icons.block, 'Tolak');
+        action('approve-cancel', FluentIcons.check_mark, 'Setujui batal', primary: true);
+        action('reject-cancel', FluentIcons.blocked, 'Tolak');
       }
     } else if (requester) {
       if (status == 'terkirim') {
-        action('map', Icons.route_outlined, 'Jalur');
-        action('cancel', Icons.close, 'Batal', danger: true);
+        action('map', FluentIcons.map_directions, 'Jalur');
+        action('cancel', FluentIcons.cancel, 'Batal', danger: true);
       } else if (status == 'ditawar') {
         if (!waitingForDriver) {
-          action('accept', Icons.check_circle_outline, 'Setuju', primary: true);
-          if (!locked) action('counter', Icons.swap_horiz, 'Tawar balik');
+          action('accept', FluentIcons.completed, 'Setuju', primary: true);
+          if (!locked) action('counter', FluentIcons.repeat_all, 'Tawar balik');
         }
-        action('map', Icons.route_outlined, 'Jalur');
-        action('cancel', Icons.close, 'Batal', danger: true);
+        action('map', FluentIcons.map_directions, 'Jalur');
+        action('cancel', FluentIcons.cancel, 'Batal', danger: true);
       } else if (status == 'disetujui') {
-        action('map', Icons.route_outlined, 'Jalur');
+        action('map', FluentIcons.map_directions, 'Jalur');
         if (!paid) {
-          action('pay', Icons.payments_outlined, 'Bayar', primary: true);
+          action('pay', FluentIcons.payment_card, 'Bayar', primary: true);
         }
-        action('request-cancel', Icons.cancel_outlined, 'Minta batal',
+        action('request-cancel', FluentIcons.cancel, 'Minta batal',
             danger: true);
       } else if (status == 'selesai' && !paid) {
-        action('pay', Icons.payments_outlined, 'Bayar', primary: true);
+        action('pay', FluentIcons.payment_card, 'Bayar', primary: true);
       }
     }
     if (buttons.isEmpty) return null;
@@ -5751,7 +5758,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
         child: Row(
           children: [
-            Icon(Icons.share_location, size: 18, color: scheme.onPrimaryContainer),
+            Icon(FluentIcons.location, size: 18, color: scheme.onPrimaryContainer),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -5772,7 +5779,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ),
               const SizedBox(width: 2),
               _iconBtn(tooltip: l10n.stopSharing, visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints:
-                    const BoxConstraints(minWidth: 34, minHeight: 34), onPressed: _liveBusy ? null : _stopLiveLocation, icon: Icon(Icons.stop_circle_outlined,
+                    const BoxConstraints(minWidth: 34, minHeight: 34), onPressed: _liveBusy ? null : _stopLiveLocation, icon: Icon(FluentIcons.circle_stop,
                     size: 20, color: scheme.onPrimaryContainer)),
             ],
             if (mine == null &&
@@ -5786,9 +5793,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       : AppLocalizations.of(context).location,
                   _liveOtherLat!,
                   _liveOtherLng!,
-                ), icon: Icon(Icons.directions,
+                ), icon: Icon(FluentIcons.map_directions,
                     size: 20, color: scheme.onPrimaryContainer)),
-            _iconBtn(tooltip: UiText.t(context, 'Lihat peta'), visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 34, minHeight: 34), onPressed: _openLiveMap, icon: Icon(Icons.map_outlined,
+            _iconBtn(tooltip: UiText.t(context, 'Lihat peta'), visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 34, minHeight: 34), onPressed: _openLiveMap, icon: Icon(FluentIcons.map_layers,
                   size: 20, color: scheme.onPrimaryContainer)),
           ],
         ),
@@ -5824,7 +5831,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(Icons.gpp_maybe_outlined, size: 16, color: scheme.error),
+            child: Icon(FluentIcons.shield_alert, size: 16, color: scheme.error),
           ),
           const SizedBox(width: 6),
           Expanded(
@@ -5851,7 +5858,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               if (id is int) {
                 setState(() => _dismissedSafety.add(id));
               }
-            }, icon: Icon(Icons.close, size: 16, color: scheme.onErrorContainer)),
+            }, icon: Icon(FluentIcons.cancel, size: 16, color: scheme.onErrorContainer)),
         ],
       ),
     );
@@ -5906,8 +5913,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       }
     }
     return AppScaffold(appBar: AppBar(leading: widget.embedded
-            ? _iconBtn(icon: const Icon(Icons.arrow_back), tooltip: UiText.t(context, 'Kembali ke daftar chat'), onPressed: _closeRoom)
-            : Tooltip(message: MaterialLocalizations.of(context).backButtonTooltip, child: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).maybePop())), title: GestureDetector(
+            ? _iconBtn(icon: const Icon(FluentIcons.back), tooltip: UiText.t(context, 'Kembali ke daftar chat'), onPressed: _closeRoom)
+            : Tooltip(message: backButtonTooltip(context), child: IconButton(icon: const Icon(FluentIcons.back), onPressed: () => Navigator.of(context).maybePop())), title: GestureDetector(
           onTap: () {
             if (isGroup) {
               _openGroupInfo();
@@ -5957,7 +5964,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         if (!isGroup && peerMap?['verified'] == true) ...[
                           const SizedBox(width: 4),
                           Icon(
-                            Icons.verified,
+                            FluentIcons.completed,
                             size: 14,
                             color: context.sekitar.success,
                           ),
@@ -5984,19 +5991,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             SizedBox(
               width: 44,
               height: 44,
-              child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 22, onPressed: () => _startDirectCall('voice'), icon: const Icon(Icons.call_outlined), tooltip: UiText.t(context, 'Panggilan suara')),
+              child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 22, onPressed: () => _startDirectCall('voice'), icon: const Icon(FluentIcons.phone), tooltip: UiText.t(context, 'Panggilan suara')),
             ),
           SizedBox(
             width: 44,
             height: 44,
             child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 22, onPressed: () => isGroup
                   ? _startGroupCall('video')
-                  : _startDirectCall('video'), icon: const Icon(Icons.videocam_outlined), tooltip: UiText.t(context, 'Panggilan video')),
-          ),
-          SizedBox(
-            width: 44,
-            height: 44,
-            child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 20, onPressed: () => _chatMenuAction('search'), icon: const Icon(Icons.search), tooltip: UiText.t(context, 'Cari pesan')),
+                  : _startDirectCall('video'), icon: const Icon(FluentIcons.video), tooltip: UiText.t(context, 'Panggilan video')),
           ),
           SizedBox(
             width: 44,
@@ -6007,15 +6009,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             items: [
               _menuItem(
                 'pin',
-                _pinned ? Icons.push_pin_outlined : Icons.push_pin,
+                _pinned ? FluentIcons.pin : FluentIcons.pinned,
                 UiText.t(context, _pinned ? 'Lepas pin' : 'Pin percakapan'),
               ),
               if (isGroup)
                 _menuItem(
                   'mute',
                   _muted
-                      ? Icons.notifications_active_outlined
-                      : Icons.notifications_off_outlined,
+                      ? FluentIcons.ringer_active
+                      : FluentIcons.mute_chat,
                   UiText.t(
                     context,
                     _muted ? 'Aktifkan notifikasi' : 'Bisukan notifikasi',
@@ -6024,67 +6026,67 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               if (isGroup)
                 _menuItem(
                   'map',
-                  Icons.map_outlined,
+                  FluentIcons.map_layers,
                   UiText.t(context, 'Peta anggota'),
                 ),
               if (isGroup)
                 _menuItem(
                   'schedule_call',
-                  Icons.event_outlined,
+                  FluentIcons.calendar,
                   UiText.t(context, 'Jadwalkan panggilan grup'),
                 ),
               _menuItem(
                 'disappear',
-                Icons.timer_outlined,
+                FluentIcons.timer,
                 UiText.t(context, 'Pesan sementara'),
               ),
               _menuItem(
                 'e2ee',
-                _e2ee ? Icons.lock : Icons.lock_outline,
+                _e2ee ? FluentIcons.lock : FluentIcons.lock,
                 UiText.t(context, 'Chat rahasia'),
               ),
               _menuItem(
                 'schedule',
-                Icons.schedule_send_outlined,
+                FluentIcons.clock,
                 UiText.t(context, 'Pesan terjadwal'),
               ),
               _menuItem(
                 'search',
-                Icons.search,
+                FluentIcons.search,
                 UiText.t(context, 'Cari pesan'),
               ),
               _menuItem(
                 'media',
-                Icons.photo_library_outlined,
+                FluentIcons.picture_library,
                 UiText.t(context, 'Galeri media'),
               ),
               _menuItem(
                 'clear',
-                Icons.cleaning_services_outlined,
+                FluentIcons.broom,
                 UiText.t(context, 'Bersihkan semua pesan'),
               ),
               if (!isGroup && _peerAccountId != null && !_peerIsContact)
                 _menuItem(
                   'add_contact',
-                  Icons.person_add_alt_1,
+                  FluentIcons.add_friend,
                   UiText.t(context, 'Tambah ke kontak'),
                 ),
               if (!isGroup && _peerAccountId != null)
                 _menuItem(
                   'block',
-                  Icons.block,
+                  FluentIcons.blocked,
                   UiText.t(context, 'Blokir pengguna'),
                 ),
               if (!isGroup && _peerAccountId != null)
                 _menuItem(
                   'report',
-                  Icons.flag_outlined,
+                  FluentIcons.flag,
                   UiText.t(context, 'Laporkan akun'),
                 ),
               if (isGroup)
                 _menuItem(
                   'leave',
-                  Icons.logout,
+                  FluentIcons.sign_out,
                   UiText.t(context, 'Keluar dari grup'),
                 ),
                         ],
@@ -6110,7 +6112,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    Icons.lock,
+                    FluentIcons.lock,
                     size: 13,
                     color: _schemeOf(context).primary,
                   ),
@@ -6141,7 +6143,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   .withValues(alpha: 0.45),
               child: Row(
                 children: [
-                  Icon(Icons.lock_outline,
+                  Icon(FluentIcons.lock,
                       size: 14, color: _schemeOf(context).primary),
                   const SizedBox(width: 6),
                   Expanded(
@@ -6342,7 +6344,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                             ),
                             _iconBtn(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact, constraints: const BoxConstraints(
                                   minWidth: 30, minHeight: 30), onPressed: () =>
-                                  setState(() => _replyTo = null), icon: const Icon(Icons.close, size: 16)),
+                                  setState(() => _replyTo = null), icon: const Icon(FluentIcons.cancel, size: 16)),
                           ],
                         ),
                       ),
@@ -6355,7 +6357,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           .withValues(alpha: 0.35),
                       child: Row(
                         children: [
-                          Icon(Icons.fiber_manual_record,
+                          Icon(FluentIcons.record2,
                               color: context.sekitar.danger, size: 12),
                           const SizedBox(width: 6),
                           Expanded(
@@ -6400,30 +6402,39 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     SizedBox(
                       width: 44,
                       height: 44,
-                      child: _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 20, onPressed: _openBusinessMenu, icon: const Icon(Icons.storefront_outlined), tooltip: UiText.t(context, 'Bisnis')),
+                      child: _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 20, onPressed: _openBusinessMenu, icon: const Icon(FluentIcons.shop), tooltip: UiText.t(context, 'Bisnis')),
                     ),
                   SizedBox(
                     width: 44,
                     height: 44,
-                    child: _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 20, onPressed: _sending ? null : _pickAttachment, icon: const Icon(Icons.add), tooltip: UiText.t(context, 'Kirim foto atau file')),
+                    child: _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(), iconSize: 20, onPressed: _sending ? null : _pickAttachment, icon: const Icon(FluentIcons.add), tooltip: UiText.t(context, 'Kirim foto atau file')),
                   ),
                   const SizedBox(width: 2),
                   Expanded(
                     child: TextBox(controller: _message, focusNode: _inputFocus, minLines: 1, maxLines: 4, textCapitalization: TextCapitalization.sentences, style: const TextStyle(fontSize: 14), onChanged: _onTypingChanged, onSubmitted: (_) => _send(), placeholder: UiText.t(context, 'Tulis pesan…')),
                   ),
                   const SizedBox(width: 2),
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), visualDensity: VisualDensity.compact, iconSize: 20, tooltip: UiText.t(context, 'Rekam suara'), onPressed:
-                          _sending || _recording ? null : _startVoiceRecording, icon: const Icon(Icons.mic_none)),
-                  ),
-                  const SizedBox(width: 2),
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _message,
                     builder: (context, value, _) {
-                      final scheme = _schemeOf(context);
                       final canSend = value.text.trim().isNotEmpty && !_sending;
+                      if (!canSend) {
+                        return SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: _iconBtn(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            visualDensity: VisualDensity.compact,
+                            iconSize: 20,
+                            tooltip: UiText.t(context, 'Rekam suara'),
+                            onPressed: _sending || _recording
+                                ? null
+                                : _startVoiceRecording,
+                            icon: const Icon(FluentIcons.microphone),
+                          ),
+                        );
+                      }
                       return SizedBox(
                         width: 44,
                         height: 44,
@@ -6432,20 +6443,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           constraints: const BoxConstraints(),
                           visualDensity: VisualDensity.compact,
                           iconSize: 18,
-                          style: _buttonStyle(
-                            disabledBackgroundColor:
-                                scheme.surfaceContainerHighest,
-                            disabledForegroundColor:
-                                scheme.onSurfaceVariant.withValues(alpha: 0.5),
-                          ),
-                          onPressed: canSend ? _send : null,
-                          icon: _sending
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: ProgressRing(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.send),
+                          onPressed: _send,
+                          icon: const Icon(FluentIcons.send),
                         ),
                       );
                     },
@@ -6608,7 +6607,7 @@ class _OrderFallbackBubble extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.receipt_long_outlined, size: 16, color: fg),
+                  Icon(FluentIcons.invoice, size: 16, color: fg),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -6718,7 +6717,7 @@ class _CallBubble extends StatelessWidget {
                         .withValues(alpha: 0.14),
                   ),
                   child: Icon(
-                    video ? Icons.videocam : Icons.call,
+                    video ? FluentIcons.video : FluentIcons.phone,
                     size: 17,
                     color: missed ? context.sekitar.danger : fg,
                   ),
@@ -6911,7 +6910,7 @@ class _MessageBubble extends StatelessWidget {
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.hourglass_top,
+                Icon(FluentIcons.timer,
                     size: 18, color: bubbleTextColor),
                 const SizedBox(width: 8),
                 Text(
@@ -6939,8 +6938,8 @@ class _MessageBubble extends StatelessWidget {
           children: [
             Icon(
                 encryptedFile
-                    ? Icons.lock_outline
-                    : Icons.insert_drive_file_outlined,
+                    ? FluentIcons.lock
+                    : FluentIcons.document,
                 size: encryptedFile ? 20 : 26,
                 color: bubbleTextColor),
             const SizedBox(width: 6),
@@ -6956,7 +6955,7 @@ class _MessageBubble extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            Icon(Icons.download, size: 14, color: bubbleMetaColor),
+            Icon(FluentIcons.download, size: 14, color: bubbleMetaColor),
           ],
         ));
     } else if (type == 'location' && location is Map) {
@@ -6980,7 +6979,7 @@ class _MessageBubble extends StatelessWidget {
                   color: bubbleTextColor.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(Icons.location_on,
+                child: Icon(FluentIcons.location,
                     size: 18, color: bubbleTextColor),
               ),
               const SizedBox(width: 8),
@@ -7014,7 +7013,7 @@ class _MessageBubble extends StatelessWidget {
                 _iconBtn(tooltip: AppLocalizations.of(context).directions, visualDensity: VisualDensity.compact, onPressed: () => onLocationDirections!(location), style: _buttonStyle(
                     backgroundColor: bubbleTextColor.withValues(alpha: 0.12),
                     foregroundColor: bubbleTextColor,
-                  ), icon: const Icon(Icons.directions, size: 18)),
+                  ), icon: const Icon(FluentIcons.map_directions, size: 18)),
               ],
             ],
           ),
@@ -7032,7 +7031,7 @@ class _MessageBubble extends StatelessWidget {
         content = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.lock_outline, size: 15, color: bubbleTextColor),
+            Icon(FluentIcons.lock, size: 15, color: bubbleTextColor),
             const SizedBox(width: 5),
             Flexible(
               child: Text(
@@ -7061,7 +7060,7 @@ class _MessageBubble extends StatelessWidget {
             errorBuilder: (_, __, ___) => Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.gif_box_outlined, size: 16, color: bubbleTextColor),
+                Icon(FluentIcons.gif, size: 16, color: bubbleTextColor),
                 const SizedBox(width: 5),
                 Text('GIF', style: TextStyle(color: bubbleTextColor)),
               ],
@@ -7191,12 +7190,12 @@ class _MessageBubble extends StatelessWidget {
                       const SizedBox(width: 3),
                       Icon(
                         failed
-                            ? Icons.error_outline
+                            ? FluentIcons.error_badge
                             : pending
-                                ? Icons.schedule
+                                ? FluentIcons.clock
                                 : read || delivered
-                                    ? Icons.done_all
-                                    : Icons.done,
+                                    ? FluentIcons.check_mark
+                                    : FluentIcons.check_mark,
                         size: 12,
                         color: failed
                             ? _schemeOf(context).error
@@ -7346,12 +7345,12 @@ Widget _imageMetaOverlay(
             const SizedBox(width: 3),
             Icon(
               failed
-                  ? Icons.error_outline
+                  ? FluentIcons.error_badge
                   : pending
-                      ? Icons.schedule
+                      ? FluentIcons.clock
                       : read || delivered
-                          ? Icons.done_all
-                          : Icons.done,
+                          ? FluentIcons.check_mark
+                          : FluentIcons.check_mark,
               size: 11,
               color: failed
                   ? context.sekitar.danger
@@ -7656,7 +7655,7 @@ class _PollBubble extends StatelessWidget {
                   Row(
                     children: [
                       Icon(
-                        multiple ? Icons.check_box_outlined : Icons.radio_button_checked,
+                        multiple ? FluentIcons.checkbox_fill : FluentIcons.radio_btn_on,
                         size: 14,
                         color: scheme.primary,
                       ),
@@ -7676,14 +7675,14 @@ class _PollBubble extends StatelessWidget {
                       ),
                       if (anonymous)
                         Icon(
-                          Icons.visibility_off_outlined,
+                          FluentIcons.hide,
                           size: 13,
                           color: scheme.onSurfaceVariant,
                         ),
                       if (closesAt != null) ...[
                         const SizedBox(width: 4),
                         Icon(
-                          Icons.timer_outlined,
+                          FluentIcons.timer,
                           size: 13,
                           color: scheduleColor(scheme, closesAt),
                         ),
@@ -7704,11 +7703,11 @@ class _PollBubble extends StatelessWidget {
                           Icon(
                             multiple
                                 ? (myVotes.contains(i)
-                                    ? Icons.check_box
-                                    : Icons.check_box_outline_blank)
+                                    ? FluentIcons.checkbox_fill
+                                    : FluentIcons.checkbox)
                                 : (myVotes.contains(i)
-                                    ? Icons.radio_button_checked
-                                    : Icons.radio_button_unchecked),
+                                    ? FluentIcons.radio_btn_on
+                                    : FluentIcons.radio_btn_off),
                             size: 19,
                             color: myVotes.contains(i)
                                 ? scheme.primary
@@ -7774,12 +7773,12 @@ class _PollBubble extends StatelessWidget {
                     const SizedBox(width: 3),
                     Icon(
                       failed
-                          ? Icons.error_outline
+                          ? FluentIcons.error_badge
                           : pending
-                              ? Icons.schedule
+                              ? FluentIcons.clock
                               : read || delivered
-                                  ? Icons.done_all
-                                  : Icons.done,
+                                  ? FluentIcons.check_mark
+                                  : FluentIcons.check_mark,
                       size: 12,
                       color: failed
                           ? scheme.error
@@ -7838,7 +7837,7 @@ class _GroupCallBanner extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    video ? Icons.videocam : Icons.call,
+                    video ? FluentIcons.video : FluentIcons.phone,
                     size: 20,
                     color: scheme.onPrimaryContainer,
                   ),
@@ -8068,8 +8067,8 @@ class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
                     ? ProgressRing(strokeWidth: 2, activeColor: color)
                     : Icon(
                         _playing
-                            ? Icons.pause_circle_filled
-                            : Icons.play_circle_filled,
+                            ? FluentIcons.pause
+                            : FluentIcons.play_solid,
                         size: 30,
                         color: color,
                       ),
@@ -8250,7 +8249,7 @@ class _E2eeImageState extends State<_E2eeImage> {
               color: const Color(0x1F000000),
               alignment: Alignment.center,
               padding: const EdgeInsets.all(8),
-              child: const Icon(Icons.lock_outline, size: 22),
+              child: const Icon(FluentIcons.lock, size: 22),
             );
           }
           return Image.memory(
@@ -8335,6 +8334,7 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
+      top: false,
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.62,
         child: Column(
@@ -8349,7 +8349,7 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
                 }, onSubmitted: (value) {
                   _debounce?.cancel();
                   _load(value);
-                }, placeholder: UiText.t(context, 'Cari GIF'), prefix: const Icon(Icons.search, size: 18)),
+                }, placeholder: UiText.t(context, 'Cari GIF'), prefix: const Icon(FluentIcons.search, size: 18)),
             ),
             if (_loading)
               const Expanded(
@@ -8387,7 +8387,7 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
                           errorBuilder: (_, __, ___) => ColoredBox(
                             color: _schemeOf(context)
                                 .surfaceContainerHigh,
-                            child: const Icon(Icons.gif_box_outlined, size: 28),
+                            child: const Icon(FluentIcons.gif, size: 28),
                           ),
                         ),
                       ));
@@ -8431,7 +8431,7 @@ class _ChatRoomMenuButtonState extends State<_ChatRoomMenuButton> {
       child: Tooltip(
         message: widget.tooltip,
         child: IconButton(
-          icon: const Icon(Icons.more_vert, size: 20),
+          icon: const Icon(FluentIcons.more_vertical, size: 20),
           onPressed: () {
             _controller.showFlyout<void>(
               builder: (flyoutContext) => MenuFlyout(
@@ -8490,11 +8490,11 @@ Future<DateTime?> _showFluentDatePicker({
         actions: [
           Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(MaterialLocalizations.of(dialogContext).okButtonLabel),
+            child: Text(UiText.t(dialogContext, 'OK')),
           ),
         ],
       ),
@@ -8523,11 +8523,11 @@ Future<_TimeValue?> _showFluentTimePicker({
         actions: [
           Button(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(MaterialLocalizations.of(dialogContext).okButtonLabel),
+            child: Text(UiText.t(dialogContext, 'OK')),
           ),
         ],
       ),

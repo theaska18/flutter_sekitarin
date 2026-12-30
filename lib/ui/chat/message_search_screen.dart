@@ -9,7 +9,6 @@ import '../widgets/app_search_field.dart';
 import '../widgets/account_type_avatar.dart';
 import 'chat_room_screen.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../widgets/fluent/app_scaffold.dart';
 import '../theme.dart';
 
@@ -170,9 +169,9 @@ class _MessageSearchScreenState extends State<MessageSearchScreen> {
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
     return AppScaffold(appBar: AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(context).backButtonTooltip,
+          message: backButtonTooltip(context),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ), title: AppSearchField(
@@ -227,6 +226,7 @@ class _MessageSearchScreenState extends State<MessageSearchScreen> {
                           ),
                         )
                       : ListView.separated(
+                          padding: const EdgeInsets.only(bottom: 24),
                           itemCount: _results.length,
                           separatorBuilder: (_, __) => const Divider(size: 1),
                           itemBuilder: (context, index) {
@@ -246,7 +246,7 @@ class _MessageSearchScreenState extends State<MessageSearchScreen> {
                                 vertical: 2,
                               ), leading: conversation == null
                                   ? _CircleAvatar(radius: 18, backgroundColor: scheme.surfaceContainerHigh, child: const Icon(
-                                        Icons.chat_bubble_outline,
+                                        FluentIcons.chat,
                                         size: 17,
                                       ))
                                   : AccountTypeAvatar(

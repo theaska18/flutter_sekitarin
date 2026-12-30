@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
@@ -13,6 +12,7 @@ import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 import '../widgets/pulse_builder.dart';
 import '../widgets/side_vehicle_icon.dart';
 import '../widgets/theme_map_tile_layer.dart';
@@ -304,7 +304,9 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
         _start != null &&
         _distanceMeters(_driver!, _start!) < 300;
     return AppScaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Lacak order'))),
+      appBar: AppBar(
+          leading: businessBackButton(context),
+          title: Text(UiText.t(context, 'Lacak order'), maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: Stack(
         children: [
           FlutterMap(
@@ -388,7 +390,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                         child: Semantics(
                           label: UiText.t(context, 'Titik awal'),
                           child: Icon(
-                            Icons.trip_origin,
+                            FluentIcons.location_circle,
                             color: context.sekitar.info,
                             size: 28,
                             shadows: [
@@ -406,7 +408,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                       width: 40,
                       height: 40,
                       alignment: Alignment.topCenter,
-                      child: Icon(Icons.location_on,
+                      child: Icon(FluentIcons.location_fill,
                           color: context.sekitar.accent,
                           size: 40,
                           shadows: [
@@ -437,7 +439,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                   child: Container(
                     decoration: BoxDecoration(
                       color: scheme.surface,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(8),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x26000000),
@@ -450,7 +452,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                       padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
                       child: Row(
                         children: [
-                          Icon(Icons.location_off_outlined,
+                          Icon(FluentIcons.blocked,
                               size: 18, color: scheme.error),
                           const SizedBox(width: 8),
                           Expanded(
@@ -491,7 +493,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                         DecoratedBox(
                           decoration: BoxDecoration(
                             color: scheme.surface.withValues(alpha: 0.88),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(4),
                           ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -521,7 +523,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                                   child: ExcludeSemantics(
                                     child: FilledButton(
                                       onPressed: () => _fit(force: true),
-                                      child: const Icon(Icons.zoom_out_map),
+                                      child: const Icon(FluentIcons.view),
                                     ),
                                   ),
                                 ),
@@ -533,7 +535,7 @@ class _OrderTrackScreenState extends State<OrderTrackScreen>
                         Container(
                           decoration: BoxDecoration(
                             color: scheme.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(8),
                             boxShadow: const [
                               BoxShadow(
                                 color: Color(0x33000000),

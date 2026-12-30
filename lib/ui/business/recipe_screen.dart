@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -10,6 +9,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Recipe/BOM ingredients and automatic HPP (COGS) for a catalog item.
 class RecipeScreen extends StatefulWidget {
@@ -128,7 +128,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20),
+                          icon: const Icon(FluentIcons.cancel, size: 20),
                           onPressed: () => Navigator.of(sheetContext).pop(),
                         ),
                       ],
@@ -141,7 +141,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
                       placeholder: 'Cari bahan…',
                       prefix: const Padding(
                         padding: EdgeInsets.only(left: 8),
-                        child: Icon(Icons.search, size: 18),
+                        child: Icon(FluentIcons.search, size: 18),
                       ),
                     ),
                   ),
@@ -163,7 +163,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
                             '${cost is num ? _money(cost) : '-'} / ${e['unit'] ?? ''}',
                             style: const TextStyle(fontSize: 10.5),
                           ),
-                          trailing: const Icon(Icons.add, size: 18),
+                          trailing: const Icon(FluentIcons.add, size: 18),
                           onPressed: () =>
                               Navigator.of(sheetContext).pop(Map<String, dynamic>.from(e)),
                         );
@@ -265,6 +265,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
         _effectivePrice > 0 ? (margin / _effectivePrice * 100) : 0.0;
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -291,6 +292,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
         ],
       ),
       body: SafeArea(
+        top: false,
         child: _loading
             ? const Center(child: ProgressRing())
             : ListView(
@@ -344,7 +346,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.add, size: 16),
+                            const Icon(FluentIcons.add, size: 16),
                             const SizedBox(width: 6),
                             Text(_t('Tambah bahan'),
                                 style: const TextStyle(fontSize: 11.5)),
@@ -410,7 +412,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
                               Tooltip(
                                 message: _t('Hapus bahan'),
                                 child: IconButton(
-                                  icon: Icon(Icons.close,
+                                  icon: Icon(FluentIcons.cancel,
                                       size: 18, color: scheme.error),
                                   onPressed: () =>
                                       setState(() => _items.remove(item)),

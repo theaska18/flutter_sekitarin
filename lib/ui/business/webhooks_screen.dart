@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +10,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 import 'api_keys_screen.dart';
 
 /// Business webhooks for external integrations (orders/payments/self-order).
@@ -248,12 +248,13 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
     final scheme = _Scheme(context);
     return AppScaffold(
       appBar: AppBar(
-        title: Text(_t('Integrasi & webhook')),
+        leading: businessBackButton(context),
+        title: Text(_t('Integrasi & webhook'), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           Tooltip(
             message: _t('API key partner'),
             child: IconButton(
-              icon: const Icon(Icons.vpn_key_outlined),
+              icon: const Icon(FluentIcons.lock),
               onPressed: () => Navigator.of(context).push(
                 FluentPageRoute<void>(
                   builder: (_) => ApiKeysScreen(
@@ -271,13 +272,14 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.add_link, size: 18),
+            const Icon(FluentIcons.add_link, size: 18),
             const SizedBox(width: 6),
             Text(_t('Tambah webhook')),
           ],
         ),
       ),
       body: SafeArea(
+        top: false,
         child: _loading
             ? const Center(child: ProgressRing())
             : ListView(
@@ -315,7 +317,7 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
                               Row(
                                 children: [
                                   Icon(
-                                    active ? Icons.link : Icons.link_off,
+                                    active ? FluentIcons.link : FluentIcons.remove_link,
                                     size: 18,
                                     color: active ? scheme.primary : scheme.outline,
                                   ),
@@ -369,7 +371,7 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
                                   Tooltip(
                                     message: _t('Salin'),
                                     child: IconButton(
-                                      icon: const Icon(Icons.copy, size: 16),
+                                      icon: const Icon(FluentIcons.copy, size: 16),
                                       onPressed: () async {
                                         await Clipboard.setData(ClipboardData(
                                             text: '${h['secret'] ?? ''}'));
@@ -388,14 +390,14 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
                                   Tooltip(
                                     message: _t('Rotasi secret'),
                                     child: IconButton(
-                                      icon: const Icon(Icons.key_outlined, size: 17),
+                                      icon: const Icon(FluentIcons.lock, size: 17),
                                       onPressed: () => _rotateSecret(h),
                                     ),
                                   ),
                                   Tooltip(
                                     message: UiText.t(context, 'Hapus'),
                                     child: IconButton(
-                                      icon: const Icon(Icons.delete_outline, size: 18),
+                                      icon: const Icon(FluentIcons.delete, size: 18),
                                       onPressed: () => _delete(h),
                                     ),
                                   ),
@@ -522,7 +524,7 @@ class _WebhookDeliveriesSheetState extends State<_WebhookDeliveriesSheet> {
                   Tooltip(
                     message: _t('Muat ulang'),
                     child: IconButton(
-                      icon: const Icon(Icons.refresh, size: 18),
+                      icon: const Icon(FluentIcons.refresh, size: 18),
                       onPressed: _load,
                     ),
                   ),
@@ -571,10 +573,10 @@ class _WebhookDeliveriesSheetState extends State<_WebhookDeliveriesSheet> {
                           children: [
                             Icon(
                               ok
-                                  ? Icons.check_circle_outline
+                                  ? FluentIcons.check_mark
                                   : failed
-                                      ? Icons.error_outline
-                                      : Icons.schedule,
+                                      ? FluentIcons.error
+                                      : FluentIcons.clock,
                               size: 18,
                               color: ok
                                   ? scheme.primary

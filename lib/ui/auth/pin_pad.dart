@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -130,7 +129,7 @@ class PinKeypad extends StatelessWidget {
         ),
         child: Center(
           child: Icon(
-            Icons.backspace_outlined,
+            FluentIcons.clear,
             size: 24,
             color: color,
           ),
@@ -362,11 +361,12 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(FluentIcons.chrome_close),
           onPressed: () => Navigator.of(context).pop(false),
         ),
       ),
       body: SafeArea(
+        top: false,
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -466,11 +466,12 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(FluentIcons.chrome_close),
           onPressed: () => Navigator.of(context).pop(false),
         ),
       ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             const Spacer(),

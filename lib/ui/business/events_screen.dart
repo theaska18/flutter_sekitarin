@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -10,7 +9,6 @@ import '../common.dart';
 import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
-import '../widgets/fluent/app_inputs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../orders/order_payment_screen.dart';
@@ -141,21 +139,19 @@ class _EventsScreenState extends State<EventsScreen> {
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Daftar event')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('${event['title'] ?? ''}',
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(_fmtEventDate('${event['start_at'] ?? ''}'),
-                style: const TextStyle(fontSize: 11.5)),
-            const SizedBox(height: 8),
-            AppTextField(
-              controller: qty,
-              keyboardType: TextInputType.number,
-              label: _t('Jumlah tiket'),
-            ),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${event['title'] ?? ''}',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(_fmtEventDate('${event['start_at'] ?? ''}'),
+                  style: const TextStyle(fontSize: 11.5)),
+              const SizedBox(height: 8),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(_t('Jumlah tiket'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: qty, keyboardType: TextInputType.number)]),
+            ],
+          ),
         ),
         actions: [
           Button(
@@ -267,7 +263,7 @@ class _EventsScreenState extends State<EventsScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(_t('Event sekitar')),
+        title: Text(_t('Event sekitar'), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           Tooltip(
             message: UiText.t(context, 'Muat ulang'),
@@ -279,6 +275,7 @@ class _EventsScreenState extends State<EventsScreen> {
         ],
       ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             Padding(
@@ -291,7 +288,7 @@ class _EventsScreenState extends State<EventsScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.event_outlined, size: 16),
+                        const Icon(FluentIcons.event, size: 16),
                         const SizedBox(width: 4),
                         Text(_t('Event')),
                       ],
@@ -304,7 +301,7 @@ class _EventsScreenState extends State<EventsScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.confirmation_number_outlined,
+                        const Icon(FluentIcons.ticket,
                             size: 16),
                         const SizedBox(width: 4),
                         Text(_t('Tiket saya')),
@@ -362,8 +359,8 @@ class _EventsScreenState extends State<EventsScreen> {
                                                 child: IconButton(
                                                   icon: Icon(
                                                     reminded
-                                                        ? Icons.notifications_active
-                                                        : Icons.notifications_none,
+                                                        ? FluentIcons.ringer_active
+                                                        : FluentIcons.ringer_off,
                                                     size: 18,
                                                     color: reminded
                                                         ? scheme.primary
@@ -482,7 +479,7 @@ class _EventsScreenState extends State<EventsScreen> {
                                               Tooltip(
                                                 message: _t('Batalkan'),
                                                 child: IconButton(
-                                                  icon: Icon(Icons.close,
+                                                  icon: Icon(FluentIcons.cancel,
                                                       size: 18, color: scheme.error),
                                                   onPressed: () => _cancelTicket(t),
                                                 ),
@@ -593,10 +590,7 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                AppTextField(
-                  controller: location,
-                  label: _t('Lokasi'),
-                ),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(_t('Lokasi'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: location)]),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -622,7 +616,7 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.event, size: 16),
+                            const Icon(FluentIcons.event, size: 16),
                             const SizedBox(width: 6),
                             Text(
                                 _fmtEventDate(
@@ -638,19 +632,11 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: AppTextField(
-                        controller: capacity,
-                        keyboardType: TextInputType.number,
-                        label: _t('Kuota (opsional)'),
-                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(_t('Kuota (opsional)'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: capacity, keyboardType: TextInputType.number)]),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: AppTextField(
-                        controller: price,
-                        keyboardType: TextInputType.number,
-                        label: _t('Harga tiket'),
-                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(_t('Harga tiket'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: price, keyboardType: TextInputType.number)]),
                     ),
                   ],
                 ),
@@ -738,20 +724,21 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(_t('Event & tiket')),
+        title: Text(_t('Event & tiket'), maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       floatingActionButton: FilledButton(
         onPressed: _loading ? null : _create,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.add, size: 18),
+            const Icon(FluentIcons.add, size: 18),
             const SizedBox(width: 6),
             Text(_t('Buat event')),
           ],
         ),
       ),
       body: SafeArea(
+        top: false,
         child: _loading
             ? const Center(child: ProgressRing())
             : ListView(
@@ -790,7 +777,7 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
                               Tooltip(
                                 message: _t('Peserta event'),
                                 child: IconButton(
-                                  icon: const Icon(Icons.how_to_reg_outlined,
+                                  icon: const Icon(FluentIcons.people,
                                       size: 18),
                                   onPressed: () => _openAttendees(e),
                                 ),
@@ -799,7 +786,7 @@ class _ManageEventsScreenState extends State<ManageEventsScreen> {
                                 Tooltip(
                                   message: _t('Batalkan'),
                                   child: IconButton(
-                                    icon: Icon(Icons.close,
+                                    icon: Icon(FluentIcons.cancel,
                                         size: 18, color: scheme.error),
                                     onPressed: () => _cancel(e),
                                   ),
@@ -952,6 +939,7 @@ class _EventAttendeesScreenState extends State<EventAttendeesScreen> {
         ],
       ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             Padding(
@@ -973,7 +961,7 @@ class _EventAttendeesScreenState extends State<EventAttendeesScreen> {
                           onSubmitted: (_) => _checkIn(),
                           prefix: const Padding(
                             padding: EdgeInsets.only(left: 8),
-                            child: Icon(Icons.qr_code_2, size: 18),
+                            child: Icon(FluentIcons.q_r_code, size: 18),
                           ),
                         ),
                       ],
@@ -1036,10 +1024,10 @@ class _EventAttendeesScreenState extends State<EventAttendeesScreen> {
                                   children: [
                                     Icon(
                                       checkedIn
-                                          ? Icons.check_circle
+                                          ? FluentIcons.check_mark
                                           : active
-                                              ? Icons.confirmation_number_outlined
-                                              : Icons.cancel_outlined,
+                                              ? FluentIcons.ticket
+                                              : FluentIcons.cancel,
                                       size: 20,
                                       color: checkedIn
                                           ? scheme.primary
@@ -1078,7 +1066,7 @@ class _EventAttendeesScreenState extends State<EventAttendeesScreen> {
                                       Tooltip(
                                         message: _t('Batalkan check-in'),
                                         child: IconButton(
-                                          icon: const Icon(Icons.undo, size: 18),
+                                          icon: const Icon(FluentIcons.undo, size: 18),
                                           onPressed: () => _undo(t),
                                         ),
                                       )

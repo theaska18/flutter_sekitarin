@@ -1,6 +1,5 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
-import '../theme.dart';
 
 /// Floating segmented filter bar matching the business tabs: a rounded surface
 /// pill with a soft shadow that only appears once content scrolls behind it.
@@ -99,17 +98,12 @@ class FloatingFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fluent = FluentTheme.maybeOf(context);
-    final palette = context.sekitar;
-    final selectedFg = fluent != null
-        ? fluent.accentColor.defaultBrushFor(fluent.brightness)
-        : palette.info;
-    final unselectedFg =
-        fluent?.resources.textFillColorSecondary ?? palette.muted;
+    final fluent = FluentTheme.of(context);
+    final selectedFg = fluent.accentColor.defaultBrushFor(fluent.brightness);
+    final unselectedFg = fluent.resources.textFillColorSecondary;
     final selectedBg = selectedFg.withValues(alpha: 0.16);
-    final surface = fluent?.cardColor ?? const Color(0xFFF7F7F7);
-    final border =
-        fluent?.resources.cardStrokeColorDefault ?? const Color(0x1F000000);
+    final surface = fluent.cardColor;
+    final border = fluent.resources.cardStrokeColorDefault;
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxItemWidth = constraints.hasBoundedWidth

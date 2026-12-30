@@ -14,7 +14,6 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
-import 'package:flutter/material.dart' show Icons;
 
 /// Bottom sheet that lists the businesses inside one map area.
 ///
@@ -216,7 +215,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
-                      type == 'area' ? Icons.location_city : Icons.apartment,
+                      type == 'area' ? FluentIcons.city_next : FluentIcons.city_next,
                       color: color,
                       size: 24,
                     ),
@@ -248,15 +247,15 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                       ],
                     ),
                   ),
-                  _iconBtn(onPressed: _report, tooltip: UiText.t(context, 'Laporkan area'), icon: const Icon(Icons.flag_outlined)),
+                  _iconBtn(onPressed: _report, tooltip: UiText.t(context, 'Laporkan area'), icon: const Icon(FluentIcons.flag)),
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: TextBox(controller: _search, onChanged: _onSearchChanged, textInputAction: TextInputAction.search, placeholder: UiText.t(context, 'Cari bisnis di area ini'), prefix: const Icon(Icons.search, size: 20), suffix: _search.text.isEmpty
+              child: TextBox(controller: _search, onChanged: _onSearchChanged, textInputAction: TextInputAction.search, placeholder: UiText.t(context, 'Cari bisnis di area ini'), prefix: const Icon(FluentIcons.search, size: 20), suffix: _search.text.isEmpty
                       ? null
-                      : _iconBtn(icon: const Icon(Icons.close, size: 18), onPressed: () {
+                      : _iconBtn(icon: const Icon(FluentIcons.cancel, size: 18), onPressed: () {
                             _search.clear();
                             _load();
                           })),
@@ -365,7 +364,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                                                             EdgeInsets.only(
                                                                 left: 4),
                                                         child: Icon(
-                                                          Icons.verified,
+                                                          FluentIcons.completed,
                                                           size: 15,
                                                           color:
                                                               context.sekitar.success,
@@ -391,7 +390,7 @@ class _AreaBusinessSheetState extends State<AreaBusinessSheet> {
                                               ],
                                             ),
                                           ),
-                                          const Icon(Icons.chevron_right,
+                                          const Icon(FluentIcons.chevron_right,
                                               size: 20),
                                         ],
                                       ),

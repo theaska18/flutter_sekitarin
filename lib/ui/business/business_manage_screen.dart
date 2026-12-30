@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
@@ -44,6 +43,7 @@ import '../fluent/theme.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Business workspace opened from the Akun tab. Non-driver businesses manage
 /// their products/services here; the gear in the app bar opens the full
@@ -306,7 +306,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         text,
@@ -1334,8 +1334,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                               children: [
                                 Icon(
                                   _sort == entry.value
-                                      ? Icons.check
-                                      : Icons.sort_outlined,
+                                      ? FluentIcons.check_mark
+                                      : FluentIcons.sort,
                                   size: 17,
                                   color: scheme.primary,
                                 ),
@@ -1359,7 +1359,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.swap_vert,
+                            FluentIcons.sort,
                             size: 17,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -1448,7 +1448,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   }) {
     final imageId = service['image_media_id'];
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       child: imageId is int
           ? AppNetworkImage(
               url: AppConfig.absoluteUrl('/api/v1/media/$imageId'),
@@ -1468,8 +1468,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               color: scheme.primary.withValues(alpha: 0.10),
               child: Icon(
                 '${service['kind']}' == 'product'
-                    ? Icons.inventory_2_outlined
-                    : Icons.handyman_outlined,
+                    ? FluentIcons.package
+                    : FluentIcons.toolbox,
                 size: size * 0.44,
                 color: scheme.primary,
               ),
@@ -1484,7 +1484,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     return Tooltip(
       message: UiText.t(context, 'Opsi'),
       child: IconButton(
-        icon: const Icon(Icons.more_vert),
+        icon: const Icon(FluentIcons.more_vertical),
         onPressed: () async {
           final value = await _showActionMenu<String>(
             context,
@@ -1492,23 +1492,23 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               for (final entry in <({String value, IconData icon, String label})>[
                 (
                   value: 'edit',
-                  icon: Icons.edit_outlined,
+                  icon: FluentIcons.edit,
                   label: l10n.editService
                 ),
                 if ('${service['kind']}' != 'ride')
                   (
                     value: 'recipe',
-                    icon: Icons.restaurant_menu_outlined,
+                    icon: FluentIcons.receipt_check,
                     label: UiText.t(context, 'Resep & HPP')
                   ),
                 (
                   value: 'duplicate',
-                  icon: Icons.copy_all_outlined,
+                  icon: FluentIcons.copy,
                   label: l10n.catalogDuplicate
                 ),
                 (
                   value: 'delete',
-                  icon: Icons.delete_outline,
+                  icon: FluentIcons.delete,
                   label: l10n.delete
                 ),
               ])
@@ -1554,7 +1554,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       child: Column(
         children: [
           Icon(
-            Icons.inventory_2_outlined,
+            FluentIcons.package,
             size: 46,
             color: scheme.primary,
           ),
@@ -1583,7 +1583,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.add, size: 18),
+                const Icon(FluentIcons.add, size: 18),
                 const SizedBox(width: 6),
                 Text(l10n.addService),
               ],
@@ -1607,7 +1607,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: scheme.surfaceContainerLow.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: scheme.outlineVariant.withValues(alpha: 0.45),
           ),
@@ -1775,7 +1775,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                   ),
                 ),
               Icon(
-                Icons.chevron_right,
+                FluentIcons.chevron_right,
                 size: 18,
                 color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
               ),
@@ -1802,12 +1802,17 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       appBar: _searching
           ? null
           : AppBar(
-              title: Text(name.isEmpty ? l10n.sectionAccount : name),
+              leading: businessBackButton(context),
+              title: Text(
+                name.isEmpty ? l10n.sectionAccount : name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               actions: [
                 Tooltip(
                   message: UiText.t(context, 'Muat ulang'),
                   child: IconButton(
-                    icon: const Icon(Icons.refresh),
+                    icon: const Icon(FluentIcons.refresh),
                     onPressed: _load,
                   ),
                 ),
@@ -1815,7 +1820,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                   Tooltip(
                     message: l10n.catalogExportCsv,
                     child: IconButton(
-                      icon: const Icon(Icons.more_vert),
+                      icon: const Icon(FluentIcons.more_vertical),
                       onPressed: () async {
                         final value = await _showActionMenu<String>(
                           context,
@@ -1827,103 +1832,103 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                             })>[
                               (
                                 value: 'export',
-                                icon: Icons.upload_file_outlined,
+                                icon: FluentIcons.upload,
                                 label: l10n.catalogExportCsv
                               ),
                               (
                                 value: 'import',
-                                icon: Icons.download_outlined,
+                                icon: FluentIcons.download,
                                 label: l10n.catalogImportCsv
                               ),
                               (
                                 value: 'preview',
-                                icon: Icons.visibility_outlined,
+                                icon: FluentIcons.view,
                                 label: l10n.catalogPreviewAction
                               ),
                               (
                                 value: 'template',
-                                icon: Icons.description_outlined,
+                                icon: FluentIcons.document,
                                 label: UiText.t(context, 'Template CSV')
                               ),
                               (
                                 value: 'import_ai',
-                                icon: Icons.auto_awesome_outlined,
+                                icon: FluentIcons.starburst,
                                 label: UiText.t(context, 'Impor dari foto (AI)')
                               ),
                               (
                                 value: 'staff',
-                                icon: Icons.group_outlined,
+                                icon: FluentIcons.group,
                                 label: UiText.t(context, 'Anggota & staf')
                               ),
                               (
                                 value: 'outlets',
-                                icon: Icons.storefront_outlined,
+                                icon: FluentIcons.shop,
                                 label: UiText.t(context, 'Outlet')
                               ),
                               (
                                 value: 'loyalty',
-                                icon: Icons.loyalty_outlined,
+                                icon: FluentIcons.favorite_star,
                                 label: UiText.t(context, 'Loyalty pelanggan')
                               ),
                               (
                                 value: 'analytics',
-                                icon: Icons.insights_outlined,
+                                icon: FluentIcons.chart,
                                 label: UiText.t(context, 'Analitik bisnis')
                               ),
                               (
                                 value: 'stock_movements',
-                                icon: Icons.swap_vert,
+                                icon: FluentIcons.sort,
                                 label: UiText.t(context, 'Mutasi stok')
                               ),
                               (
                                 value: 'booking',
-                                icon: Icons.event_available_outlined,
+                                icon: FluentIcons.event_accepted,
                                 label: UiText.t(context, 'Booking')
                               ),
                               (
                                 value: 'finance',
-                                icon: Icons.account_balance_wallet_outlined,
+                                icon: FluentIcons.money,
                                 label: UiText.t(context, 'Keuangan')
                               ),
                               (
                                 value: 'events',
-                                icon: Icons.event_outlined,
+                                icon: FluentIcons.event,
                                 label: UiText.t(context, 'Event & tiket')
                               ),
                               (
                                 value: 'stock_forecast',
-                                icon: Icons.trending_down,
+                                icon: FluentIcons.trending12,
                                 label: UiText.t(context, 'Prakiraan stok')
                               ),
                               (
                                 value: 'auto_reply',
-                                icon: Icons.quickreply_outlined,
+                                icon: FluentIcons.reply,
                                 label: UiText.t(context, 'Balasan otomatis')
                               ),
                               (
                                 value: 'webhooks',
-                                icon: Icons.webhook_outlined,
+                                icon: FluentIcons.link,
                                 label: UiText.t(context, 'Integrasi & webhook')
                               ),
                               (
                                 value: 'payroll',
-                                icon: Icons.payments_outlined,
+                                icon: FluentIcons.money,
                                 label: UiText.t(context, 'Payroll & absensi')
                               ),
                               (
                                 value: 'self_order',
-                                icon: Icons.qr_code_2,
+                                icon: FluentIcons.q_r_code,
                                 label: UiText.t(context, 'Self-order QR & KDS')
                               ),
                               (
                                 value: 'purchases',
-                                icon: Icons.inventory_2_outlined,
+                                icon: FluentIcons.package,
                                 label: UiText.t(context,
                                     'Supplier & pembelian')
                               ),
                               (
                                 value: 'shifts',
-                                icon: Icons.access_time_outlined,
+                                icon: FluentIcons.clock,
                                 label: UiText.t(context, 'Absensi & shift')
                               ),
                             ])
@@ -1958,7 +1963,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                                   ),
                                 ),
                               ),
-                      icon: const Icon(Icons.point_of_sale_outlined),
+                      icon: const Icon(FluentIcons.calculator),
                     ),
                   ),
                 if (!isDriver)
@@ -1966,14 +1971,14 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                     message: l10n.catalogPreviewAction,
                     child: IconButton(
                       onPressed: _openPreview,
-                      icon: const Icon(Icons.visibility_outlined),
+                      icon: const Icon(FluentIcons.view),
                     ),
                   ),
                 Tooltip(
                   message: l10n.businessSettings,
                   child: IconButton(
                     onPressed: _openSettings,
-                    icon: const Icon(Icons.settings_outlined),
+                    icon: const Icon(FluentIcons.settings),
                   ),
                 ),
               ],
@@ -1985,7 +1990,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.add, size: 18),
+                  const Icon(FluentIcons.add, size: 18),
                   const SizedBox(width: 6),
                   Text(l10n.addService),
                 ],
@@ -1998,7 +2003,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.info_outline, size: 42, color: scheme.primary),
+                    Icon(FluentIcons.info, size: 42, color: scheme.primary),
                     const SizedBox(height: 14),
                     Text(
                       l10n.driverNoCatalog,
@@ -2465,13 +2470,13 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(8),
             child: _imageMediaId == null
                 ? Container(
                     width: 44,
@@ -2479,8 +2484,8 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                     color: scheme.primary.withValues(alpha: 0.10),
                     child: Icon(
                       _kind == 'product'
-                          ? Icons.inventory_2_outlined
-                          : Icons.handyman_outlined,
+                          ? FluentIcons.package
+                          : FluentIcons.toolbox,
                       size: 20,
                       color: scheme.primary,
                     ),
@@ -2561,7 +2566,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                         ),
                         decoration: BoxDecoration(
                           color: scheme.primary,
-                          borderRadius: BorderRadius.circular(5),
+                          borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           '-$percent%',
@@ -2625,7 +2630,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                           color: selected
                               ? scheme.primaryContainer
                               : scheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: selected
                                 ? scheme.primary
@@ -2662,7 +2667,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.schedule, size: 16),
+                    const Icon(FluentIcons.clock, size: 16),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
@@ -2683,7 +2688,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.schedule_outlined, size: 16),
+                    const Icon(FluentIcons.clock, size: 16),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
@@ -2705,7 +2710,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                     _dirty = true;
                     _scheduleError = null;
                   }),
-                  icon: const Icon(Icons.close, size: 18),
+                  icon: const Icon(FluentIcons.cancel, size: 18),
                 ),
               ),
           ],
@@ -2754,7 +2759,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                           _options.removeAt(i).dispose();
                           _dirty = true;
                         }),
-                        icon: const Icon(Icons.delete_outline, size: 18),
+                        icon: const Icon(FluentIcons.delete, size: 18),
                       ),
                     ),
                   ],
@@ -2809,7 +2814,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.add, size: 17),
+                const Icon(FluentIcons.add, size: 17),
                 const SizedBox(width: 6),
                 Text(
                   l10n.addOption,
@@ -3091,7 +3096,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                     _imageMediaId = null;
                     _dirty = true;
                   }),
-                  icon: const Icon(Icons.delete_outline, size: 19),
+                  icon: const Icon(FluentIcons.delete, size: 19),
                 ),
               ),
             Button(
@@ -3106,7 +3111,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                       child: ProgressRing(strokeWidth: 2),
                     )
                   else
-                    const Icon(Icons.image_outlined, size: 18),
+                    const Icon(FluentIcons.photo, size: 18),
                   const SizedBox(width: 6),
                   Text(l10n.chooseImage),
                 ],
@@ -3118,7 +3123,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               child: AppNetworkImage(
                 url: AppConfig.absoluteUrl(
                   '/api/v1/media/$_imageMediaId',
@@ -3192,7 +3197,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.playlist_add, size: 18),
+          const Icon(FluentIcons.add_to, size: 18),
           const SizedBox(width: 6),
           Text(l10n.catalogSaveAndAdd),
         ],
@@ -3228,7 +3233,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.playlist_add, size: 18),
+                          const Icon(FluentIcons.add_to, size: 18),
                           const SizedBox(width: 6),
                           Text(
                             l10n.catalogSaveAndAdd,
@@ -3276,12 +3281,16 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           // scrollable content gets extra bottom room so inputs stay reachable.
           resizeToAvoidBottomInset: false,
           appBar: AppBar(
-            title: Text(title),
+            title: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             leading: Tooltip(
               message: UiText.t(context, 'Tutup'),
               child: IconButton(
                 onPressed: _close,
-                icon: const Icon(Icons.close),
+                icon: const Icon(FluentIcons.cancel),
               ),
             ),
           ),
@@ -3359,7 +3368,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                       message: UiText.t(context, 'Tutup'),
                       child: IconButton(
                         onPressed: _close,
-                        icon: const Icon(Icons.close, size: 20),
+                        icon: const Icon(FluentIcons.cancel, size: 20),
                       ),
                     ),
                   ],

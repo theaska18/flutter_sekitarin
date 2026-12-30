@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -121,17 +120,19 @@ class _BusinessVerificationScreenState
     final source = await showAppSheet(
       context: context,
       builder: (sheetContext) => SafeArea(
+        top: false,
+        bottom: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const Icon(FluentIcons.camera),
               title: Text(UiText.t(sheetContext, 'Ambil foto')),
               onPressed: () =>
                   Navigator.of(sheetContext).pop(ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(FluentIcons.picture_library),
               title: Text(UiText.t(sheetContext, 'Pilih dari galeri')),
               onPressed: () =>
                   Navigator.of(sheetContext).pop(ImageSource.gallery),
@@ -255,7 +256,8 @@ class _BusinessVerificationScreenState
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -268,10 +270,12 @@ class _BusinessVerificationScreenState
               children: [
                 if (_error != null) ...[
                   Card(
+                    margin: EdgeInsets.zero,
+                    padding: EdgeInsets.zero,
                     backgroundColor: scheme.errorContainer,
                     child: ListTile(
                       leading: Icon(
-                        Icons.error_outline,
+                        FluentIcons.error,
                         color: scheme.onErrorContainer,
                       ),
                       title: Text(_error!),
@@ -303,18 +307,20 @@ class _BusinessVerificationScreenState
     final aiReason = '${account['business_ai_reason'] ?? ''}'.trim();
     return [
       Card(
+        margin: EdgeInsets.zero,
+        padding: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
               Icon(
                 approved
-                    ? Icons.verified
+                    ? FluentIcons.verified_brand
                     : pending
-                    ? Icons.hourglass_top
+                    ? FluentIcons.timer
                     : rejected
-                    ? Icons.error_outline
-                    : Icons.shield_outlined,
+                    ? FluentIcons.error
+                    : FluentIcons.shield,
                 color: approved
                     ? context.sekitar.success
                     : pending
@@ -376,7 +382,7 @@ class _BusinessVerificationScreenState
       if (approved)
         Card(
           child: ListTile(
-            leading: Icon(Icons.check_circle, color: context.sekitar.success),
+            leading: Icon(FluentIcons.completed_solid, color: context.sekitar.success),
             title: Text(_t('Akun bisnis terverifikasi')),
             subtitle: Text(
               _t('Dokumen dan wajah sudah cocok. Badge hijau aktif.'),
@@ -386,7 +392,7 @@ class _BusinessVerificationScreenState
       else if (pending)
         Card(
           child: ListTile(
-            leading: const Icon(Icons.schedule),
+            leading: const Icon(FluentIcons.clock),
             title: Text(_t('Pengajuan sedang ditinjau')),
             subtitle: Text(
               _t('AI memeriksa dokumen dan wajah; admin dapat meninjau ulang.'),
@@ -398,7 +404,7 @@ class _BusinessVerificationScreenState
           Card(
             backgroundColor: context.sekitar.warningContainer,
             child: ListTile(
-              leading: const Icon(Icons.directions_car_outlined),
+              leading: const Icon(FluentIcons.car),
               title: Text(_t('Plat nomor belum diisi')),
               subtitle: Text(
                 _t('Isi plat nomor di pengaturan akun bisnis terlebih dahulu.'),
@@ -526,7 +532,7 @@ class _IdentityRequired extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.badge_outlined),
+                const Icon(FluentIcons.contact_card),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -580,7 +586,7 @@ class _PhotoField extends StatelessWidget {
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
                 child: SizedBox(
                   width: 72,
                   height: 72,
@@ -588,7 +594,7 @@ class _PhotoField extends StatelessWidget {
                       ? Container(
                           color: scheme.surfaceContainerHighest,
                           child: Icon(
-                            Icons.add_a_photo_outlined,
+                            FluentIcons.photo2_add,
                             color: scheme.onSurfaceVariant,
                           ),
                         )
@@ -624,7 +630,7 @@ class _PhotoField extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right),
+              const Icon(FluentIcons.chevron_right),
             ],
           ),
         ),

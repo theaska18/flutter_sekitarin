@@ -152,9 +152,14 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(l10n.changePin),
+        title: Text(
+          l10n.changePin,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: SafeArea(
+        top: false,
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -253,9 +258,14 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(l10n.changePin),
+        title: Text(
+          l10n.changePin,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             const Spacer(),

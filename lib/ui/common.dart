@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:intl/intl.dart';
 
 import '../core/api_exception.dart';
@@ -32,45 +31,45 @@ String peerName(Map<String, dynamic> conversation) {
 IconData typeIcon(String? type) {
   switch (type) {
     case 'warung':
-      return Icons.storefront;
+      return FluentIcons.shop;
     case 'restoran':
-      return Icons.restaurant;
+      return FluentIcons.eat_drink;
     case 'tambal_ban':
-      return Icons.build;
+      return FluentIcons.repair;
     case 'driver_motor':
-      return Icons.two_wheeler;
+      return FluentIcons.car;
     case 'driver_mobil':
-      return Icons.directions_car;
+      return FluentIcons.car;
     case 'kurir_makanan':
-      return Icons.delivery_dining;
+      return FluentIcons.delivery_truck;
     case 'terapis':
-      return Icons.self_improvement;
+      return FluentIcons.health;
     case 'jasa_panggilan':
-      return Icons.home_repair_service;
+      return FluentIcons.home;
     case 'jasa_umum':
-      return Icons.handyman;
+      return FluentIcons.repair;
     case 'apotek':
-      return Icons.local_pharmacy;
+      return FluentIcons.pill;
     case 'klinik':
-      return Icons.medical_services;
+      return FluentIcons.medical;
     case 'laundry':
-      return Icons.local_laundry_service;
+      return FluentIcons.shop;
     case 'salon':
-      return Icons.content_cut;
+      return FluentIcons.cut;
     case 'katering':
-      return Icons.cake;
+      return FluentIcons.cake;
     case 'teknisi':
-      return Icons.electrical_services;
+      return FluentIcons.lightning_bolt;
     case 'cuci_kendaraan':
-      return Icons.local_car_wash;
+      return FluentIcons.car;
     case 'bengkel':
-      return Icons.car_repair;
+      return FluentIcons.repair;
     case 'petshop':
-      return Icons.pets;
+      return FluentIcons.cat;
     case 'kurir_barang':
-      return Icons.local_shipping;
+      return FluentIcons.delivery_truck;
     default:
-      return Icons.person;
+      return FluentIcons.contact;
   }
 }
 
@@ -621,25 +620,25 @@ IconData? messagePreviewIcon(Map<String, dynamic>? message) {
   if (message == null || message['deleted_at'] != null) return null;
   switch ('${message['type'] ?? 'text'}') {
     case 'image':
-      return Icons.photo_outlined;
+      return FluentIcons.photo;
     case 'file':
-      return Icons.attach_file;
+      return FluentIcons.attach;
     case 'audio':
-      return Icons.mic_none;
+      return FluentIcons.microphone;
     case 'location':
-      return Icons.place_outlined;
+      return FluentIcons.location;
     case 'poll':
-      return Icons.poll_outlined;
+      return FluentIcons.poll_results;
     case 'broadcast_order':
-      return Icons.local_taxi_outlined;
+      return FluentIcons.taxi;
     case 'order':
     case 'order_action':
-      return Icons.receipt_long_outlined;
+      return FluentIcons.receipt_check;
     case 'call':
       final data = decodeOrderMessageBody(message['body']);
       return '${data['call_kind'] ?? ''}' == 'video'
-          ? Icons.videocam_outlined
-          : Icons.call_outlined;
+          ? FluentIcons.video
+          : FluentIcons.phone;
     default:
       return null;
   }
@@ -888,3 +887,18 @@ String broadcastStatusLabel(
     body: context.sekitar.warningBody,
   );
 }
+
+
+/// Locale-aware date formatting without MaterialLocalizations.
+String formatMediumDate(BuildContext context, DateTime value) {
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  return DateFormat.yMMMd(locale).format(value);
+}
+
+String formatFullDate(BuildContext context, DateTime value) {
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  return DateFormat.yMMMMEEEEd(locale).format(value);
+}
+
+String backButtonTooltip(BuildContext context) =>
+    FluentLocalizations.of(context).backButtonTooltip;

@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -9,6 +8,7 @@ import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 import 'outlet_stock_screen.dart';
 
 /// Manage branches/outlets for a business account.
@@ -186,6 +186,7 @@ class _OutletsScreenState extends State<OutletsScreen> {
     final scheme = _Scheme(context);
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Text(
           widget.accountName.isEmpty
               ? UiText.t(context, 'Outlet')
@@ -197,7 +198,7 @@ class _OutletsScreenState extends State<OutletsScreen> {
             message: UiText.t(context, 'Tambah outlet'),
             child: IconButton(
               onPressed: _busy ? null : () => _edit(),
-              icon: const Icon(Icons.add_business_outlined),
+              icon: const Icon(FluentIcons.shop),
             ),
           ),
         ],
@@ -226,7 +227,7 @@ class _OutletsScreenState extends State<OutletsScreen> {
                     final active = outlet['is_active'] != false;
                     return ListTile(
                       leading: Icon(
-                        Icons.storefront_outlined,
+                        FluentIcons.shop,
                         color: active ? scheme.primary : scheme.outline,
                       ),
                       title: Text(
@@ -262,14 +263,14 @@ class _OutletsScreenState extends State<OutletsScreen> {
                                   ),
                                 );
                               },
-                              icon: const Icon(Icons.inventory_2_outlined,
+                              icon: const Icon(FluentIcons.package,
                                   size: 19),
                             ),
                           ),
                           Tooltip(
                             message: UiText.t(context, 'Ubah outlet'),
                             child: IconButton(
-                              icon: const Icon(Icons.more_vert, size: 19),
+                              icon: const Icon(FluentIcons.more_vertical, size: 19),
                               onPressed: _busy
                                   ? null
                                   : () async {

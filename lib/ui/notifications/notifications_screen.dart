@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
@@ -113,7 +112,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(UiText.t(context, 'Notifikasi')),
+        title: Text(
+          UiText.t(context, 'Notifikasi'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           Button(
             onPressed: _items.isEmpty ? null : _markAll,
@@ -121,7 +124,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
         ],
       ),
-      body: _loading
+      body: SafeArea(
+        top: false,
+        child: _loading
           ? const Center(child: ProgressRing())
           : _PullRefresh(
               onRefresh: _load,
@@ -131,14 +136,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       children: [
                         const SizedBox(height: 120),
                         Center(
-                          child:
-                              Text(UiText.t(context, 'Belum ada notifikasi')),
+                          child: Text(
+                            UiText.t(context, 'Belum ada notifikasi'),
+                            style: TextStyle(color: muted),
+                          ),
                         ),
                       ],
                     )
                   : ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 28),
                       itemCount: _items.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
@@ -158,7 +165,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     ? accent.withValues(alpha: 0.14)
                                     : muted.withValues(alpha: 0.14),
                               ),
-                              child: Icon(Icons.notifications,
+                              child: Icon(FluentIcons.ringer,
                                   size: 19,
                                   color: unread
                                       ? accent
@@ -179,7 +186,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         );
                       },
                     ),
-            ),
+              ),
+      ),
     );
   }
 }

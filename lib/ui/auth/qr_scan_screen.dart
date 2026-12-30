@@ -139,7 +139,11 @@ class _QrScanScreenState extends State<QrScanScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(UiText.t(context, 'Pindai QR Login')),
+        title: Text(
+          UiText.t(context, 'Pindai QR Login'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: Stack(
         children: [

@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -404,7 +403,7 @@ class _ChatPreview extends StatelessWidget {
       children: [
         Row(
           children: [
-            _avatarIcon(Icons.storefront, accent, 30),
+            _avatarIcon(FluentIcons.shop, accent, 30),
             const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -441,7 +440,7 @@ class _ChatPreview extends StatelessWidget {
             context,
             'Siap kak, 10 menit lagi',
             incoming: false,
-            trailingIcon: Icons.delivery_dining,
+            trailingIcon: FluentIcons.delivery_truck,
           ),
         ),
         const Spacer(),
@@ -566,7 +565,7 @@ class _MapPreview extends StatelessWidget {
           Positioned(
             left: 145,
             top: 60,
-            child: Icon(Icons.location_on, color: accent, size: 26),
+            child: Icon(FluentIcons.location, color: accent, size: 26),
           ),
           Positioned(
             right: 52,
@@ -640,7 +639,7 @@ class _OrderPreview extends StatelessWidget {
         children: [
           Row(
             children: [
-              _avatarIcon(Icons.storefront, accent, 28),
+              _avatarIcon(FluentIcons.shop, accent, 28),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(

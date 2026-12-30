@@ -2,7 +2,6 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -103,7 +102,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
       (pickup.longitude + drop.longitude) / 2,
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(8),
       child: SizedBox(
         height: 220,
         child: FlutterMap(
@@ -123,7 +122,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                   width: 34,
                   height: 34,
                   child: Icon(
-                    Icons.location_on,
+                    FluentIcons.map_pin,
                     color: context.sekitar.success,
                     size: 34,
                   ),
@@ -133,7 +132,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                   width: 34,
                   height: 34,
                   child: Icon(
-                    Icons.flag,
+                    FluentIcons.flag,
                     color: context.sekitar.danger,
                     size: 30,
                   ),
@@ -144,7 +143,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                     width: 36,
                     height: 36,
                     child: Icon(
-                      Icons.local_taxi,
+                      FluentIcons.taxi,
                       color: context.sekitar.info,
                       size: 32,
                     ),
@@ -186,7 +185,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                     IconButton(
                       onPressed: () => setDialogState(() => stars = i),
                       icon: Icon(
-                        i <= stars ? Icons.star : Icons.star_border,
+                        i <= stars ? FluentIcons.favorite_star_fill : FluentIcons.favorite_star,
                         color: context.sekitar.warningBright,
                       ),
                     ),
@@ -297,7 +296,8 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -309,14 +309,13 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 Card(
-                  backgroundColor: scheme.primaryContainer.withValues(
-                    alpha: 0.3,
-                  ),
+                  margin: EdgeInsets.zero,
+                  padding: EdgeInsets.zero,
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
-                        const Icon(Icons.local_taxi_outlined, size: 28),
+                        const Icon(FluentIcons.taxi, size: 28),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -345,8 +344,8 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                                       for (var i = 1; i <= 5; i++)
                                         Icon(
                                           i <= (job['rating'] as num).toInt()
-                                              ? Icons.star
-                                              : Icons.star_border,
+                                              ? FluentIcons.favorite_star_fill
+                                              : FluentIcons.favorite_star,
                                           size: 15,
                                           color: context.sekitar.warningBright,
                                         ),
@@ -362,7 +361,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         const Icon(
-                                          Icons.chat_bubble_outline,
+                                          FluentIcons.chat,
                                           size: 16,
                                         ),
                                         const SizedBox(width: 6),
@@ -438,7 +437,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.route_outlined),
+                          const Icon(FluentIcons.map_directions),
                           const SizedBox(width: 6),
                           Text(UiText.t(context, 'Peta rute lengkap')),
                         ],
@@ -447,9 +446,15 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                   ),
                 const SizedBox(height: 12),
                 Card(
+                  margin: EdgeInsets.zero,
+                  padding: EdgeInsets.zero,
                   child: ListTile(
-                    leading: const Icon(Icons.my_location),
-                    title: Text('${job['pickup_label'] ?? ''}'),
+                    leading: const Icon(FluentIcons.location),
+                    title: Text(
+                      '${job['pickup_label'] ?? ''}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     subtitle: Text(
                       '${UiText.t(context, 'Titik jemput')} · '
                       '${((job['distance_m'] as num? ?? 0) / 1000).toStringAsFixed(1)} km',
@@ -457,9 +462,15 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                   ),
                 ),
                 Card(
+                  margin: EdgeInsets.zero,
+                  padding: EdgeInsets.zero,
                   child: ListTile(
-                    leading: const Icon(Icons.place_outlined),
-                    title: Text('${job['drop_label'] ?? ''}'),
+                    leading: const Icon(FluentIcons.map_pin),
+                    title: Text(
+                      '${job['drop_label'] ?? ''}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     subtitle: Text(UiText.t(context, 'Tujuan')),
                   ),
                 ),
@@ -485,7 +496,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.star_outline),
+                        const Icon(FluentIcons.favorite_star),
                         const SizedBox(width: 6),
                         Text(UiText.t(context, 'Beri rating')),
                       ],
@@ -505,7 +516,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.payments_outlined),
+                        const Icon(FluentIcons.payment_card),
                         const SizedBox(width: 6),
                         Text(UiText.t(context, 'Bayar')),
                       ],
@@ -528,7 +539,7 @@ class _BroadcastStatusScreenState extends State<BroadcastStatusScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.close),
+                        const Icon(FluentIcons.cancel),
                         const SizedBox(width: 6),
                         Text(UiText.t(context, 'Batalkan pencarian')),
                       ],

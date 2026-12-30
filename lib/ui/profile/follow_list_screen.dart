@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/business_types.dart';
@@ -65,7 +64,8 @@ class _FollowListScreenState extends State<FollowListScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -340,7 +340,7 @@ class _FollowListState extends State<_FollowList> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = _schemeOf(context);
+    final muted = FluentTheme.of(context).resources.textFillColorSecondary;
     final token = context.read<AuthStore>().api.accessToken;
     if (_loading) {
       return const Center(child: ProgressRing());
@@ -359,7 +359,7 @@ class _FollowListState extends State<_FollowList> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.refresh_rounded, size: 18),
+                    const Icon(FluentIcons.refresh, size: 18),
                     const SizedBox(width: 6),
                     Text(UiText.t(context, 'Muat ulang')),
                   ],
@@ -394,7 +394,7 @@ class _FollowListState extends State<_FollowList> {
           child: Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 13, color: muted),
           ),
         ),
       );
@@ -428,7 +428,7 @@ class _FollowListState extends State<_FollowList> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.expand_more_rounded, size: 18),
+                                const Icon(FluentIcons.chevron_down, size: 18),
                                 const SizedBox(width: 6),
                                 Text(
                                   UiText.t(context, 'Muat lagi'),
@@ -503,7 +503,7 @@ class _FollowListState extends State<_FollowList> {
                                           if (account['verified'] == true) ...[
                                             const SizedBox(width: 4),
                                             Icon(
-                                              Icons.verified,
+                                              FluentIcons.verified_brand,
                                               size: 13,
                                               color: context.sekitar.success,
                                             ),
@@ -517,7 +517,7 @@ class _FollowListState extends State<_FollowList> {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: scheme.onSurfaceVariant,
+                                          color: muted,
                                         ),
                                       ),
                                     ],
@@ -586,36 +586,6 @@ void _showUndoBar(
     if (entry.mounted) entry.remove();
   });
 }
-
-class _LocalScheme {
-  _LocalScheme(this.context);
-  final BuildContext context;
-  FluentThemeData get _t => FluentTheme.of(context);
-
-  Color get primary => _t.accentColor.normal;
-  Color get onPrimary => _t.accentColor.basedOnLuminance();
-  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
-  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
-  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
-  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
-  Color get tertiary => context.sekitar.accent;
-  Color get onSurface => _t.resources.textFillColorPrimary;
-  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
-  Color get surface => _t.micaBackgroundColor;
-  Color get surfaceContainer => _t.cardColor;
-  Color get surfaceContainerLow =>
-      _t.resources.cardBackgroundFillColorSecondary;
-  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
-  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
-  Color get outline => _t.resources.controlStrokeColorDefault;
-  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
-  Color get error => context.sekitar.danger;
-  Color get errorContainer => context.sekitar.dangerContainer;
-  Color get onErrorContainer => context.sekitar.onDangerContainer;
-  Color get shadow => _t.shadowColor;
-}
-
-_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
 
 class _Refreshable extends StatefulWidget {
   const _Refreshable({required this.onRefresh, required this.child});

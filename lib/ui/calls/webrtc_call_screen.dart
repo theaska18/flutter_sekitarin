@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:provider/provider.dart';
 
@@ -496,7 +495,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
     final views = <_RemoteView>[];
     var index = 0;
     for (final renderer in _client.activeVideoRenderers) {
-      final streamId = '${renderer.srcObject?.id ?? ''}';
+      final rawStreamId = renderer.srcObject?.id;
+      final streamId = rawStreamId ?? '';
       final owner = owners[streamId] ?? '';
       final name = _client.nameForOwner(owner);
       views.add(
@@ -1392,7 +1392,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                           ),
                           const SizedBox(width: 8),
                           Icon(
-                            _connected ? FluentIcons.circle_fill : Icons.wifi_off,
+                            _connected ? FluentIcons.circle_fill : FluentIcons.plug_disconnected,
                             size: _connected ? 7 : 12,
                             color: _connected ? _success : _danger,
                           ),
@@ -1504,7 +1504,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
             right: 0,
             child: Center(
               child: _pill(
-                icon: Icons.wifi_tethering,
+                icon: FluentIcons.wifi,
                 color: _accent,
                 text: UiText.t(context, 'Menghubungkan…'),
               ),
@@ -1761,7 +1761,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
               label,
               style: TextStyle(
                 color: onTap == null ? Color(0x61FFFFFF) : Color(0xB3FFFFFF),
-                fontSize: 9,
+                fontSize: 10,
               ),
             ),
           ],
@@ -2097,7 +2097,11 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
       isScrollControlled: true,
       builder: (sheetContext) {
         return Container(
-          color: _surface,
+          decoration: BoxDecoration(
+            color: _surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: SafeArea(
           child: SingleChildScrollView(
             child: Column(
@@ -2168,7 +2172,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   leading: Icon(
                     _layout == _CallLayout.grid
                         ? FluentIcons.completed
-                        : Icons.grid_view,
+                        : FluentIcons.grid_view_small,
                     color:
                         _layout == _CallLayout.grid ? _accent : Color(0xB3FFFFFF),
                   ),
@@ -2194,7 +2198,7 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                   leading: Icon(
                     _layout == _CallLayout.spotlight
                         ? FluentIcons.completed
-                        : Icons.highlight_alt,
+                        : FluentIcons.highlight,
                     color: _layout == _CallLayout.spotlight
                         ? _accent
                         : Color(0xB3FFFFFF),
@@ -2221,8 +2225,8 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
                 ListTile(
                   leading: Icon(
                     _screenSharing
-                        ? Icons.stop_screen_share
-                        : Icons.screen_share,
+                        ? FluentIcons.stop_solid
+                        : FluentIcons.screen_cast,
                     color: _screenSharing ? _accent : Color(0xB3FFFFFF),
                   ),
                   title: Text(
@@ -2318,7 +2322,11 @@ class _WebrtcCallScreenState extends State<WebrtcCallScreen> {
         final peers = _remoteViews;
         final names = _peerNames;
         return Container(
-          color: _surface,
+          decoration: BoxDecoration(
+            color: _surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),

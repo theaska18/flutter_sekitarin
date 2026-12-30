@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,10 +12,13 @@ class _MiniApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: LocaleController.instance,
-      builder: (context, _) => MaterialApp(
+      builder: (context, _) => FluentApp(
         locale: LocaleController.instance.locale,
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: [
+          ...AppLocalizations.localizationsDelegates,
+          FluentLocalizations.delegate,
+        ],
         localeListResolutionCallback: (locales, supported) {
           for (final locale in locales ?? const <Locale>[]) {
             for (final candidate in supported) {
@@ -27,8 +30,8 @@ class _MiniApp extends StatelessWidget {
           return const Locale(LocaleController.fallbackLanguage);
         },
         home: Builder(
-          builder: (context) => Scaffold(
-            body: Text(AppLocalizations.of(context).signIn),
+          builder: (context) => Center(
+            child: Text(AppLocalizations.of(context).signIn),
           ),
         ),
       ),

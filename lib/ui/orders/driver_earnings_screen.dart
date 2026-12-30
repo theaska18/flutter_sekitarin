@@ -2,7 +2,6 @@
 import 'dart:io';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
@@ -478,6 +477,8 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
       builder: (sheetContext) {
         String row(String label, String value) => '$label: $value';
         return SafeArea(
+          top: false,
+          bottom: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
             child: Column(
@@ -573,11 +574,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
-                color: _available < 0
-                    ? (FluentTheme.of(context).brightness == Brightness.dark
-                          ? context.sekitar.danger
-                          : context.sekitar.danger)
-                    : null,
+                color: _available < 0 ? context.sekitar.danger : null,
               ),
             ),
             if (_debt > 0) ...[
@@ -587,9 +584,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: FluentTheme.of(context).brightness == Brightness.dark
-                      ? context.sekitar.danger
-                      : context.sekitar.danger,
+                  color: context.sekitar.danger,
                 ),
               ),
               Text(
@@ -604,7 +599,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.payments_outlined, size: 18),
+                    const Icon(FluentIcons.payment_card, size: 18),
                     const SizedBox(width: 6),
                     Text(_t('Bayar hutang')),
                   ],
@@ -624,12 +619,17 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                     ),
                   ),
                 ),
-                Text(
-                  '${_t('Sudah dicairkan')}: '
-                  '${formatMoney(_currency, (_summary['paid'] as num?) ?? 0)}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: scheme.onSurfaceVariant,
+                Flexible(
+                  child: Text(
+                    '${_t('Sudah dicairkan')}: '
+                    '${formatMoney(_currency, (_summary['paid'] as num?) ?? 0)}',
+                    maxLines: 2,
+                    textAlign: TextAlign.end,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -720,7 +720,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
                 message: _t('Tampilkan'),
                 child: IconButton(
                   icon: Icon(
-                    _hideAccount ? Icons.visibility : Icons.visibility_off,
+                    _hideAccount ? FluentIcons.red_eye : FluentIcons.hide,
                     size: 18,
                   ),
                   onPressed: () => setState(() => _hideAccount = !_hideAccount),
@@ -924,9 +924,11 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     final left = <Widget>[
       if (_error != null)
         Card(
+          margin: EdgeInsets.zero,
+          padding: EdgeInsets.zero,
           backgroundColor: scheme.errorContainer,
           child: ListTile(
-            leading: Icon(Icons.error_outline, color: scheme.onErrorContainer),
+            leading: Icon(FluentIcons.error, color: scheme.onErrorContainer),
             title: Text(_error!),
             trailing: Button(onPressed: _load, child: Text(_t('Coba lagi'))),
           ),
@@ -949,7 +951,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             message: _t('Segarkan'),
             child: IconButton(
               onPressed: _load,
-              icon: const Icon(Icons.refresh, size: 18),
+              icon: const Icon(FluentIcons.refresh, size: 18),
             ),
           ),
         ],
@@ -999,7 +1001,8 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -1009,7 +1012,7 @@ class _DriverEarningsScreenState extends State<DriverEarningsScreen> {
             message: _t('Ekspor'),
             child: IconButton(
               onPressed: _loading ? null : _exportStatement,
-              icon: const Icon(Icons.ios_share),
+              icon: const Icon(FluentIcons.share),
             ),
           ),
         ],

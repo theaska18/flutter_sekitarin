@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:intl/intl.dart';
@@ -43,6 +42,7 @@ import '../fluent/theme.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Shared max content width for the business dashboard header and lists so
 /// tablets keep a readable column instead of stretching rows edge to edge.
@@ -259,7 +259,12 @@ class _BusinessScreenState extends State<BusinessScreen> {
       FluentPageRoute<void>(
         builder: (_) => AppScaffold(
           appBar: AppBar(
-            title: Text(AppLocalizations.of(context).settingsTitle),
+            leading: businessBackButton(context),
+            title: Text(
+              AppLocalizations.of(context).settingsTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           body: const SettingsScreen(highlightRealtimeLocation: true),
         ),
@@ -279,13 +284,13 @@ class _BusinessScreenState extends State<BusinessScreen> {
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
       decoration: BoxDecoration(
         color: tone.bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: tone.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.warning_amber_rounded, size: 20, color: tone.icon),
+          Icon(FluentIcons.warning, size: 20, color: tone.icon),
           const SizedBox(width: 9),
           Expanded(
             child: Column(
@@ -455,7 +460,10 @@ class _BusinessScreenState extends State<BusinessScreen> {
             builder: (context, scrolled, _) => Container(
               decoration: BoxDecoration(
                 color: scheme.surface.withValues(alpha: 0.68),
-                borderRadius: BorderRadius.circular(26),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                ),
                 boxShadow: scrolled
                     ? [
                         BoxShadow(
@@ -467,12 +475,12 @@ class _BusinessScreenState extends State<BusinessScreen> {
                     : null,
               ),
               clipBehavior: Clip.antiAlias,
-              padding: const EdgeInsets.all(2),
+              padding: const EdgeInsets.all(3),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final tabs = <Widget>[
                     _BusinessTab(
-                      icon: Icons.receipt_long_outlined,
+                      icon: FluentIcons.receipt_check,
                       label: UiText.t(context, 'Pesanan'),
                       badge: (_summary['active'] as int?) ?? 0,
                       selected: _tab == 0,
@@ -484,7 +492,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                     ),
                     if (hasBroadcast)
                       _BusinessTab(
-                        icon: Icons.campaign_outlined,
+                        icon: FluentIcons.campaign_template,
                         label: AppLocalizations.of(context).broadcastTab,
                         badge: broadcastOffersCount.value,
                         selected: _tab == 1,
@@ -495,7 +503,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                         },
                       ),
                     _BusinessTab(
-                      icon: Icons.storefront_outlined,
+                      icon: FluentIcons.shop,
                       label: AppLocalizations.of(context).sectionAccount,
                       selected: _tab == accountsTab,
                       onTap: () {
@@ -504,7 +512,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                       },
                     ),
                     _BusinessTab(
-                      icon: Icons.bar_chart_outlined,
+                      icon: FluentIcons.bar_chart4,
                       label: UiText.t(context, 'Laporan'),
                       selected: _tab == reportTab,
                       onTap: () {
@@ -513,7 +521,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                       },
                     ),
                     _BusinessTab(
-                      icon: Icons.star_outline,
+                      icon: FluentIcons.favorite_star,
                       label: UiText.t(context, 'Rating'),
                       selected: _tab == ratingTab,
                       onTap: () {
@@ -667,7 +675,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                     ),
                     if (verified) ...[
                       const SizedBox(width: 3),
-                      Icon(Icons.verified,
+                      Icon(FluentIcons.verified_brand,
                           size: 13, color: context.sekitar.success),
                     ],
                   ],
@@ -702,7 +710,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                               style: TextStyle(
                                   fontSize: 9.5, color: statusColor),
                             ),
-                            Icon(Icons.schedule, size: 10, color: statusColor),
+                            Icon(FluentIcons.clock, size: 10, color: statusColor),
                             const SizedBox(width: 2),
                             LiveTimeRemaining(
                               expiresAt: activeUntil,
@@ -740,8 +748,8 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                         children: [
                           Icon(
                             fixed
-                                ? Icons.place_outlined
-                                : Icons.my_location_outlined,
+                                ? FluentIcons.location
+                                : FluentIcons.location_fill,
                             size: 11,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -786,14 +794,14 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
           Tooltip(
             message: l10n.businessSettings,
             child: IconButton(
-              icon: const Icon(Icons.more_vert, size: 20),
+              icon: const Icon(FluentIcons.more_vertical, size: 20),
               onPressed: () async {
                 final value = await _showActionMenu<String>(context, [
                   (
                     value: 'manage',
                     child: Row(
                       children: [
-                        const Icon(Icons.inventory_2_outlined, size: 18),
+                        const Icon(FluentIcons.package, size: 18),
                         const SizedBox(width: 10),
                         Text(l10n.manageCatalog),
                       ],
@@ -803,7 +811,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                     value: 'settings',
                     child: Row(
                       children: [
-                        const Icon(Icons.place_outlined, size: 18),
+                        const Icon(FluentIcons.location, size: 18),
                         const SizedBox(width: 10),
                         Text(l10n.businessSettings),
                       ],
@@ -813,7 +821,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                     value: 'verify',
                     child: Row(
                       children: [
-                        const Icon(Icons.verified_user_outlined, size: 18),
+                        const Icon(FluentIcons.shield, size: 18),
                         const SizedBox(width: 10),
                         Text(UiText.t(context, 'Verifikasi bisnis')),
                       ],
@@ -836,7 +844,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
             ),
           ),
           Icon(
-            Icons.chevron_right,
+            FluentIcons.chevron_right,
             size: 15,
             color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
           ),
@@ -847,7 +855,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
       return Container(
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           border:
               Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
         ),
@@ -958,7 +966,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.add_business_outlined, size: 18),
+                const Icon(FluentIcons.shop, size: 18),
                 const SizedBox(width: 6),
                 Text(
                   l10n.addBusiness,
@@ -1100,7 +1108,13 @@ class _BusinessTab extends StatelessWidget {
                     color: selected
                         ? scheme.secondaryContainer
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
+                    border: selected
+                        ? Border.all(
+                            color: scheme.primary.withValues(alpha: 0.35),
+                            width: 0.5,
+                          )
+                        : null,
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -1286,7 +1300,7 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.arrow_forward, size: 16),
+                      const Icon(FluentIcons.chevron_right, size: 16),
                       const SizedBox(width: 6),
                       Text(UiText.t(context, 'Tarik saldo')),
                     ],
@@ -1333,8 +1347,8 @@ class _PayoutBalanceCardState extends State<_PayoutBalanceCard> {
                     children: [
                       Icon(
                         (entry['net'] as num? ?? 0) < 0
-                            ? Icons.remove_circle_outline
-                            : Icons.add_circle_outline,
+                            ? FluentIcons.remove
+                            : FluentIcons.add,
                         size: 15,
                         color: (entry['net'] as num? ?? 0) < 0
                             ? scheme.error
@@ -1854,7 +1868,7 @@ class _BusinessReportState extends State<_BusinessReport> {
             padding: const pw.EdgeInsets.fromLTRB(12, 10, 12, 10),
             decoration: pw.BoxDecoration(
               color: teal,
-              borderRadius: pw.BorderRadius.circular(6),
+              borderRadius: pw.BorderRadius.circular(4),
             ),
             child: pw.Row(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -2388,7 +2402,7 @@ class _BusinessReportState extends State<_BusinessReport> {
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
       ),
       child: Column(
@@ -2434,7 +2448,7 @@ class _BusinessReportState extends State<_BusinessReport> {
               child: Center(
                 child: Column(
                   children: [
-                    Icon(Icons.bar_chart_outlined,
+                    Icon(FluentIcons.bar_chart4,
                         size: 30, color: scheme.onSurfaceVariant),
                     const SizedBox(height: 4),
                     Text(
@@ -2578,6 +2592,7 @@ class _BusinessReportState extends State<_BusinessReport> {
     await showAppSheet<void>(
       context: context,
       builder: (sheetContext) => SafeArea(
+        top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
@@ -2792,7 +2807,7 @@ class _BusinessReportState extends State<_BusinessReport> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.storefront_outlined,
+                  Icon(FluentIcons.shop,
                       size: 16, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 6),
                   ConstrainedBox(
@@ -2807,7 +2822,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                           fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ),
-                  const Icon(Icons.arrow_drop_down, size: 18),
+                  const Icon(FluentIcons.chevron_down, size: 18),
                 ],
               ),
             ),
@@ -3012,23 +3027,23 @@ class _BusinessReportState extends State<_BusinessReport> {
       ..sort((a, b) => b.value.compareTo(a.value));
     final cards = <Widget>[
       _SummaryCard(
-        icon: Icons.pending_actions_outlined,
+        icon: FluentIcons.task_list,
         label: UiText.t(context, 'Order aktif'),
         value: '$activeCount',
       ),
       _SummaryCard(
-        icon: Icons.today_outlined,
+        icon: FluentIcons.calendar,
         label: UiText.t(context, 'Hari ini'),
         value: '$todayCount',
       ),
       _SummaryCard(
-        icon: Icons.payments_outlined,
+        icon: FluentIcons.money,
         label: UiText.t(context, 'Pendapatan'),
         value: formatMoney(currency, todayRevenue),
         hint: UiText.t(context, 'Hari ini'),
       ),
       _SummaryCard(
-        icon: Icons.star_outline,
+        icon: FluentIcons.favorite_star,
         label: UiText.t(context, 'Rating'),
         value: ratingValue.toStringAsFixed(1),
         hint: ratingCount > 0
@@ -3167,7 +3182,7 @@ class _BusinessReportState extends State<_BusinessReport> {
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -3206,7 +3221,7 @@ class _BusinessReportState extends State<_BusinessReport> {
       padding: const EdgeInsets.fromLTRB(10, 2, 6, 4),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
       ),
       child: Column(
@@ -3234,7 +3249,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.add, size: 15),
+                          const Icon(FluentIcons.add, size: 15),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
@@ -3254,14 +3269,14 @@ class _BusinessReportState extends State<_BusinessReport> {
               Tooltip(
                 message: UiText.t(context, 'Atur target'),
                 child: IconButton(
-                  icon: const Icon(Icons.flag_outlined, size: 18),
+                  icon: const Icon(FluentIcons.flag, size: 18),
                   onPressed: _editTarget,
                 ),
               ),
               Tooltip(
                 message: UiText.t(context, 'Atur biaya'),
                 child: IconButton(
-                  icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                  icon: const Icon(FluentIcons.receipt_check, size: 18),
                   onPressed: _editExpense,
                 ),
               ),
@@ -3337,7 +3352,7 @@ class _BusinessReportState extends State<_BusinessReport> {
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
       ),
       child: Column(
@@ -3377,15 +3392,15 @@ class _BusinessReportState extends State<_BusinessReport> {
             spacing: 6,
             runSpacing: 4,
             children: [
-              payChip(Icons.payments_outlined, UiText.t(context, 'Tunai'),
+              payChip(FluentIcons.money, UiText.t(context, 'Tunai'),
                   cashCount,
                   scheme.brightness == Brightness.dark
                       ? context.sekitar.success
                       : context.sekitar.successText),
-              payChip(Icons.account_balance_outlined,
+              payChip(FluentIcons.bank,
                   UiText.t(context, 'Transfer'), transferCount, scheme.primary),
               payChip(
-                  Icons.schedule,
+                  FluentIcons.clock,
                   UiText.t(context, 'Belum dibayar'),
                   unpaidCount,
                   scheme.brightness == Brightness.dark
@@ -3577,7 +3592,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                                       message: UiText.t(context, 'Muat ulang'),
                                       child: IconButton(
                                         icon: const Icon(
-                                            Icons.refresh, size: 18),
+                                            FluentIcons.refresh, size: 18),
                                         onPressed: onRefresh,
                                       ),
                                     ),
@@ -3598,7 +3613,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                                     contentPadding: const EdgeInsets.symmetric(
                                         horizontal: 12),
                                     leading: const Icon(
-                                        Icons.picture_as_pdf_outlined),
+                                        FluentIcons.pdf),
                                     title: Text(
                                       UiText.t(context, 'Unduh PDF'),
                                       style: const TextStyle(
@@ -3611,7 +3626,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                                       style: const TextStyle(fontSize: 10.5),
                                     ),
                                     trailing:
-                                        const Icon(Icons.download, size: 18),
+                                        const Icon(FluentIcons.download, size: 18),
                                     onPressed: () => _downloadPdf(context),
                                   ),
                                 ),
@@ -3623,7 +3638,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                                     contentPadding: const EdgeInsets.symmetric(
                                         horizontal: 12),
                                     leading:
-                                        const Icon(Icons.table_view_outlined),
+                                        const Icon(FluentIcons.table),
                                     title: Text(
                                       UiText.t(context, 'Unduh CSV'),
                                       style: const TextStyle(
@@ -3635,7 +3650,7 @@ class _BusinessReportState extends State<_BusinessReport> {
                                       style: const TextStyle(fontSize: 10.5),
                                     ),
                                     trailing:
-                                        const Icon(Icons.download, size: 18),
+                                        const Icon(FluentIcons.download, size: 18),
                                     onPressed: () => _downloadCsv(context),
                                   ),
                                 ),
@@ -3698,48 +3713,22 @@ class _BusinessReportState extends State<_BusinessReport> {
                     Tooltip(
                       message: UiText.t(context, 'Muat ulang'),
                       child: IconButton(
-                        icon: const Icon(Icons.refresh, size: 18),
+                        icon: const Icon(FluentIcons.refresh, size: 18),
                         onPressed: onRefresh,
                       ),
                     ),
-                    Button(
-                      onPressed: () => _downloadCsv(context),
-                      style: const ButtonStyle(
-                        padding: WidgetStatePropertyAll(
-                          EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.table_view_outlined, size: 18),
-                          const SizedBox(width: 6),
-                          Text(
-                            UiText.t(context, 'Unduh CSV'),
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w600),
-                          ),
-                        ],
+                    Tooltip(
+                      message: UiText.t(context, 'Unduh CSV'),
+                      child: IconButton(
+                        onPressed: () => _downloadCsv(context),
+                        icon: const Icon(FluentIcons.table, size: 18),
                       ),
                     ),
-                    Button(
-                      onPressed: () => _downloadPdf(context),
-                      style: const ButtonStyle(
-                        padding: WidgetStatePropertyAll(
-                          EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                          const SizedBox(width: 6),
-                          Text(
-                            UiText.t(context, 'Unduh PDF'),
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w600),
-                          ),
-                        ],
+                    Tooltip(
+                      message: UiText.t(context, 'Unduh PDF'),
+                      child: IconButton(
+                        onPressed: () => _downloadPdf(context),
+                        icon: const Icon(FluentIcons.pdf, size: 18),
                       ),
                     ),
                   ],
@@ -3791,7 +3780,7 @@ class _SummaryCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: Column(
@@ -4488,15 +4477,15 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         status == 'ditawar' && '${order['last_offer_by']}' == 'driver';
     if (status == 'terkirim' || status == 'ditawar') {
       if (order['requester_price'] != null) {
-        icon('accept', Icons.check_circle_outline, 'Setuju', primary: true);
+        icon('accept', FluentIcons.check_mark, 'Setuju', primary: true);
       }
       if (!waiting) {
-        icon('offer', Icons.price_change_outlined, 'Tawar');
+        icon('offer', FluentIcons.money, 'Tawar');
       }
-      icon('cancel', Icons.close, 'Batal', danger: true);
+      icon('cancel', FluentIcons.cancel, 'Batal', danger: true);
     } else if (status == 'disetujui') {
-      icon('finish', Icons.flag_outlined, 'Selesai', primary: true);
-      icon('cancel', Icons.close, 'Batal', danger: true);
+      icon('finish', FluentIcons.flag, 'Selesai', primary: true);
+      icon('cancel', FluentIcons.cancel, 'Batal', danger: true);
     }
     final paid = '${order['payment_status'] ?? 'unpaid'}' == 'paid' ||
         '${order['payment_record_status'] ?? ''}' == 'paid';
@@ -4519,7 +4508,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.payments_outlined, size: 18, color: cashColor),
+            Icon(FluentIcons.money, size: 18, color: cashColor),
             const SizedBox(width: 6),
             Text(
               UiText.t(context, 'Lunas tunai'),
@@ -4754,7 +4743,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           Tooltip(
             message: UiText.t(context, 'Muat ulang'),
             child: IconButton(
-              icon: const Icon(Icons.refresh, size: 18),
+              icon: const Icon(FluentIcons.refresh, size: 18),
               onPressed: _refresh,
             ),
           ),
@@ -4772,8 +4761,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                         children: [
                           Icon(
                             _businessFilter == null
-                                ? Icons.check
-                                : Icons.storefront_outlined,
+                                ? FluentIcons.check_mark
+                                : FluentIcons.shop,
                             size: 18,
                           ),
                           const SizedBox(width: 8),
@@ -4788,8 +4777,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                           children: [
                             Icon(
                               _businessFilter == account['account_id']
-                                  ? Icons.check
-                                  : Icons.storefront_outlined,
+                                  ? FluentIcons.check_mark
+                                  : FluentIcons.shop,
                               size: 18,
                             ),
                             const SizedBox(width: 8),
@@ -4816,15 +4805,15 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     color: _businessFilter == null
                         ? scheme.surfaceContainerHigh
                         : scheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: scheme.outlineVariant.withValues(alpha: 0.8),
                     ),
                   ),
                   child: Icon(
                     _businessFilter == null
-                        ? Icons.storefront_outlined
-                        : Icons.filter_alt,
+                        ? FluentIcons.shop
+                        : FluentIcons.filter,
                     size: 20,
                     color: _businessFilter == null
                         ? scheme.onSurfaceVariant
@@ -4845,7 +4834,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     required String title,
     required String subtitle,
     String? actionLabel,
-    IconData actionIcon = Icons.refresh,
+    IconData actionIcon = FluentIcons.refresh,
     VoidCallback? onAction,
   }) {
     final scheme = _Scheme(context);
@@ -4950,7 +4939,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         context,
         _stateMessage(
           context,
-          icon: Icons.cloud_off_outlined,
+          icon: FluentIcons.cloud_not_synced,
           title: UiText.t(context, 'Gagal memuat pesanan'),
           subtitle: UiText.t(context, 'Periksa koneksi lalu coba lagi.'),
           actionLabel: UiText.t(context, 'Coba lagi'),
@@ -4964,11 +4953,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           context,
           _stateMessage(
             context,
-            icon: Icons.search_off,
+            icon: FluentIcons.search,
             title: UiText.t(context, 'Tidak ada pesanan yang cocok'),
             subtitle: UiText.t(context, 'Ubah kata kunci atau hapus filter.'),
             actionLabel: UiText.t(context, 'Hapus filter'),
-            actionIcon: Icons.filter_alt_off_outlined,
+            actionIcon: FluentIcons.remove_filter,
             onAction: _clearFilters,
           ),
         );
@@ -4977,7 +4966,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         context,
         _stateMessage(
           context,
-          icon: Icons.receipt_long_outlined,
+          icon: FluentIcons.receipt_check,
           title: UiText.t(context, 'Belum ada pesanan'),
           subtitle: UiText.t(context, 'Pesanan baru akan muncul di sini.'),
         ),
@@ -5183,7 +5172,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   _tagChip(
                     label: '${UiText.t(context, 'Bisnis')}: $businessLabel',
                     color: scheme.onSurfaceVariant,
-                    icon: Icons.storefront_outlined,
+                    icon: FluentIcons.shop,
                     fontSize: 11,
                   ),
                 if (status == 'selesai')
@@ -5192,7 +5181,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                         ? '$rating'
                         : UiText.t(context, 'Belum dinilai'),
                     color: scheme.onSurfaceVariant,
-                    icon: Icons.star_outline,
+                    icon: FluentIcons.favorite_star,
                     fontSize: 11,
                   ),
               ],
@@ -5223,8 +5212,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                       children: [
                         Icon(
                           active
-                              ? Icons.directions_outlined
-                              : Icons.map_outlined,
+                              ? FluentIcons.map_directions
+                              : FluentIcons.map_pin,
                           size: 18,
                         ),
                         const SizedBox(width: 6),
@@ -5242,7 +5231,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.chat_bubble_outline, size: 18),
+                      const Icon(FluentIcons.comment, size: 18),
                       const SizedBox(width: 6),
                       Text(
                         UiText.t(context, 'Chat'),
@@ -5262,7 +5251,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.flag_outlined,
+                        Icon(FluentIcons.flag,
                             size: 18, color: scheme.primary),
                         const SizedBox(width: 6),
                         Text(
@@ -5283,7 +5272,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.close, size: 18, color: scheme.error),
+                        Icon(FluentIcons.cancel, size: 18, color: scheme.error),
                         const SizedBox(width: 6),
                         Text(
                           UiText.t(context, 'Batal'),
@@ -5305,7 +5294,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.payments_outlined,
+                        Icon(FluentIcons.money,
                             size: 18, color: cashColor),
                         const SizedBox(width: 6),
                         Text(
@@ -5804,10 +5793,10 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         children: [
           Icon(
             paid
-                ? Icons.check_circle_outline
+                ? FluentIcons.check_mark
                 : failed
-                    ? Icons.error_outline
-                    : Icons.payments_outlined,
+                    ? FluentIcons.error
+                    : FluentIcons.money,
             size: 13,
             color: color,
           ),
@@ -6003,7 +5992,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     _tagChip(
                       label: '${UiText.t(context, 'Bisnis')}: $businessName',
                       color: scheme.onSurfaceVariant,
-                      icon: Icons.storefront_outlined,
+                      icon: FluentIcons.shop,
                       fontSize: 11,
                     ),
                   if (status == 'completed')
@@ -6012,7 +6001,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                           ? '$rating'
                           : UiText.t(context, 'Belum dinilai'),
                       color: scheme.onSurfaceVariant,
-                      icon: Icons.star_outline,
+                      icon: FluentIcons.favorite_star,
                       fontSize: 11,
                     ),
                 ],
@@ -6040,7 +6029,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.map_outlined, size: 18),
+                          const Icon(FluentIcons.map_pin, size: 18),
                           const SizedBox(width: 6),
                           Text(
                             UiText.t(context, 'Rute'),
@@ -6058,7 +6047,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.chat_bubble_outline, size: 18),
+                        const Icon(FluentIcons.comment, size: 18),
                         const SizedBox(width: 6),
                         Text(
                           UiText.t(context, 'Chat'),
@@ -6182,10 +6171,10 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         children: [
           Icon(
               paid
-                  ? Icons.check_circle_outline
+                  ? FluentIcons.check_mark
                   : failed
-                      ? Icons.error_outline
-                      : Icons.payments_outlined,
+                      ? FluentIcons.error
+                      : FluentIcons.money,
               size: 13,
               color: color),
           const SizedBox(width: 4),
@@ -6336,7 +6325,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   _tagChip(
                     label: '${UiText.t(context, 'Bisnis')}: $businessLabel',
                     color: scheme.onSurfaceVariant,
-                    icon: Icons.storefront_outlined,
+                    icon: FluentIcons.shop,
                     fontSize: 11,
                   ),
                 if (status == 'selesai')
@@ -6345,7 +6334,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                         ? '$rating'
                         : UiText.t(context, 'Belum dinilai'),
                     color: scheme.onSurfaceVariant,
-                    icon: Icons.star_outline,
+                    icon: FluentIcons.favorite_star,
                     fontSize: 11,
                   ),
               ],
@@ -6385,8 +6374,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                       children: [
                         Icon(
                           status == 'disetujui'
-                              ? Icons.directions
-                              : Icons.route_outlined,
+                              ? FluentIcons.map_directions
+                              : FluentIcons.map_directions,
                           size: 18,
                           color: status == 'disetujui' ? scheme.primary : null,
                         ),
@@ -6409,7 +6398,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.chat_bubble_outline, size: 18),
+                      const Icon(FluentIcons.comment, size: 18),
                       const SizedBox(width: 6),
                       Text(
                         UiText.t(context, 'Chat'),
@@ -6703,7 +6692,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -6728,7 +6717,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                       ),
                       Padding(
                         padding: EdgeInsets.only(left: 3, bottom: 2),
-                        child: Icon(Icons.star, color: amber, size: 17),
+                        child: Icon(FluentIcons.favorite_star_fill, color: amber, size: 17),
                       ),
                     ],
                   ),
@@ -6738,10 +6727,10 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                       for (var i = 1; i <= 5; i++)
                         Icon(
                           average >= i
-                              ? Icons.star
+                              ? FluentIcons.favorite_star_fill
                               : (average >= i - 0.5
-                                  ? Icons.star_half
-                                  : Icons.star_border),
+                                  ? FluentIcons.favorite_star
+                                  : FluentIcons.favorite_star),
                           size: 12,
                           color: amber,
                         ),
@@ -6836,7 +6825,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.storefront_outlined,
+                          Icon(FluentIcons.shop,
                               size: 13, color: scheme.onSurfaceVariant),
                           const SizedBox(width: 4),
                           ConstrainedBox(
@@ -6854,7 +6843,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                                   fontSize: 11, fontWeight: FontWeight.w600),
                             ),
                           ),
-                          const Icon(Icons.arrow_drop_down, size: 16),
+                          const Icon(FluentIcons.chevron_down, size: 16),
                         ],
                       ),
                     ),
@@ -6894,7 +6883,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                 ),
               ),
             ),
-            Icon(Icons.star, size: 9, color: amber),
+            Icon(FluentIcons.favorite_star_fill, size: 9, color: amber),
             const SizedBox(width: 5),
             Expanded(
               child: ClipRRect(
@@ -6986,7 +6975,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                       _tagChip(
                         label: bizName,
                         color: scheme.primary,
-                        icon: Icons.storefront_outlined,
+                        icon: FluentIcons.shop,
                         fontSize: 9.5,
                       ),
                     ],
@@ -6997,7 +6986,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                   children: [
                     for (var i = 1; i <= 5; i++)
                       Icon(
-                        i <= rating ? Icons.star : Icons.star_border,
+                        i <= rating ? FluentIcons.favorite_star_fill : FluentIcons.favorite_star,
                         size: 12,
                         color: i <= rating
                             ? amber
@@ -7025,7 +7014,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              replied ? Icons.edit_outlined : Icons.reply,
+                              replied ? FluentIcons.edit : FluentIcons.reply,
                               size: 14,
                             ),
                             const SizedBox(width: 6),
@@ -7067,7 +7056,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.storefront, size: 12, color: scheme.primary),
+                        Icon(FluentIcons.shop, size: 12, color: scheme.primary),
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
@@ -7145,7 +7134,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
           child: Column(
             children: [
               Icon(
-                Icons.rate_review_outlined,
+                FluentIcons.comment,
                 size: 38,
                 color: scheme.onSurfaceVariant,
               ),
@@ -7188,7 +7177,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
         Tooltip(
           message: UiText.t(context, 'Muat ulang'),
           child: IconButton(
-            icon: const Icon(Icons.refresh, size: 18),
+            icon: const Icon(FluentIcons.refresh, size: 18),
             onPressed: _load,
           ),
         ),

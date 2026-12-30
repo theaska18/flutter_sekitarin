@@ -1,14 +1,12 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 import 'package:qr/qr.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../theme.dart';
-import '../widgets/fluent/app_buttons.dart';
 
 /// Web login via QR: shows a short-lived QR that a signed-in phone approves.
 class QrLoginPanel extends StatefulWidget {
@@ -224,7 +222,7 @@ class _QrLoginPanelState extends State<QrLoginPanel> {
         else
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Icon(Icons.qr_code_2,
+            child: Icon(FluentIcons.q_r_code,
                 size: 72, color: theme.resources.controlStrokeColorDefault),
           ),
         if (_error != null && !_approved) ...[
@@ -238,12 +236,7 @@ class _QrLoginPanelState extends State<QrLoginPanel> {
         if (!_approved && !_loading && _qrData != null) ...[
           const SizedBox(height: 8),
           if (_expired || _error != null)
-            AppButton(
-              style: AppButtonStyle.outlined,
-              onPressed: _start,
-              icon: const Icon(FluentIcons.refresh, size: 16),
-              label: UiText.t(context, 'Buat QR baru'),
-            )
+            OutlinedButton(onPressed: _start, child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(FluentIcons.refresh, size: 16), const SizedBox(width: 6), Flexible(child: Text(UiText.t(context, 'Buat QR baru'), overflow: TextOverflow.ellipsis))]))
           else
             Text(
               '${UiText.t(context, 'Berlaku')} ${_countdown()}',

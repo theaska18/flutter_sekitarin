@@ -1,11 +1,11 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Advanced business analytics: period comparison, customers retention,
 /// top products, outlet split, and peak hours.
@@ -140,6 +140,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     });
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Text(
           widget.accountName.isEmpty
               ? UiText.t(context, 'Analitik bisnis')
@@ -299,7 +300,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                   ListTile(
                                     contentPadding:
                                         const EdgeInsets.symmetric(horizontal: 12),
-                                    leading: const Icon(Icons.storefront_outlined, size: 18),
+                                    leading: const Icon(FluentIcons.shop, size: 18),
                                     title: Text(
                                       '${raw['name'] ?? ''}',
                                       style: const TextStyle(fontSize: 12.5),

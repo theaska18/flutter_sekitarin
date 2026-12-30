@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
@@ -9,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import '../../l10n/ui_text.dart';
 import '../fluent/theme.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 import '../widgets/theme_map_tile_layer.dart';
 
 /// Read-only route preview for a broadcast offer: only the pickup -> drop path
@@ -122,7 +122,9 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
   Widget build(BuildContext context) {
     final scheme = _Scheme(context);
     return AppScaffold(
-      appBar: AppBar(title: Text(UiText.t(context, 'Jalur'))),
+      appBar: AppBar(
+          leading: businessBackButton(context),
+          title: Text(UiText.t(context, 'Jalur'), maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: Stack(
         children: [
           FlutterMap(
@@ -159,7 +161,7 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                       label: widget.pickupLabel ??
                           UiText.t(context, 'Titik awal'),
                       child: Icon(
-                        Icons.trip_origin,
+                        FluentIcons.location_circle,
                         color: context.sekitar.info,
                         size: 28,
                         shadows: [
@@ -178,7 +180,7 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                       label:
                           widget.dropLabel ?? UiText.t(context, 'Tujuan'),
                       child: Icon(
-                        Icons.location_on,
+                        FluentIcons.location_fill,
                         color: context.sekitar.accent,
                         size: 40,
                         shadows: [
@@ -209,7 +211,7 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Container(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(8),
                       color: scheme.surface,
                       boxShadow: const [
                         BoxShadow(
@@ -223,7 +225,7 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                       padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
                       child: Row(
                         children: [
-                          Icon(Icons.route_outlined,
+                          Icon(FluentIcons.map_directions,
                               size: 18, color: scheme.error),
                           const SizedBox(width: 8),
                           Expanded(
@@ -251,7 +253,7 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: scheme.surface.withValues(alpha: 0.88),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(4),
                 ),
                 child: Padding(
                   padding:

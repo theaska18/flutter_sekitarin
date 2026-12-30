@@ -1,7 +1,6 @@
 
 import '../../l10n/ui_text.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_messenger.dart';
@@ -86,7 +85,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
-    return AppScaffold(appBar: AppBar(leading: _iconBtn(tooltip: MaterialLocalizations.of(context).closeButtonTooltip, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)), title: Text(UiText.t(context, 'Buat poll')), actions: [
+    return AppScaffold(appBar: AppBar(leading: _iconBtn(tooltip: FluentLocalizations.of(context).closeButtonLabel, onPressed: () => Navigator.of(context).pop(), icon: const Icon(FluentIcons.cancel)), title: Text(UiText.t(context, 'Buat poll')), actions: [
           Padding(
             padding: const EdgeInsets.only(right: 10),
             child: FilledButton(
@@ -130,7 +129,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                     child: TextBox(controller: _options[i], focusNode: _focus[i], textInputAction: i == _options.length - 1
                           ? TextInputAction.done
                           : TextInputAction.next, placeholder: '${UiText.t(context, 'Pilihan')} ${i + 1}', suffix: _options.length > 2
-                            ? _iconBtn(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18), onPressed: () => _removeOption(i))
+                            ? _iconBtn(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact, icon: const Icon(FluentIcons.cancel, size: 18), onPressed: () => _removeOption(i))
                             : null),
                   ),
                 ],
@@ -143,7 +142,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                 child: Button(style: _buttonStyle(
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ), onPressed: _addOption, child: _btnChild(const Icon(Icons.add, size: 18), Text(UiText.t(context, 'Tambah pilihan')))),
+                  ), onPressed: _addOption, child: _btnChild(const Icon(FluentIcons.add, size: 18), Text(UiText.t(context, 'Tambah pilihan')))),
               ),
             const SizedBox(height: 6),
             Card(child: Column(
@@ -153,13 +152,13 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                       style: const TextStyle(fontSize: 13),
                     ), trailing: ToggleSwitch(checked: _multiple, onChanged: (value) => setState(() => _multiple = value))),
                   const Divider(size: 1),
-                  ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0), leading: const Icon(Icons.visibility_off_outlined, size: 19), title: Text(
+                  ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0), leading: const Icon(FluentIcons.hide, size: 19), title: Text(
                       UiText.t(context, 'Poll anonim'),
                       style: const TextStyle(fontSize: 13),
                     ), trailing: ToggleSwitch(checked: _anonymous, onChanged: (value) => setState(() => _anonymous = value))),
                   const Divider(size: 1),
                   ListTile(contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 0), leading: const Icon(Icons.timer_outlined, size: 19), title: Text(
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 0), leading: const Icon(FluentIcons.timer, size: 19), title: Text(
                       UiText.t(context, 'Batas waktu'),
                       style: const TextStyle(fontSize: 13),
                     ), trailing: ComboBox<int>(

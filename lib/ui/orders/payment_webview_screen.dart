@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -48,7 +47,7 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
     _host = Uri.tryParse(widget.url)?.host;
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.white)
+      ..setBackgroundColor(const Color(0xFFFFFFFF))
       ..setNavigationDelegate(
         NavigationDelegate(
           onProgress: (progress) {
@@ -137,7 +136,8 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
           leading: Tooltip(
             message: _t('Tutup'),
             child: IconButton(
-              icon: const Icon(Icons.close),
+              iconButtonMode: IconButtonMode.small,
+              icon: const Icon(FluentIcons.cancel),
               onPressed: _confirmClose,
             ),
           ),
@@ -145,7 +145,7 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
             Tooltip(
               message: _t('Buka di browser'),
               child: IconButton(
-                icon: const Icon(Icons.open_in_new),
+                icon: const Icon(FluentIcons.open_in_new_window),
                 onPressed: () => launchUrl(
                   Uri.parse(widget.url),
                   mode: LaunchMode.externalApplication,
@@ -165,7 +165,7 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.wifi_off, size: 40),
+                            const Icon(FluentIcons.wifi, size: 40),
                             const SizedBox(height: 12),
                             Text(_t('Gagal memuat halaman pembayaran.')),
                             const SizedBox(height: 12),

@@ -17,7 +17,6 @@ import '../widgets/theme_map_tile_layer.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 
@@ -244,9 +243,9 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
     await Navigator.of(context).push(
       FluentPageRoute<void>(
         builder: (_) => AppScaffold(appBar: AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(context).backButtonTooltip,
+          message: backButtonTooltip(context),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ), title: Text(AppLocalizations.of(context).settingsTitle)), body: const SettingsScreen(highlightRealtimeLocation: true)),
@@ -283,13 +282,13 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
     final realtimeOn = auth.backgroundLocation && auth.locationConsent;
     final myId = auth.user?['user_id'];
     return AppScaffold(appBar: AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(context).backButtonTooltip,
+          message: backButtonTooltip(context),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ), title: Text(UiText.t(context, 'Peta • {0}', [widget.title])), actions: [
-          _iconBtn(tooltip: l10n.groupMapActiveMembers, onPressed: _showMembers, icon: const Icon(Icons.people_alt_outlined)),
+          _iconBtn(tooltip: l10n.groupMapActiveMembers, onPressed: _showMembers, icon: const Icon(FluentIcons.people)),
         ]), body: _loading
           ? const Center(child: ProgressRing())
           : Stack(
@@ -342,7 +341,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                   ),
                                 ),
                                 Icon(
-                                  Icons.location_on,
+                                  FluentIcons.location,
                                   size: item['user_id'] == _selectedUserId
                                       ? 40
                                       : 34,
@@ -369,7 +368,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                               child: Row(
                                 children: [
                                   Icon(
-                                    Icons.people_alt_outlined,
+                                    FluentIcons.people,
                                     size: 18,
                                     color:
                                         _schemeOf(context).primary,
@@ -391,7 +390,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 4),
-                                  const Icon(Icons.chevron_right, size: 18),
+                                  const Icon(FluentIcons.chevron_right, size: 18),
                                 ],
                               ),
                             )))
@@ -403,7 +402,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Icon(Icons.warning_amber_rounded,
+                                    Icon(FluentIcons.warning,
                                         size: 20,
                                         color: warningTone(context).icon),
                                     const SizedBox(width: 8),
@@ -426,7 +425,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                       foregroundColor:
                                           warningTone(context).icon,
                                       minimumSize: const Size(0, 44),
-                                    ), child: _btnChild(const Icon(Icons.settings_outlined,
+                                    ), child: _btnChild(const Icon(FluentIcons.settings,
                                         size: 18), Text(l10n.openSettings))),
                                 ),
                               ],
@@ -435,11 +434,11 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                 ),
                 Positioned(
                   right: 16,
-                  bottom: 82,
+                  bottom: 82 + MediaQuery.paddingOf(context).bottom,
                   child: Tooltip(
                     message: UiText.t(context, 'Kembali ke lokasi saya'),
                     child: IconButton(
-                      icon: const Icon(Icons.my_location),
+                      icon: const Icon(FluentIcons.location),
                       onPressed: _centerOnMe,
                     ),
                   ),
@@ -447,15 +446,15 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                 Positioned(
                   left: 16,
                   right: 16,
-                  bottom: 20,
+                  bottom: 20 + MediaQuery.paddingOf(context).bottom,
                   child: FilledButton(onPressed: (_busy || !realtimeOn)
                         ? (realtimeOn ? null : _openRealtimeSettings)
                         : _toggleShare, child: _btnChild(Icon(
                       !realtimeOn
-                          ? Icons.settings_outlined
+                          ? FluentIcons.settings
                           : _sharing
-                              ? Icons.location_off
-                              : Icons.my_location,
+                              ? FluentIcons.location
+                              : FluentIcons.location,
                     ), Text(
                       !realtimeOn
                           ? l10n.groupMapEnableRealtimeFirst

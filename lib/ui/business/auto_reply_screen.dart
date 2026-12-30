@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -9,6 +8,7 @@ import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Keyword auto-replies and quick message templates for a business account.
 class AutoReplyScreen extends StatefulWidget {
@@ -171,19 +171,22 @@ class _AutoReplyScreenState extends State<AutoReplyScreen> {
   Widget build(BuildContext context) {
     final scheme = _Scheme(context);
     return AppScaffold(
-      appBar: AppBar(title: Text(_t('Balasan otomatis'))),
+      appBar: AppBar(
+          leading: businessBackButton(context),
+          title: Text(_t('Balasan otomatis'), maxLines: 1, overflow: TextOverflow.ellipsis)),
       floatingActionButton: FilledButton(
         onPressed: _loading ? null : _add,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.quickreply_outlined, size: 18),
+            const Icon(FluentIcons.reply, size: 18),
             const SizedBox(width: 6),
             Text(_t('Tambah balasan otomatis')),
           ],
         ),
       ),
       body: SafeArea(
+        top: false,
         child: _loading
             ? const Center(child: ProgressRing())
             : ListView(
@@ -234,7 +237,7 @@ class _AutoReplyScreenState extends State<AutoReplyScreen> {
                                   Tooltip(
                                     message: UiText.t(context, 'Hapus'),
                                     child: IconButton(
-                                      icon: const Icon(Icons.delete_outline,
+                                      icon: const Icon(FluentIcons.delete,
                                           size: 18),
                                       onPressed: () => _delete(item),
                                     ),

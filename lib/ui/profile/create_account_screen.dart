@@ -1,6 +1,5 @@
 // ignore_for_file: unused_element_parameter
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -334,7 +333,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           ),
                         )
                       : Icon(
-                          Icons.photo_camera,
+                          FluentIcons.camera,
                           size: 11,
                           color: scheme.onPrimary,
                         ),
@@ -384,7 +383,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
             message: UiText.t(context, 'Ganti foto usaha'),
             child: IconButton(
               onPressed: _avatarBusy ? null : _pickAvatar,
-              icon: const Icon(Icons.photo_camera_outlined, size: 18),
+              icon: const Icon(FluentIcons.camera, size: 18),
               style: ButtonStyle(
                 backgroundColor: WidgetStatePropertyAll(
                   FluentTheme.of(
@@ -423,7 +422,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         controller: _name,
         textCapitalization: TextCapitalization.words,
         label: UiText.t(context, 'Nama usaha/layanan'),
-        prefixIcon: const Icon(Icons.storefront_outlined),
+        prefixIcon: const Icon(FluentIcons.shop),
         errorText: _nameError,
         onChanged: (_) {
           if (_nameError != null) setState(() => _nameError = null);
@@ -454,7 +453,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           context,
           'Kata kunci agar mudah ditemukan di peta.',
         ),
-        prefixIcon: const Icon(Icons.description_outlined),
+        prefixIcon: const Icon(FluentIcons.document),
       ),
     ];
     final status = <Widget>[
@@ -462,12 +461,12 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       _TField(
         controller: _address,
         label: UiText.t(context, 'Alamat (opsional)'),
-        prefixIcon: const Icon(Icons.home_outlined),
+        prefixIcon: const Icon(FluentIcons.home),
       ),
       const SizedBox(height: 8),
       Row(
         children: [
-          const Icon(Icons.gps_fixed),
+          const Icon(FluentIcons.location),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -510,9 +509,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       else
         Card(
           margin: EdgeInsets.zero,
+          padding: EdgeInsets.zero,
           child: ListTile(
             onPressed: _pickLocation,
-            leading: const Icon(Icons.place_outlined),
+            leading: const Icon(FluentIcons.map_pin),
             title: Text(
               UiText.t(context, 'Titik lokasi tetap'),
               style: const TextStyle(
@@ -527,14 +527,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                         '${_location!.longitude.toStringAsFixed(5)}',
               style: const TextStyle(fontSize: 10.5),
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(FluentIcons.chevron_right),
           ),
         ),
       const SizedBox(height: 10),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, size: 14, color: scheme.onSurfaceVariant),
+          Icon(FluentIcons.info, size: 14, color: scheme.onSurfaceVariant),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -571,7 +571,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 

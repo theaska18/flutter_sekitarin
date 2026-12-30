@@ -3,7 +3,6 @@ import '../../l10n/ui_text.dart';
 import '../../services/direction_service.dart';
 import 'directions_screen.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../theme.dart';
 
 /// App-header indicator for the active route: pulses while a direction is
@@ -65,7 +64,7 @@ class _ActiveDirectionButtonState extends State<ActiveDirectionButton>
                   ),
                 ],
               ),
-              child: Icon(Icons.directions, color: scheme.primary, size: 20),
+              child: Icon(FluentIcons.map_directions, color: scheme.primary, size: 20),
             )),
         );
       },

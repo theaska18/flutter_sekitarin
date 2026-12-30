@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -252,11 +251,16 @@ class _SafetyScreenState extends State<SafetyScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(UiText.t(context, 'Keselamatan & darurat')),
+        title: Text(
+          UiText.t(context, 'Keselamatan & darurat'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 28),
           children: [
             Card(
               backgroundColor: palette.dangerContainer.withValues(alpha: 0.35),
@@ -267,7 +271,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.sos, color: palette.danger),
+                        Icon(FluentIcons.shield_alert, color: palette.danger),
                         const SizedBox(width: 8),
                         Text(
                           UiText.t(context, 'Darurat'),
@@ -277,21 +281,14 @@ class _SafetyScreenState extends State<SafetyScreen> {
                     ),
                     const SizedBox(height: 8),
                     SizedBox(
-                      height: 46,
-                      child: FilledButton(
-                        style: ButtonStyle(
-                          backgroundColor:
-                              WidgetStatePropertyAll(palette.danger),
-                          foregroundColor: WidgetStatePropertyAll(
-                            palette.danger.basedOnLuminance(),
-                          ),
-                        ),
+                      height: 44,
+                      child: AppDangerButton(
                         onPressed: _sosBusy ? null : _sendSos,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.warning_amber_rounded, size: 18),
+                            const Icon(FluentIcons.warning, size: 18),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
@@ -372,7 +369,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.person_add_alt_1, size: 18),
+                      const Icon(FluentIcons.people_add, size: 18),
                       const SizedBox(width: 6),
                       Text(UiText.t(context, 'Tambah kontak')),
                     ],
@@ -428,7 +425,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
                     message: UiText.t(context, 'Hapus'),
                     child: IconButton(
                       iconButtonMode: IconButtonMode.small,
-                      icon: const Icon(Icons.delete_outline, size: 18),
+                      icon: const Icon(FluentIcons.delete, size: 18),
                       onPressed: () => _deleteContact(contact),
                     ),
                   ),
@@ -483,7 +480,7 @@ class ContactsSosList extends StatelessWidget {
                 message: callLabel,
                 child: IconButton(
                   iconButtonMode: IconButtonMode.small,
-                  icon: const Icon(Icons.call, size: 18),
+                  icon: const Icon(FluentIcons.phone, size: 18),
                   onPressed: () => launchUrl(
                     Uri.parse('tel:$phone'),
                     mode: LaunchMode.externalApplication,
@@ -494,7 +491,7 @@ class ContactsSosList extends StatelessWidget {
                 message: smsLabel,
                 child: IconButton(
                   iconButtonMode: IconButtonMode.small,
-                  icon: const Icon(Icons.sms_outlined, size: 18),
+                  icon: const Icon(FluentIcons.message, size: 18),
                   onPressed: () => launchUrl(
                     Uri.parse(
                         'sms:$phone?body=${Uri.encodeComponent(message)}'),

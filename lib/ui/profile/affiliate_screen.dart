@@ -1,6 +1,5 @@
 // ignore_for_file: unused_element_parameter
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -11,7 +10,6 @@ import '../common.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
-import '../theme.dart';
 import '../widgets/fluent/app_messenger.dart';
 
 /// Affiliate program: own code, share link, apply code, and commission stats.
@@ -117,7 +115,8 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = _schemeOf(context);
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor;
     final currency = '${_data['currency'] ?? 'IDR'}';
     final referrals = (_data['referrals'] as List? ?? [])
         .whereType<Map>()
@@ -126,7 +125,8 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -136,13 +136,12 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
             message: _t('Bagikan tautan'),
             child: IconButton(
               onPressed: _data.isEmpty ? null : _share,
-              icon: const Icon(Icons.share_outlined),
+              icon: const Icon(FluentIcons.share),
             ),
           ),
         ],
       ),
-      body: SafeArea(
-        child: _loading
+      body: _loading
             ? const Center(child: ProgressRing())
             : _error != null
             ? Center(
@@ -173,7 +172,7 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                               _t('Kode affiliate Anda'),
                               style: TextStyle(
                                 fontSize: 11,
-                                color: scheme.onSurfaceVariant,
+                                color: theme.resources.textFillColorSecondary,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -193,7 +192,7 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                                   message: _t('Salin'),
                                   child: IconButton(
                                     onPressed: _copyCode,
-                                    icon: const Icon(Icons.copy, size: 18),
+                                    icon: const Icon(FluentIcons.copy, size: 18),
                                   ),
                                 ),
                               ],
@@ -202,7 +201,7 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                               '${_t('Komisi')}: ${_data['commission_percent'] ?? 0}% ${_t('dari komisi platform per order selesai')}',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: scheme.onSurfaceVariant,
+                                color: theme.resources.textFillColorSecondary,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -214,7 +213,7 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(Icons.share, size: 16),
+                                        const Icon(FluentIcons.share, size: 16),
                                         const SizedBox(width: 6),
                                         Text(
                                           _t('Bagikan tautan'),
@@ -232,7 +231,7 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         const Icon(
-                                          Icons.edit_outlined,
+                                          FluentIcons.edit,
                                           size: 16,
                                         ),
                                         const SizedBox(width: 6),
@@ -255,7 +254,7 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                       children: [
                         Expanded(
                           child: _stat(
-                            scheme,
+                            theme,
                             _t('Diundang'),
                             '${_data['invited_count'] ?? 0}',
                           ),
@@ -263,7 +262,7 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _stat(
-                            scheme,
+                            theme,
                             _t('Order'),
                             '${_data['orders_count'] ?? 0}',
                           ),
@@ -271,7 +270,7 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _stat(
-                            scheme,
+                            theme,
                             _t('Total komisi'),
                             formatMoney(
                               currency,
@@ -286,8 +285,8 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: scheme.primaryContainer.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(12),
+                          color: accent.normal.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           '${_t('Anda memakai kode')} ${(_data['applied'] as Map)['code']} · ${(_data['applied'] as Map)['commission_percent']}%',
@@ -312,7 +311,7 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                           ),
                           style: TextStyle(
                             fontSize: 12,
-                            color: scheme.onSurfaceVariant,
+                            color: theme.resources.textFillColorSecondary,
                           ),
                         ),
                       )
@@ -322,7 +321,7 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 4,
                           ),
-                          leading: const Icon(Icons.person_outline, size: 20),
+                          leading: const Icon(FluentIcons.contact, size: 20),
                           title: Text(
                             '${r['display_name'] ?? ''}${'${r['handle'] ?? ''}'.isEmpty ? '' : ' · @${r['handle']}'}',
                             style: const TextStyle(fontSize: 13),
@@ -336,11 +335,10 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
                   ],
                 ),
               ),
-      ),
     );
   }
 
-  Widget _stat(_LocalScheme scheme, String label, String value) {
+  Widget _stat(FluentThemeData theme, String label, String value) {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -350,7 +348,7 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
           children: [
             Text(
               label,
-              style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 10.5, color: theme.resources.textFillColorSecondary),
             ),
             const SizedBox(height: 3),
             Text(
@@ -365,36 +363,6 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
     );
   }
 }
-
-class _LocalScheme {
-  _LocalScheme(this.context);
-  final BuildContext context;
-  FluentThemeData get _t => FluentTheme.of(context);
-
-  Color get primary => _t.accentColor.normal;
-  Color get onPrimary => _t.accentColor.basedOnLuminance();
-  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
-  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
-  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
-  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
-  Color get tertiary => context.sekitar.accent;
-  Color get onSurface => _t.resources.textFillColorPrimary;
-  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
-  Color get surface => _t.micaBackgroundColor;
-  Color get surfaceContainer => _t.cardColor;
-  Color get surfaceContainerLow =>
-      _t.resources.cardBackgroundFillColorSecondary;
-  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
-  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
-  Color get outline => _t.resources.controlStrokeColorDefault;
-  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
-  Color get error => context.sekitar.danger;
-  Color get errorContainer => context.sekitar.dangerContainer;
-  Color get onErrorContainer => context.sekitar.onDangerContainer;
-  Color get shadow => _t.shadowColor;
-}
-
-_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
 
 class _Refreshable extends StatefulWidget {
   const _Refreshable({required this.onRefresh, required this.child});

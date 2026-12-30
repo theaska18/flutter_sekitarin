@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -10,6 +9,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Suppliers and purchase orders (stock receiving + expense/COGS).
 class PurchasesScreen extends StatefulWidget {
@@ -71,23 +71,25 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       context: context,
       builder: (dialogContext) => AppAlertDialog(
         title: Text(_t('Tambah supplier')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _field(context, _t('Nama'), TextBox(controller: name, autofocus: true)),
-            const SizedBox(height: 8),
-            _field(
-              context,
-              _t('Nomor telepon'),
-              TextBox(controller: phone, keyboardType: TextInputType.phone),
-            ),
-            const SizedBox(height: 8),
-            _field(
-              context,
-              _t('Catatan (opsional)'),
-              TextBox(controller: notes),
-            ),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _field(context, _t('Nama'), TextBox(controller: name, autofocus: true)),
+              const SizedBox(height: 8),
+              _field(
+                context,
+                _t('Nomor telepon'),
+                TextBox(controller: phone, keyboardType: TextInputType.phone),
+              ),
+              const SizedBox(height: 8),
+              _field(
+                context,
+                _t('Catatan (opsional)'),
+                TextBox(controller: notes),
+              ),
+            ],
+          ),
         ),
         actions: [
           Button(
@@ -297,7 +299,8 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     final scheme = _Scheme(context);
     return AppScaffold(
       appBar: AppBar(
-        title: Text(_t('Supplier & pembelian')),
+        leading: businessBackButton(context),
+        title: Text(_t('Supplier & pembelian'), maxLines: 1, overflow: TextOverflow.ellipsis),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(44),
           child: Padding(
@@ -338,7 +341,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
           onPressed: _loading
               ? null
               : (_tab == 0 ? _addSupplier : _createPurchase),
-          child: const Icon(Icons.add, size: 18),
+          child: const Icon(FluentIcons.add, size: 18),
         ),
       ),
       body: _loading
@@ -353,7 +356,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                       itemBuilder: (context, index) {
                         final s = _suppliers[index];
                         return ListTile(
-                          leading: const Icon(Icons.local_shipping_outlined, size: 20),
+                          leading: const Icon(FluentIcons.delivery_truck, size: 20),
                           title: Text('${s['name'] ?? ''}',
                               style: const TextStyle(fontSize: 13.5)),
                           subtitle: Text(
@@ -363,7 +366,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                           trailing: Tooltip(
                             message: UiText.t(context, 'Hapus'),
                             child: IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 18),
+                              icon: const Icon(FluentIcons.delete, size: 18),
                               onPressed: () => _deleteSupplier(s),
                             ),
                           ),
@@ -382,8 +385,8 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                         return ListTile(
                           leading: Icon(
                             received
-                                ? Icons.check_circle_outline
-                                : Icons.inventory_2_outlined,
+                                ? FluentIcons.check_mark
+                                : FluentIcons.package,
                             size: 20,
                             color: received ? scheme.primary : scheme.outline,
                           ),

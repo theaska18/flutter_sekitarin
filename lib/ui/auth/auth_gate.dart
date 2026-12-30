@@ -1,14 +1,12 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../state/auth_store.dart';
 import '../../l10n/ui_text.dart';
 import '../home/home_shell.dart';
 import '../theme.dart';
-import '../widgets/fluent/app_buttons.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import 'login_screen.dart';
 import 'verify_email_screen.dart';
@@ -112,7 +110,7 @@ class _ConnectionRetry extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.cloud_off,
+                  WindowsIcons.wifi_error0,
                   size: 56,
                   color: context.sekitar.danger,
                 ),
@@ -142,11 +140,7 @@ class _ConnectionRetry extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                AppButton(
-                  label: UiText.t(context, 'Coba lagi'),
-                  icon: const Icon(FluentIcons.refresh, size: 16),
-                  onPressed: auth.loading ? null : auth.retryBootstrap,
-                ),
+                FilledButton(onPressed: auth.loading ? null : auth.retryBootstrap, child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(FluentIcons.refresh, size: 16), const SizedBox(width: 6), Flexible(child: Text(UiText.t(context, 'Coba lagi'), overflow: TextOverflow.ellipsis))])),
                 const SizedBox(height: 4),
                 Button(
                   onPressed: auth.logout,

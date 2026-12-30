@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -7,6 +6,7 @@ import '../../state/auth_store.dart';
 import '../common.dart';
 import '../fluent/theme.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Predictive stock forecast: daily sales velocity and days left.
 class StockForecastScreen extends StatefulWidget {
@@ -81,18 +81,20 @@ class _StockForecastScreenState extends State<StockForecastScreen> {
     final palette = scheme.palette;
     return AppScaffold(
       appBar: AppBar(
-        title: Text(_t('Prakiraan stok')),
+        leading: businessBackButton(context),
+        title: Text(_t('Prakiraan stok'), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           Tooltip(
             message: _t('Muat ulang'),
             child: IconButton(
               onPressed: _load,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(FluentIcons.refresh),
             ),
           ),
         ],
       ),
       body: SafeArea(
+        top: false,
         child: _loading
             ? const Center(child: ProgressRing())
             : ListView(
@@ -219,7 +221,7 @@ class _StockForecastScreenState extends State<StockForecastScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

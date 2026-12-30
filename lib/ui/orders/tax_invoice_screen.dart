@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -118,8 +117,8 @@ class _TaxInvoiceScreenState extends State<TaxInvoiceScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: scheme.outlineVariant, width: 0.5),
       ),
       child: child,
     );
@@ -157,7 +156,8 @@ class _TaxInvoiceScreenState extends State<TaxInvoiceScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -167,7 +167,7 @@ class _TaxInvoiceScreenState extends State<TaxInvoiceScreen> {
             message: UiText.t(context, 'Bagikan faktur'),
             child: IconButton(
               onPressed: invoice == null ? null : _share,
-              icon: const Icon(Icons.share_outlined),
+              icon: const Icon(FluentIcons.share),
             ),
           ),
         ],
@@ -181,9 +181,14 @@ class _TaxInvoiceScreenState extends State<TaxInvoiceScreen> {
                 child: Text(UiText.t(context, 'Coba lagi')),
               ),
             )
-          : ListView(
-              padding: const EdgeInsets.all(12),
-              children: [
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final side = constraints.maxWidth > 720
+                    ? (constraints.maxWidth - 720) / 2
+                    : 12.0;
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(side, 12, side, 24),
+                  children: [
                 _card(
                   context,
                   child: Column(
@@ -191,7 +196,7 @@ class _TaxInvoiceScreenState extends State<TaxInvoiceScreen> {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.receipt_long, color: scheme.primary),
+                          Icon(FluentIcons.bill, color: scheme.primary),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -424,6 +429,8 @@ class _TaxInvoiceScreenState extends State<TaxInvoiceScreen> {
                   ),
                 ],
               ],
+                );
+              },
             ),
     );
   }

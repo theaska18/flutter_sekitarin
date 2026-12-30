@@ -1,7 +1,6 @@
 // ignore_for_file: unused_element_parameter
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -89,17 +88,19 @@ class _IdentityVerificationScreenState
     final source = await showAppSheet(
       context: context,
       builder: (sheetContext) => SafeArea(
+        top: false,
+        bottom: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const Icon(FluentIcons.camera),
               title: Text(UiText.t(sheetContext, 'Ambil foto')),
               onPressed: () =>
                   Navigator.of(sheetContext).pop(ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(FluentIcons.picture_library),
               title: Text(UiText.t(sheetContext, 'Pilih dari galeri')),
               onPressed: () =>
                   Navigator.of(sheetContext).pop(ImageSource.gallery),
@@ -314,7 +315,8 @@ class _IdentityVerificationScreenState
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -330,7 +332,7 @@ class _IdentityVerificationScreenState
                 if (verified)
                   _StatusCard(
                     color: context.sekitar.success,
-                    icon: Icons.verified,
+                    icon: FluentIcons.verified_brand,
                     title: UiText.t(context, 'Identitas terverifikasi'),
                     body: UiText.t(
                       context,
@@ -340,7 +342,7 @@ class _IdentityVerificationScreenState
                 else if (pending)
                   _StatusCard(
                     color: context.sekitar.warning,
-                    icon: Icons.hourglass_top,
+                    icon: FluentIcons.timer,
                     title: UiText.t(context, 'Menunggu peninjauan'),
                     body: UiText.t(
                       context,
@@ -350,7 +352,7 @@ class _IdentityVerificationScreenState
                 else if (rejected) ...[
                   _StatusCard(
                     color: context.sekitar.danger,
-                    icon: Icons.error_outline,
+                    icon: FluentIcons.error,
                     title: UiText.t(context, 'Pengajuan ditolak'),
                     body: rejectReason.isNotEmpty
                         ? UiText.t(context, 'Alasan: {0}', [rejectReason])
@@ -498,7 +500,7 @@ class _IdentityVerificationScreenState
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.cake_outlined),
+                        const Icon(FluentIcons.birthday_cake),
                         const SizedBox(width: 6),
                         Text(
                           _birthDate == null
@@ -613,7 +615,7 @@ class _IdentityVerificationScreenState
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.delete_outline, size: 18),
+                        const Icon(FluentIcons.delete, size: 18),
                         const SizedBox(width: 6),
                         Text(
                           UiText.t(context, 'Tarik persetujuan & hapus data'),
@@ -648,7 +650,7 @@ class _StepTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       decoration: BoxDecoration(
         color: _schemeOf(context).surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         children: [
@@ -662,8 +664,8 @@ class _StepTile extends StatelessWidget {
             ),
             child: Text(
               number,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: context.sekitar.success.basedOnLuminance(),
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
@@ -700,7 +702,7 @@ class _StatusCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
@@ -747,7 +749,7 @@ class _PhotoField extends StatelessWidget {
       child: Container(
         height: 150,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: _schemeOf(context).outlineVariant),
         ),
         clipBehavior: Clip.antiAlias,
@@ -755,7 +757,7 @@ class _PhotoField extends StatelessWidget {
             ? Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.add_a_photo_outlined),
+                  const Icon(FluentIcons.photo2_add),
                   const SizedBox(height: 6),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -782,7 +784,7 @@ class _PhotoField extends StatelessWidget {
                         replaceLabel,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: Color(0xFFFFFFFF),
                           fontSize: 11,
                         ),
                       ),

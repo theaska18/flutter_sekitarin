@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:provider/provider.dart';
 
@@ -209,7 +208,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.campaign_outlined,
+                        FluentIcons.campaign_template,
                         size: 44,
                         color: scheme.onSurfaceVariant,
                       ),
@@ -241,7 +240,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.alt_route, size: 18),
+                            const Icon(FluentIcons.map_layers, size: 18),
                             const SizedBox(width: 6),
                             Text(
                               UiText.t(context, 'Rencana rute multi-order'),
@@ -255,7 +254,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.refresh, size: 18),
+                            const Icon(FluentIcons.refresh, size: 18),
                             const SizedBox(width: 6),
                             Text(UiText.t(context, 'Coba lagi')),
                           ],
@@ -285,7 +284,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.alt_route, size: 17),
+                      const Icon(FluentIcons.map_layers, size: 17),
                       const SizedBox(width: 4),
                       Text(UiText.t(context, 'Rencana rute multi-order')),
                     ],
@@ -337,12 +336,12 @@ class _BroadcastTabState extends State<BroadcastTab> {
 
   IconData _vehicleIcon(Map<String, dynamic> job) {
     if ('${job['kind'] ?? 'ride'}' == 'delivery') {
-      return Icons.local_shipping_outlined;
+      return FluentIcons.delivery_truck;
     }
     final vehicle = '${job['vehicle'] ?? 'motor'}';
-    if (vehicle == 'mobil') return Icons.directions_car_outlined;
-    if (vehicle == 'kurir') return Icons.local_shipping_outlined;
-    return Icons.two_wheeler_outlined;
+    if (vehicle == 'mobil') return FluentIcons.car;
+    if (vehicle == 'kurir') return FluentIcons.delivery_truck;
+    return FluentIcons.delivery_truck;
   }
 
   Widget _badge(
@@ -412,7 +411,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (pickup.isNotEmpty)
-          line(Icons.trip_origin, pickup, scheme.primary, bold: true),
+          line(FluentIcons.location_circle, pickup, scheme.primary, bold: true),
         if (pickup.isNotEmpty && drop.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(left: 7, top: 2, bottom: 2),
@@ -432,7 +431,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
             ),
           ),
         if (drop.isNotEmpty)
-          line(Icons.location_on_outlined, drop,
+          line(FluentIcons.location, drop,
               scheme.onSurfaceVariant, bold: false),
       ],
     );
@@ -477,19 +476,19 @@ class _BroadcastTabState extends State<BroadcastTab> {
       children: [
         if (pickupDistance.isNotEmpty)
           bit(
-            Icons.near_me_outlined,
+            FluentIcons.location,
             '${UiText.t(context, 'Jarak penjemputan')} $pickupDistance',
             highlight: true,
           ),
         if (distance.isNotEmpty)
           bit(
-            Icons.route_outlined,
+            FluentIcons.map_directions,
             '${UiText.t(context, 'Jarak pengantaran')} $distance',
           ),
         if (duration > 0)
-          bit(Icons.schedule_outlined,
+          bit(FluentIcons.clock,
               '$duration ${UiText.t(context, 'mnt')}'),
-        if (created.isNotEmpty) bit(Icons.access_time, created),
+        if (created.isNotEmpty) bit(FluentIcons.clock, created),
       ],
     );
   }
@@ -506,7 +505,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow.withValues(alpha: 0.72),
         border: Border.all(color: scheme.primary.withValues(alpha: 0.55)),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -515,7 +514,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
             children: [
               _badge(context, _vehicleLabel(job), _vehicleIcon(job)),
               const SizedBox(width: 8),
-              _badge(context, l10n.heldOffer, Icons.pan_tool_alt_outlined,
+              _badge(context, l10n.heldOffer, FluentIcons.open_with,
                   primary: false),
               const Spacer(),
               if (price != null)
@@ -555,7 +554,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.route_outlined, size: 17),
+                  const Icon(FluentIcons.map_directions, size: 17),
                   const SizedBox(width: 4),
                   Text(
                     UiText.t(context, 'Lihat jalur'),
@@ -611,7 +610,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
       child: Container(
         decoration: BoxDecoration(
           color: scheme.surfaceContainerLow.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: scheme.outlineVariant.withValues(alpha: 0.55),
           ),
@@ -626,7 +625,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                 if ('${job['kind'] ?? 'ride'}' == 'delivery') ...[
                   const SizedBox(width: 6),
                   _badge(context, UiText.t(context, 'Diantar'),
-                      Icons.delivery_dining_outlined,
+                      FluentIcons.delivery_truck,
                       primary: false),
                 ],
                 const Spacer(),
@@ -659,7 +658,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.pan_tool_alt_outlined, size: 17),
+                        const Icon(FluentIcons.open_with, size: 17),
                         const SizedBox(width: 4),
                         Text(
                           l10n.holdOffer,
@@ -676,7 +675,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.route_outlined, size: 17),
+                        const Icon(FluentIcons.map_directions, size: 17),
                         const SizedBox(width: 4),
                         Text(
                           UiText.t(context, 'Lihat jalur'),
@@ -726,7 +725,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
     final l10n = AppLocalizations.of(context);
     await showAppSheet<void>(
       context: context,
-      builder: (sheetContext) => Padding(
+      builder: (sheetContext) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -748,7 +747,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.route_outlined, size: 18),
+                  const Icon(FluentIcons.map_directions, size: 18),
                   const SizedBox(width: 6),
                   Text(UiText.t(context, 'Lihat jalur')),
                 ],

@@ -120,6 +120,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
           title: Text(l10n.pinSetupTitle),
         ),
         body: SafeArea(
+          top: false,
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
@@ -224,6 +225,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
           title: Text(l10n.pinSetupTitle),
         ),
         body: SafeArea(
+          top: false,
           child: Column(
             children: [
               const Spacer(),

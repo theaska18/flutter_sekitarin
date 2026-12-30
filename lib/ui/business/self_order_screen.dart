@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr/qr.dart';
@@ -13,6 +12,7 @@ import '../common.dart';
 import '../fluent/theme.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// QR self-order menu + kitchen display (KDS) order queue.
 class SelfOrderScreen extends StatefulWidget {
@@ -178,19 +178,21 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
     final palette = context.sekitar;
     return AppScaffold(
       appBar: AppBar(
-        title: Text(_t('Self-order QR & KDS')),
+        leading: businessBackButton(context),
+        title: Text(_t('Self-order QR & KDS'), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           if (_url != null)
             Tooltip(
               message: _t('Bagikan tautan'),
               child: IconButton(
                 onPressed: _share,
-                icon: const Icon(Icons.share_outlined),
+                icon: const Icon(FluentIcons.share),
               ),
             ),
         ],
       ),
       body: SafeArea(
+        top: false,
         child: _loading
             ? const Center(child: ProgressRing())
             : ListView(
@@ -205,7 +207,7 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.qr_code_2, size: 20),
+                              const Icon(FluentIcons.q_r_code, size: 20),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -229,7 +231,7 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: _qr(_url!),
                               ),
@@ -251,7 +253,7 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(Icons.copy, size: 16),
+                                        const Icon(FluentIcons.copy, size: 16),
                                         const SizedBox(width: 6),
                                         Text(_t('Salin tautan'),
                                             style: const TextStyle(fontSize: 12)),
@@ -266,7 +268,7 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(Icons.share_outlined,
+                                        const Icon(FluentIcons.share,
                                             size: 16),
                                         const SizedBox(width: 6),
                                         Text(_t('Bagikan tautan'),
@@ -308,7 +310,7 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                         message: _t('Muat ulang'),
                         child: IconButton(
                           onPressed: () => _loadOrders(),
-                          icon: const Icon(Icons.refresh, size: 18),
+                          icon: const Icon(FluentIcons.refresh, size: 18),
                         ),
                       ),
                     ],
@@ -439,7 +441,7 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
                                       child: IconButton(
                                         onPressed: () =>
                                             _setStatus(order, 'cancelled'),
-                                        icon: Icon(Icons.close,
+                                        icon: Icon(FluentIcons.cancel,
                                             size: 18, color: scheme.error),
                                       ),
                                     ),

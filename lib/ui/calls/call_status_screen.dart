@@ -103,9 +103,28 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
     final name = '${peer['display_name'] ?? UiText.t(context, 'Panggilan')}';
     return AppScaffold(
       backgroundColor: _surface,
-      body: SizedBox.expand(
-        child: SafeArea(
-          child: Padding(
+      body: Stack(
+        children: [
+          PositionedDirectional(
+            start: 8,
+            top: 8,
+            child: SafeArea(
+              bottom: false,
+              child: Tooltip(
+                message: UiText.t(context, 'Batalkan panggilan'),
+                child: IconButton(
+                  icon: const Icon(FluentIcons.cancel, color: Colors.white),
+                  onPressed: _closing ? null : _hangUp,
+                ),
+              ),
+            ),
+          ),
+          SizedBox.expand(
+            child: SafeArea(
+              child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -129,7 +148,7 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 24,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -188,8 +207,12 @@ class _CallStatusScreenState extends State<CallStatusScreen> {
                 const SizedBox(height: 36),
               ],
             ),
+              ),
+            ),
           ),
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }

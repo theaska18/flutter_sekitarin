@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../core/api_exception.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
-import '../widgets/fluent/app_buttons.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
 
@@ -101,35 +100,24 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   const SizedBox(height: 28),
                   SizedBox(
                     width: double.infinity,
-                    child: AppButton(
-                      expanded: true,
-                      onPressed: _checking ? null : _check,
-                      icon: _checking
+                    child: SizedBox(width: double.infinity, child: FilledButton(onPressed: _checking ? null : _check, child: Row(mainAxisSize: MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.center, children: [_checking
                           ? const SizedBox(
                               width: 18,
                               height: 18,
                               child: ProgressRing(strokeWidth: 2),
                             )
-                          : const Icon(FluentIcons.refresh, size: 16),
-                      label: l10n.verifyEmailCheck,
-                    ),
+                          : const Icon(FluentIcons.refresh, size: 16), const SizedBox(width: 6), Flexible(child: Text(l10n.verifyEmailCheck, overflow: TextOverflow.ellipsis))]))),
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
-                    child: AppButton(
-                      expanded: true,
-                      style: AppButtonStyle.outlined,
-                      onPressed: _resending ? null : _resend,
-                      icon: _resending
+                    child: SizedBox(width: double.infinity, child: OutlinedButton(onPressed: _resending ? null : _resend, child: Row(mainAxisSize: MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.center, children: [_resending
                           ? const SizedBox(
                               width: 18,
                               height: 18,
                               child: ProgressRing(strokeWidth: 2),
                             )
-                          : const Icon(FluentIcons.send, size: 16),
-                      label: l10n.verifyEmailResend,
-                    ),
+                          : const Icon(FluentIcons.send, size: 16), const SizedBox(width: 6), Flexible(child: Text(l10n.verifyEmailResend, overflow: TextOverflow.ellipsis))]))),
                   ),
                   const SizedBox(height: 18),
                   Text(

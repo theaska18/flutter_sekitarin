@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
@@ -609,7 +608,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                           : UiText.t(context, 'Cari alamat tujuan…'),
                       prefix: _searchFocused
                           ? IconButton(
-                              icon: const Icon(Icons.arrow_back, size: 20),
+                              icon: const Icon(FluentIcons.back, size: 20),
                               onPressed: () {
                                 FocusScope.of(context).unfocus();
                                 _searchFocus.unfocus();
@@ -617,7 +616,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             )
                           : const Padding(
                               padding: EdgeInsets.only(left: 10),
-                              child: Icon(Icons.search, size: 20),
+                              child: Icon(FluentIcons.search, size: 20),
                             ),
                       suffix: _searching
                           ? const Padding(
@@ -631,7 +630,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                           : (_search.text.isEmpty
                               ? null
                               : IconButton(
-                                  icon: const Icon(Icons.close, size: 18),
+                                  icon: const Icon(FluentIcons.cancel, size: 18),
                                   onPressed: () {
                                     _search.clear();
                                     setState(() => _results = const []);
@@ -680,7 +679,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                         width: 40,
                         height: 40,
                         alignment: Alignment.topCenter,
-                        child: Icon(Icons.location_on,
+                        child: Icon(FluentIcons.location_fill,
                             color: context.sekitar.info, size: 38),
                       ),
                     if (_end != null)
@@ -689,7 +688,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                         width: 40,
                         height: 40,
                         alignment: Alignment.topCenter,
-                        child: Icon(Icons.location_on,
+                        child: Icon(FluentIcons.location_fill,
                             color: context.sekitar.accent, size: 40),
                       ),
                   ],
@@ -726,7 +725,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                               horizontal: 12, vertical: 4),
                           decoration: BoxDecoration(
                             color: scheme.surface,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: scheme.outlineVariant),
                             boxShadow: const [
                               BoxShadow(
@@ -741,8 +740,8 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             children: [
                               Icon(
                                 isFavorite
-                                    ? Icons.star_outline
-                                    : Icons.history,
+                                    ? FluentIcons.favorite_star
+                                    : FluentIcons.history,
                                 size: 15,
                                 color: scheme.primary,
                               ),
@@ -781,7 +780,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                     constraints: const BoxConstraints(maxWidth: 680),
                     child: Container(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(8),
                     color: scheme.surface,
                     boxShadow: const [
                       BoxShadow(
@@ -803,7 +802,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                         return ListTile(
                           contentPadding:
                               const EdgeInsets.symmetric(horizontal: 10),
-                          leading: const Icon(Icons.place_outlined, size: 18),
+                          leading: const Icon(FluentIcons.location, size: 18),
                           title: Text(
                             '${item['name'] ?? ''}',
                             maxLines: 1,
@@ -836,14 +835,14 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                       context,
                       tooltip: UiText.t(context, 'Perbesar peta'),
                       onPressed: () => _zoomBy(1),
-                      child: const Icon(Icons.add),
+                      child: const Icon(FluentIcons.add),
                     ),
                     const SizedBox(height: 8),
                     _orderMapFab(
                       context,
                       tooltip: UiText.t(context, 'Perkecil peta'),
                       onPressed: () => _zoomBy(-1),
-                      child: const Icon(Icons.remove),
+                      child: const Icon(FluentIcons.remove),
                     ),
                   ],
                 ),
@@ -855,7 +854,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: scheme.surface.withValues(alpha: 0.82),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(4),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -899,7 +898,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                     height: 18,
                                     child: ProgressRing(strokeWidth: 2),
                                   )
-                                : const Icon(Icons.my_location, size: 20),
+                                : const Icon(FluentIcons.location_fill, size: 20),
                           ),
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
@@ -907,7 +906,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                               decoration: BoxDecoration(
                                 color: scheme.surface
                                     .withValues(alpha: 0.9),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(4),
                               ),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
@@ -926,7 +925,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                     const SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(8),
                         color: scheme.surface,
                         boxShadow: const [
                           BoxShadow(
@@ -973,7 +972,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             ),
                             const SizedBox(height: 6),
                             _PointRow(
-                              icon: Icons.location_on,
+                              icon: FluentIcons.location_fill,
                               color: context.sekitar.info,
                               role: UiText.t(context, 'Titik awal'),
                               label: _startLabel.isEmpty
@@ -994,14 +993,14 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                     message: UiText.t(context, 'Tukar titik'),
                                     child: IconButton(
                                       onPressed: _review ? null : _swapPoints,
-                                      icon: const Icon(Icons.swap_vert, size: 20),
+                                      icon: const Icon(FluentIcons.sort, size: 20),
                                     ),
                                   ),
                                 ),
                               ],
                             ),
                             _PointRow(
-                              icon: Icons.location_on,
+                              icon: FluentIcons.location_fill,
                               color: context.sekitar.accent,
                               role: UiText.t(context, 'Tujuan'),
                               label: _endLabel.isEmpty
@@ -1052,7 +1051,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.arrow_forward, size: 18),
+                                      const Icon(FluentIcons.chevron_right, size: 18),
                                       const SizedBox(width: 6),
                                       Text(UiText.t(context, 'Berikutnya')),
                                     ],
@@ -1062,7 +1061,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                             ] else ...[
                               Row(
                                 children: [
-                                  Icon(Icons.route,
+                                  Icon(FluentIcons.map_directions,
                                       size: 15, color: scheme.primary),
                                   const SizedBox(width: 5),
                                   Expanded(
@@ -1103,7 +1102,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                           context, 'Harga awal (opsional)'),
                                       prefix: const Padding(
                                         padding: EdgeInsets.only(left: 8),
-                                        child: Icon(Icons.payments_outlined,
+                                        child: Icon(FluentIcons.money,
                                             size: 18),
                                       ),
                                     ),
@@ -1128,7 +1127,7 @@ class _ChatOrderScreenState extends State<ChatOrderScreen> {
                                                   activeColor: Colors.white),
                                             )
                                           else
-                                            const Icon(Icons.send, size: 18),
+                                            const Icon(FluentIcons.send, size: 18),
                                           const SizedBox(width: 6),
                                           Text(UiText.t(
                                               context,
@@ -1227,7 +1226,7 @@ class _PointRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
             color: selected ? color.withValues(alpha: 0.14) : null,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             border: selected
                 ? Border.all(color: color.withValues(alpha: 0.55))
                 : null,
@@ -1267,7 +1266,7 @@ class _PointRow extends StatelessWidget {
                 ),
               ),
               if (editable)
-                Icon(Icons.edit_outlined,
+                Icon(FluentIcons.edit,
                     size: 18, color: scheme.onSurfaceVariant),
             ],
           ),

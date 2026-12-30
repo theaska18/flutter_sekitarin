@@ -8,7 +8,6 @@ import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/group_avatar.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 
 /// Picks a conversation to forward a message to: recent chats, saved contacts,
 /// or any account found by username. Returns the target conversation.
@@ -251,11 +250,11 @@ class _ForwardSheetState extends State<ForwardSheet> {
       ],
     ];
     return Padding(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         16,
         0,
         16,
-        media.viewInsets.bottom + 16,
+        16,
       ),
       child: SizedBox(
         height: height,
@@ -279,7 +278,7 @@ class _ForwardSheetState extends State<ForwardSheet> {
             TextBox(controller: _search, onChanged: _onQueryChanged, placeholder: UiText.t(
                   context,
                   'Cari chat, kontak, atau username…',
-                ), prefix: const Icon(Icons.search)),
+                ), prefix: const Icon(FluentIcons.search)),
             const SizedBox(height: 8),
             if (_loading || _searching)
               const Padding(

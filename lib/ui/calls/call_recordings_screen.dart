@@ -106,15 +106,21 @@ class _CallRecordingsScreenState extends State<CallRecordingsScreen> {
     final palette = context.sekitar;
     return AppScaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(FluentIcons.back),
-          onPressed: () => Navigator.of(context).maybePop(),
+        leading: Tooltip(
+          message: UiText.t(context, 'Kembali'),
+          child: IconButton(
+            icon: const Icon(FluentIcons.back),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
         ),
         title: Text(UiText.t(context, 'Rekaman panggilan')),
         actions: [
-          IconButton(
-            icon: const Icon(FluentIcons.refresh),
-            onPressed: _load,
+          Tooltip(
+            message: UiText.t(context, 'Muat ulang'),
+            child: IconButton(
+              icon: const Icon(FluentIcons.refresh),
+              onPressed: _load,
+            ),
           ),
         ],
       ),
@@ -122,10 +128,26 @@ class _CallRecordingsScreenState extends State<CallRecordingsScreen> {
           ? const Center(child: ProgressRing())
           : _rows.isEmpty
               ? Center(
-                  child: Text(
-                    UiText.t(context, 'Belum ada rekaman.'),
-                    style: TextStyle(
-                      color: theme.resources.textFillColorSecondary,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          FluentIcons.record2,
+                          size: 44,
+                          color: theme.resources.textFillColorSecondary,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          UiText.t(context, 'Belum ada rekaman.'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: theme.resources.textFillColorSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 )

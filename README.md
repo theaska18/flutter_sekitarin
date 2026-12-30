@@ -1,11 +1,15 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.732+748** (APK rilis terbaru 0.12.732 build 2748) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.733+749** (APK rilis terbaru 0.12.733 build 2749) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
 
+- **Fitur utama rilis 0.12.733**:
+  - **Menu docked (tidak floating)** + audit desain paralel seluruh layar Fluent 2: pencarian/header/overflow, spacing, radius 4/8, sheet/dialog scroll-safe, padding bawah untuk bottom bar docked.
+  - **Back button otomatis** di shared `AppBar` untuk semua halaman pushed, plus perbaikan tombol back/close yang hilang (Log Telepon, detail order loading, status panggilan, dll).
+  - **Bebas Material di UI**: seluruh ikon Material diganti `FluentIcons`, `MaterialLocalizations` diganti helper Fluent/intl, `material.dart` dihapus total dari `lib` & test, `showAppToast` memakai `displayInfoBar` bawaan Fluent, `AppButton`/`AppTextField`/`AppIcon` custom dihapus, `uses-material-design: false`.
 - **Fitur utama rilis 0.12.732**:
   - **Polesan Fluent 2 + menu floating**: `AppScaffold` tanpa padding ganda (default nol), `AppBar` Fluent dengan safe-area status bar, title 17 w600, spacing leading/actions dan hairline bawah, `VisualDensity.compact`; **menu bawah kembali floating** sebagai pill mica translusen dengan efek hover/selected, badge angka, avatar profil, dot notifikasi, dan konten yang mengalir di belakang menu dengan inset aman.
 - **Fitur utama rilis 0.12.731**:

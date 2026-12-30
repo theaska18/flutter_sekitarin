@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -10,6 +9,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Stock mutation ledger for a business account.
 class StockMovementsScreen extends StatefulWidget {
@@ -218,6 +218,7 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
     final scheme = _Scheme(context);
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Text(
           widget.accountName.isEmpty
               ? UiText.t(context, 'Mutasi stok')
@@ -229,13 +230,13 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
             message: UiText.t(context, 'Muat ulang'),
             child: IconButton(
               onPressed: _load,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(FluentIcons.refresh),
             ),
           ),
           Tooltip(
             message: UiText.t(context, 'Filter produk'),
             child: IconButton(
-              icon: const Icon(Icons.filter_list),
+              icon: const Icon(FluentIcons.filter),
               onPressed: () async {
                 final value = await _showActionMenu<int>(
                   context,
@@ -264,7 +265,7 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
             message: UiText.t(context, 'Stok opname'),
             child: IconButton(
               onPressed: _opname,
-              icon: const Icon(Icons.fact_check_outlined),
+              icon: const Icon(FluentIcons.check_list),
             ),
           ),
         ],
@@ -288,8 +289,8 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
                       return ListTile(
                         leading: Icon(
                           positive
-                              ? Icons.add_circle_outline
-                              : Icons.remove_circle_outline,
+                              ? FluentIcons.add
+                              : FluentIcons.remove,
                           size: 20,
                           color: positive
                               ? context.sekitar.success

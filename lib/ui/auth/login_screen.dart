@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -14,7 +13,6 @@ import '../../state/auth_store.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
-import '../theme.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/byderr_logo.dart';
 import '../widgets/fluent/app_dialogs.dart';
@@ -24,6 +22,7 @@ import 'forgot_password_screen.dart';
 import 'qr_login_dialog.dart';
 import 'register_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/inline_message.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -275,10 +274,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 28),
-              feature(Icons.chat_bubble_outline, UiText.t(context, 'Chat')),
-              feature(Icons.map_outlined, UiText.t(context, 'Peta')),
-              feature(Icons.storefront_outlined, UiText.t(context, 'Bisnis')),
-              feature(Icons.receipt_long_outlined, UiText.t(context, 'Order')),
+              feature(FluentIcons.chat, UiText.t(context, 'Chat')),
+              feature(FluentIcons.map_pin, UiText.t(context, 'Peta')),
+              feature(FluentIcons.shop, UiText.t(context, 'Bisnis')),
+              feature(FluentIcons.receipt_processing, UiText.t(context, 'Order')),
               const SizedBox(height: 30),
               _footer(context, start: true),
             ],
@@ -310,9 +309,9 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            Positioned(
+            PositionedDirectional(
               top: 2,
-              right: 4,
+              end: 4,
               child: _languageButton(context),
             ),
             LayoutBuilder(
@@ -384,7 +383,6 @@ class _LoginScreenState extends State<LoginScreen> {
     FluentThemeData theme,
     bool wide,
   ) {
-    final palette = context.sekitar;
     final muted = theme.resources.textFillColorSecondary;
     return Form(
       key: _formKey,
@@ -531,7 +529,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!, style: TextStyle(color: palette.danger)),
+            InlineMessage(_error!, isError: true),
           ],
           const SizedBox(height: 16),
           FilledButton(
@@ -575,9 +573,9 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            Positioned(
+            PositionedDirectional(
               top: 2,
-              right: 4,
+              end: 4,
               child: _languageButton(context),
             ),
             LayoutBuilder(
@@ -713,7 +711,7 @@ class _SavedAccountTile extends StatelessWidget {
                 child: IconButton(
                   iconButtonMode: IconButtonMode.small,
                   onPressed: onDelete,
-                  icon: const Icon(Icons.close, size: 18),
+                  icon: const Icon(FluentIcons.chrome_close, size: 18),
                 ),
               ),
               const Icon(FluentIcons.chevron_right),

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -16,6 +15,7 @@ import '../common.dart';
 import '../widgets/byderr_logo.dart';
 import '../widgets/language_sheet.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/inline_message.dart';
 import '../theme.dart';
 
 enum _HandleStatus { none, checking, available, taken }
@@ -260,10 +260,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     fontSize: 15, height: 1.5, color: muted),
               ),
               const SizedBox(height: 26),
-              feature(Icons.chat_bubble_outline, UiText.t(context, 'Chat')),
-              feature(Icons.map_outlined, UiText.t(context, 'Peta')),
-              feature(Icons.storefront_outlined, UiText.t(context, 'Bisnis')),
-              feature(Icons.receipt_long_outlined, UiText.t(context, 'Order')),
+              feature(FluentIcons.chat, UiText.t(context, 'Chat')),
+              feature(FluentIcons.map_pin, UiText.t(context, 'Peta')),
+              feature(FluentIcons.shop, UiText.t(context, 'Bisnis')),
+              feature(FluentIcons.receipt_processing, UiText.t(context, 'Order')),
               const SizedBox(height: 26),
               _footer(context, start: true),
             ],
@@ -555,7 +555,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!, style: TextStyle(color: palette.danger)),
+            InlineMessage(_error!, isError: true),
           ],
           const SizedBox(height: 18),
           FilledButton(
@@ -591,7 +591,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(UiText.t(context, 'Daftar')),
+        title: Text(
+          UiText.t(context, 'Daftar'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           Button(
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
@@ -601,6 +605,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ],
       ),
       body: SafeArea(
+        top: false,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 900;

@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -9,6 +8,7 @@ import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Customer booking form: pick date, available slot, optional service.
 class BookingFormScreen extends StatefulWidget {
@@ -176,9 +176,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = _Scheme(context);
-    final l10n = MaterialLocalizations.of(context);
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Text(
           '${UiText.t(context, 'Buat janji')} · ${widget.accountName}',
           overflow: TextOverflow.ellipsis,
@@ -197,9 +197,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 children: [
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.event_outlined, color: scheme.primary),
+                    leading: Icon(FluentIcons.event, color: scheme.primary),
                     title: Text(
-                      l10n.formatFullDate(_date),
+                      formatFullDate(context, _date),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,

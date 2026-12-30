@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 
 import '../../config.dart';
 import '../theme.dart';
@@ -11,7 +10,7 @@ class AccountAvatar extends StatelessWidget {
     required this.account,
     this.radius = 24,
     this.token,
-    this.fallbackIcon = Icons.person,
+    this.fallbackIcon = FluentIcons.people,
     this.backgroundColor,
     this.foregroundColor,
     this.persist = true,

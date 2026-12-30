@@ -1,6 +1,5 @@
 // ignore_for_file: unused_element_parameter
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -75,7 +74,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = _schemeOf(context);
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor;
+    final palette = context.sekitar;
     final data = _data;
     final code = '${data?['code'] ?? ''}';
     final reward = (data?['reward_amount'] as num?) ?? 0;
@@ -95,7 +96,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -112,9 +114,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [scheme.primary, scheme.tertiary],
+                        colors: [accent.normal, palette.accent],
                       ),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,7 +125,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                           UiText.t(context, 'Kode undangan Anda'),
                           style: TextStyle(
                             fontSize: 12,
-                            color: scheme.onPrimary.withValues(alpha: 0.85),
+                            color: accent.basedOnLuminance().withValues(alpha: 0.85),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -133,7 +135,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             fontSize: 26,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 3,
-                            color: scheme.onPrimary,
+                            color: accent.basedOnLuminance(),
                             fontFamily: 'monospace',
                           ),
                         ),
@@ -146,7 +148,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                           ),
                           style: TextStyle(
                             fontSize: 12,
-                            color: scheme.onPrimary.withValues(alpha: 0.9),
+                            color: accent.basedOnLuminance().withValues(alpha: 0.9),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -155,7 +157,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             OutlinedButton(
                               style: ButtonStyle(
                                 foregroundColor: WidgetStatePropertyAll(
-                                  scheme.onPrimary,
+                                  accent.basedOnLuminance(),
                                 ),
                               ),
                               onPressed: () async {
@@ -172,7 +174,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.copy, size: 17),
+                                  const Icon(FluentIcons.copy, size: 17),
                                   const SizedBox(width: 6),
                                   Text(UiText.t(context, 'Salin kode')),
                                 ],
@@ -182,10 +184,10 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             FilledButton(
                               style: ButtonStyle(
                                 backgroundColor: WidgetStatePropertyAll(
-                                  scheme.onPrimary,
+                                  accent.basedOnLuminance(),
                                 ),
                                 foregroundColor: WidgetStatePropertyAll(
-                                  scheme.primary,
+                                  accent.normal,
                                 ),
                               ),
                               onPressed: () async {
@@ -194,7 +196,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.share, size: 17),
+                                  const Icon(FluentIcons.share, size: 17),
                                   const SizedBox(width: 6),
                                   Text(UiText.t(context, 'Bagikan')),
                                 ],
@@ -288,7 +290,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                       child: Center(
                         child: Text(
                           UiText.t(context, 'Belum ada teman yang bergabung.'),
-                          style: TextStyle(color: scheme.onSurfaceVariant),
+                          style: TextStyle(color: theme.resources.textFillColorSecondary),
                         ),
                       ),
                     )
@@ -319,7 +321,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                                       ? context.sekitar.success.withValues(
                                           alpha: 0.15,
                                         )
-                                      : scheme.surfaceContainerHigh,
+                                      : theme.resources.cardBackgroundFillColorDefault,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -334,7 +336,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                                     fontWeight: FontWeight.w700,
                                     color: '${row['status']}' == 'rewarded'
                                         ? context.sekitar.success
-                                        : scheme.onSurfaceVariant,
+                                        : theme.resources.textFillColorSecondary,
                                   ),
                                 ),
                               ),
@@ -349,12 +351,16 @@ class _ReferralScreenState extends State<ReferralScreen> {
   }
 
   Widget _statCard(BuildContext context, String label, String value) {
-    final scheme = _schemeOf(context);
+    final theme = FluentTheme.of(context);
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.resources.cardBackgroundFillColorSecondary,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: theme.resources.dividerStrokeColorDefault,
+          width: 0.5,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -363,7 +369,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 10.5, color: theme.resources.textFillColorSecondary),
           ),
           const SizedBox(height: 2),
           Text(
@@ -377,36 +383,6 @@ class _ReferralScreenState extends State<ReferralScreen> {
     );
   }
 }
-
-class _LocalScheme {
-  _LocalScheme(this.context);
-  final BuildContext context;
-  FluentThemeData get _t => FluentTheme.of(context);
-
-  Color get primary => _t.accentColor.normal;
-  Color get onPrimary => _t.accentColor.basedOnLuminance();
-  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
-  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
-  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
-  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
-  Color get tertiary => context.sekitar.accent;
-  Color get onSurface => _t.resources.textFillColorPrimary;
-  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
-  Color get surface => _t.micaBackgroundColor;
-  Color get surfaceContainer => _t.cardColor;
-  Color get surfaceContainerLow =>
-      _t.resources.cardBackgroundFillColorSecondary;
-  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
-  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
-  Color get outline => _t.resources.controlStrokeColorDefault;
-  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
-  Color get error => context.sekitar.danger;
-  Color get errorContainer => context.sekitar.dangerContainer;
-  Color get onErrorContainer => context.sekitar.onDangerContainer;
-  Color get shadow => _t.shadowColor;
-}
-
-_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
 
 class _Refreshable extends StatefulWidget {
   const _Refreshable({required this.onRefresh, required this.child});

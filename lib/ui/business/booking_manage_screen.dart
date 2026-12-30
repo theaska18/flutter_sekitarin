@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -9,6 +8,7 @@ import '../fluent/theme.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Business booking settings + incoming booking list.
 class BookingManageScreen extends StatefulWidget {
@@ -177,12 +177,15 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
     final scheme = _Scheme(context);
     if (_loading) {
       return AppScaffold(
-        appBar: AppBar(title: Text(UiText.t(context, 'Booking'))),
+        appBar: AppBar(
+            leading: businessBackButton(context),
+            title: Text(UiText.t(context, 'Booking'), maxLines: 1, overflow: TextOverflow.ellipsis)),
         body: const Center(child: ProgressRing()),
       );
     }
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Text(
           widget.accountName.isEmpty
               ? UiText.t(context, 'Booking')
@@ -193,7 +196,7 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
           Tooltip(
             message: UiText.t(context, 'Muat ulang'),
             child: IconButton(
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(FluentIcons.refresh),
               onPressed: _load,
             ),
           ),
@@ -362,7 +365,7 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
                                     onPressed: _busy
                                         ? null
                                         : () => _action(booking, 'declined'),
-                                    icon: Icon(Icons.close, color: scheme.error),
+                                    icon: Icon(FluentIcons.cancel, color: scheme.error),
                                   ),
                                 ),
                                 Tooltip(
@@ -372,7 +375,7 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
                                         ? null
                                         : () => _action(booking, 'confirmed'),
                                     icon: Icon(
-                                      Icons.check,
+                                      FluentIcons.check_mark,
                                       color: context.sekitar.success,
                                     ),
                                   ),
@@ -388,7 +391,7 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
                                     onPressed: _busy
                                         ? null
                                         : () => _action(booking, 'cancelled'),
-                                    icon: Icon(Icons.cancel_outlined,
+                                    icon: Icon(FluentIcons.cancel,
                                         color: scheme.error),
                                   ),
                                 ),
@@ -399,7 +402,7 @@ class _BookingManageScreenState extends State<BookingManageScreen> {
                                         ? null
                                         : () => _action(booking, 'completed'),
                                     icon: Icon(
-                                      Icons.done_all,
+                                      FluentIcons.check_list_check,
                                       color: context.sekitar.success,
                                     ),
                                   ),

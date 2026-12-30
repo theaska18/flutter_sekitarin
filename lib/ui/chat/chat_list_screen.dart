@@ -30,7 +30,6 @@ import 'new_chat_sheet.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 
@@ -772,14 +771,14 @@ class _ChatListScreenState extends State<ChatListScreen>
     await Navigator.of(context).push(
       FluentPageRoute<void>(
         builder: (routeContext) => AppScaffold(appBar: AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(routeContext).backButtonTooltip,
+          message: backButtonTooltip(routeContext),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(routeContext).maybePop(),
           ),
         ), title: Text(UiText.t(routeContext, 'Log Telepon')), actions: [
-              _iconBtn(tooltip: UiText.t(routeContext, 'Cari'), icon: const Icon(Icons.search), onPressed: () => CallLogScreen.searchRequests.value++),
-              _iconBtn(tooltip: UiText.t(routeContext, 'Hapus semua'), icon: const Icon(Icons.delete_sweep_outlined), onPressed: () => CallLogScreen.clearRequests.value++),
+              _iconBtn(tooltip: UiText.t(routeContext, 'Cari'), icon: const Icon(FluentIcons.search), onPressed: () => CallLogScreen.searchRequests.value++),
+              _iconBtn(tooltip: UiText.t(routeContext, 'Hapus semua'), icon: const Icon(FluentIcons.delete), onPressed: () => CallLogScreen.clearRequests.value++),
             ]), body: const CallLogScreen(active: true)),
       ),
     );
@@ -854,7 +853,7 @@ class _ChatListScreenState extends State<ChatListScreen>
       items: [
         _menuItem(
           'pin',
-          item['pinned'] == true ? Icons.push_pin_outlined : Icons.push_pin,
+          item['pinned'] == true ? FluentIcons.pin : FluentIcons.pinned,
           UiText.t(
             context,
             item['pinned'] == true ? 'Lepas pin' : 'Pin percakapan',
@@ -863,8 +862,8 @@ class _ChatListScreenState extends State<ChatListScreen>
         _menuItem(
           'archive',
           _archived.contains(item['conversation_id'])
-              ? Icons.unarchive_outlined
-              : Icons.archive_outlined,
+              ? FluentIcons.archive_undo
+              : FluentIcons.archive,
           UiText.t(
             context,
             _archived.contains(item['conversation_id'])
@@ -876,8 +875,8 @@ class _ChatListScreenState extends State<ChatListScreen>
           _menuItem(
             'mute',
             item['muted'] == true
-                ? Icons.notifications_active_outlined
-                : Icons.notifications_off_outlined,
+                ? FluentIcons.ringer_active
+                : FluentIcons.mute_chat,
             UiText.t(
               context,
               item['muted'] == true
@@ -887,7 +886,7 @@ class _ChatListScreenState extends State<ChatListScreen>
           ),
         _menuItem(
           'clear',
-          Icons.cleaning_services_outlined,
+          FluentIcons.broom,
           UiText.t(context, 'Bersihkan semua pesan'),
         ),
         // Do not offer deleting a conversation that still holds an active
@@ -896,7 +895,7 @@ class _ChatListScreenState extends State<ChatListScreen>
             !_activeOrderConversations.contains(item['conversation_id']))
           _menuItem(
             'delete',
-            Icons.delete_outline,
+            FluentIcons.delete,
             UiText.t(context, 'Hapus percakapan'),
           ),
         if (!isGroup &&
@@ -904,19 +903,19 @@ class _ChatListScreenState extends State<ChatListScreen>
             !_contactAccountIds.contains(peer?['account_id']))
           _menuItem(
             'add_contact',
-            Icons.person_add_alt_1,
+            FluentIcons.add_friend,
             UiText.t(context, 'Tambah ke kontak'),
           ),
         if (!isGroup && peer?['account_id'] is int)
           _menuItem(
             'block',
-            Icons.block,
+            FluentIcons.blocked,
             UiText.t(context, 'Blokir pengguna'),
           ),
         if (isGroup)
           _menuItem(
             'leave',
-            Icons.logout,
+            FluentIcons.sign_out,
             UiText.t(context, 'Keluar dari grup'),
           ),
       ],
@@ -958,10 +957,10 @@ class _ChatListScreenState extends State<ChatListScreen>
     _measureFilter();
     final scheme = _schemeOf(context);
     final scopes = [
-      ('all', 'Semua', Icons.chat_bubble_outline),
-      ('personal', 'Personal', Icons.person_outline),
-      ('group', 'Grup', Icons.groups_outlined),
-      ('business', 'Bisnis', Icons.storefront_outlined),
+      ('all', 'Semua', FluentIcons.chat),
+      ('personal', 'Personal', FluentIcons.contact),
+      ('group', 'Grup', FluentIcons.group),
+      ('business', 'Bisnis', FluentIcons.shop),
     ];
     return Container(
       key: _filterKey,
@@ -996,7 +995,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                 if (showActions) ...[
                   const SizedBox(width: 6),
                   _filterActionButton(
-                    icon: Icons.manage_search_outlined,
+                    icon: FluentIcons.search,
                     tooltip: UiText.t(context, 'Cari'),
                     onPressed: () => Navigator.of(context).push(
                       FluentPageRoute<void>(
@@ -1008,14 +1007,14 @@ class _ChatListScreenState extends State<ChatListScreen>
                   ValueListenableBuilder<int>(
                     valueListenable: callLogMissed,
                     builder: (context, missed, _) => _filterActionButton(
-                      icon: Icons.phone_in_talk_outlined,
+                      icon: FluentIcons.phone,
                       tooltip: UiText.t(context, 'Log Telepon'),
                       onPressed: _openCallLog,
                       badgeChild: _AppBadge(
                         visible: missed > 0,
                         label: Text(missed > 9 ? '9+' : '$missed'),
                         child: const Icon(
-                          Icons.phone_in_talk_outlined,
+                          FluentIcons.phone,
                           size: 20,
                         ),
                       ),
@@ -1023,13 +1022,13 @@ class _ChatListScreenState extends State<ChatListScreen>
                   ),
                   const SizedBox(width: 4),
                   _filterActionButton(
-                    icon: Icons.contacts_outlined,
+                    icon: FluentIcons.contact,
                     tooltip: UiText.t(context, 'Kontak'),
                     onPressed: _openContacts,
                   ),
                   const SizedBox(width: 4),
                   _filterActionButton(
-                    icon: Icons.add,
+                    icon: FluentIcons.add,
                     tooltip: UiText.t(context, 'Chat baru'),
                     onPressed: _newChat,
                   ),
@@ -1130,8 +1129,8 @@ class _ChatListScreenState extends State<ChatListScreen>
                       children: [
                         Icon(
                           _showArchived
-                              ? Icons.inventory_2
-                              : Icons.inventory_2_outlined,
+                              ? FluentIcons.package
+                              : FluentIcons.package,
                           size: 13,
                           color: _showArchived
                               ? scheme.onPrimary
@@ -1186,7 +1185,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                             padding: EdgeInsets.only(top: listTop),
                             children: [
                               const SizedBox(height: 90),
-                              const Icon(Icons.chat_bubble_outline, size: 48),
+                              const Icon(FluentIcons.chat, size: 48),
                               const SizedBox(height: 12),
                               Center(
                                 child: Text(UiText.t(
@@ -1212,7 +1211,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                           )
                         : ListView.separated(
                             padding: EdgeInsets.only(
-                                top: listTop, bottom: 130),
+                                top: listTop, bottom: 24),
                             itemCount: visible.length,
                             separatorBuilder: (_, __) => const Divider(size: 1, style: DividerThemeData(thickness: 0.5)),
                             itemBuilder: (context, index) {
@@ -1405,7 +1404,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                       padding: EdgeInsets.only(
                                                           right: 4),
                                                       child: Icon(
-                                                        Icons.push_pin,
+                                                        FluentIcons.pinned,
                                                         size: 13,
                                                         color:
                                                             context.sekitar.info,
@@ -1416,7 +1415,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                       padding: EdgeInsets.only(
                                                           right: 4),
                                                       child: Icon(
-                                                        Icons.notifications_off,
+                                                        FluentIcons.mute_chat,
                                                         size: 13,
                                                         color:
                                                             context.sekitar.danger,
@@ -1449,7 +1448,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                           const EdgeInsets.only(
                                                               right: 4),
                                                       child: Icon(
-                                                        Icons.call,
+                                                        FluentIcons.phone,
                                                         size: 13,
                                                         color: scheme.primary,
                                                       ),
@@ -1483,8 +1482,8 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                             );
                                                           },
                                                           child: Icon(
-                                                            Icons
-                                                                .share_location,
+                                                            FluentIcons
+                                                                .location,
                                                             size: 14,
                                                             color: context
                                                                 .sekitar
@@ -1544,8 +1543,8 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                         child: Icon(
                                                           lastRead ||
                                                                   lastDelivered
-                                                              ? Icons.done_all
-                                                              : Icons.done,
+                                                              ? FluentIcons.check_mark
+                                                              : FluentIcons.check_mark,
                                                           size: 13,
                                                           color: lastRead
                                                               ? const Color(
@@ -1566,8 +1565,8 @@ class _ChatListScreenState extends State<ChatListScreen>
                                                                 .only(right: 3),
                                                         child: Icon(
                                                           orderIsLatest
-                                                              ? Icons
-                                                                  .receipt_long_outlined
+                                                              ? FluentIcons
+                                                                  .invoice
                                                               : messagePreviewIcon(
                                                                   lastMessage),
                                                           size: 14,
@@ -1753,7 +1752,7 @@ class _ActiveOrderIconState extends State<_ActiveOrderIcon>
         );
       },
       child: Icon(
-        Icons.receipt_long,
+        FluentIcons.invoice,
         size: 13,
         color: context.sekitar.warning,
       ),
@@ -1832,7 +1831,7 @@ class _ChatMenuButtonState extends State<_ChatMenuButton> {
       child: Tooltip(
         message: widget.tooltip,
         child: IconButton(
-          icon: const Icon(Icons.more_vert, size: 18),
+          icon: const Icon(FluentIcons.more_vertical, size: 18),
           onPressed: () {
             _controller.showFlyout<void>(
               builder: (flyoutContext) => MenuFlyout(

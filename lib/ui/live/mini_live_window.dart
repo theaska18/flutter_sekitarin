@@ -7,7 +7,6 @@ import 'live_host_preview.dart';
 import 'live_host_screen.dart';
 import 'live_widgets.dart';
 import '../widgets/app_dialog.dart';
-import '../widgets/fluent/app_buttons.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../theme.dart';
@@ -52,11 +51,7 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
           UiText.t(dialogContext, 'Siaran akan berhenti untuk semua penonton.'),
         ),
         actions: [
-          AppButton(
-            label: UiText.t(dialogContext, 'Batal'),
-            style: AppButtonStyle.subtle,
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-          ),
+          Button(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(UiText.t(dialogContext, 'Batal'))),
           AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Ya, akhiri')),
@@ -211,29 +206,36 @@ class _MiniLiveWindowState extends State<MiniLiveWindow> {
                             Positioned(
                               right: 4,
                               top: 4,
-                              child: GestureDetector(
-                                onTap: _busyEnding ? null : _endFromMini,
-                                child: Container(
-                                  width: 26,
-                                  height: 26,
-                                  decoration: BoxDecoration(
-                                    color: context.sekitar.dangerOverlay
-                                        .withValues(alpha: 0.9),
-                                    shape: BoxShape.circle,
+                              child: Semantics(
+                                button: true,
+                                label: UiText.t(context, 'Akhiri Live'),
+                                child: Tooltip(
+                                  message: UiText.t(context, 'Akhiri Live'),
+                                  child: GestureDetector(
+                                    onTap: _busyEnding ? null : _endFromMini,
+                                    child: Container(
+                                      width: 30,
+                                      height: 30,
+                                      decoration: BoxDecoration(
+                                        color: context.sekitar.dangerOverlay
+                                            .withValues(alpha: 0.9),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: _busyEnding
+                                          ? const Padding(
+                                              padding: EdgeInsets.all(7),
+                                              child: ProgressRing(
+                                                activeColor: Colors.white,
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Icon(
+                                              FluentIcons.stop_solid,
+                                              color: Colors.white,
+                                              size: 18,
+                                            ),
+                                    ),
                                   ),
-                                  child: _busyEnding
-                                      ? const Padding(
-                                          padding: EdgeInsets.all(6),
-                                          child: ProgressRing(
-                                            activeColor: Colors.white,
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Icon(
-                                          FluentIcons.stop_solid,
-                                          color: Colors.white,
-                                          size: 17,
-                                        ),
                                 ),
                               ),
                             ),

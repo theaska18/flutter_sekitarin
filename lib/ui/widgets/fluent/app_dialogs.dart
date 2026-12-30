@@ -63,6 +63,7 @@ Future<T?> showAppSheet<T>({
             ),
             child: Container(
               width: double.infinity,
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: theme.micaBackgroundColor,
                 borderRadius: const BorderRadiusDirectional.vertical(

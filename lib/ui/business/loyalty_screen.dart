@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -10,6 +9,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Loyalty/points configuration for a business account plus top customers.
 class LoyaltyScreen extends StatefulWidget {
@@ -227,6 +227,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
     final scheme = _Scheme(context);
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Text(
           widget.accountName.isEmpty
               ? UiText.t(context, 'Loyalty pelanggan')
@@ -286,7 +287,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                               onPressed: _busy || _rate <= 0
                                   ? null
                                   : () => _save(rate: _rate - 1),
-                              icon: const Icon(Icons.remove_circle_outline),
+                              icon: const Icon(FluentIcons.remove),
                             ),
                             SizedBox(
                               width: 32,
@@ -299,7 +300,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                             IconButton(
                               onPressed:
                                   _busy || _rate >= 100 ? null : () => _save(rate: _rate + 1),
-                              icon: const Icon(Icons.add_circle_outline),
+                              icon: const Icon(FluentIcons.add),
                             ),
                           ],
                         ),
@@ -326,7 +327,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                               onPressed: _busy || _cashback <= 0
                                   ? null
                                   : () => _save(cashback: _cashback - 1),
-                              icon: const Icon(Icons.remove_circle_outline),
+                              icon: const Icon(FluentIcons.remove),
                             ),
                             SizedBox(
                               width: 46,
@@ -340,7 +341,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                               onPressed: _busy || _cashback >= 50
                                   ? null
                                   : () => _save(cashback: _cashback + 1),
-                              icon: const Icon(Icons.add_circle_outline),
+                              icon: const Icon(FluentIcons.add),
                             ),
                           ],
                         ),
@@ -388,7 +389,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.add, size: 17),
+                          const Icon(FluentIcons.add, size: 17),
                           const SizedBox(width: 6),
                           Text(UiText.t(context, 'Tambah hadiah')),
                         ],
@@ -434,7 +435,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                             trailing: IconButton(
                               onPressed: () => _deleteReward(reward),
                               icon: Icon(
-                                Icons.delete_outline,
+                                FluentIcons.delete,
                                 size: 18,
                                 color: scheme.error,
                               ),

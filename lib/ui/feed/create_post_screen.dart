@@ -138,19 +138,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return type != null && '$type' != 'personal';
   }
 
-  String _typeLabel(
-    BuildContext context,
-    Map<String, dynamic>? account,
-  ) {
+  String _typeLabel(BuildContext context, Map<String, dynamic>? account) {
     final type = '${account?['type_code'] ?? 'personal'}';
     if (type == 'personal') return UiText.t(context, 'Personal');
     return businessTypeName(context, type, type);
   }
 
   bool get _canShare =>
-      _caption.text.trim().isNotEmpty ||
-      _images.isNotEmpty ||
-      _video != null;
+      _caption.text.trim().isNotEmpty || _images.isNotEmpty || _video != null;
 
   Future<void> _pickGallery() async {
     if (_imageCount >= 5) return;
@@ -201,38 +196,46 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     if (auth.accounts.isEmpty) return;
     final id = await showAppSheet<int>(
       context: context,
-      builder: (sheetContext) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final account in auth.accounts)
-              ListTile(
-                leading: AccountTypeAvatar(
-                  account: account,
-                  radius: 18,
-                  token: auth.api.accessToken,
-                ),
-                title: Text(
-                  accountName(account),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  '@${account['handle'] ?? ''} · '
-                  '${_typeLabel(sheetContext, account)}',
-                  style: const TextStyle(fontSize: 11.5),
-                ),
-                trailing: (account['account_id'] ==
-                        (_accountId ?? auth.activeAccountId))
-                    ? Icon(
-                        FluentIcons.check_mark,
-                        color: _tone(sheetContext).primary,
-                      )
-                    : null,
-                onPressed: () => Navigator.of(sheetContext)
-                    .pop(account['account_id'] as int),
+      builder: (sheetContext) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        children: [
+          for (final account in auth.accounts)
+            ListTile(
+              contentPadding: const EdgeInsetsDirectional.only(
+                start: 14,
+                end: 12,
               ),
-          ],
-        ),
+              leading: AccountTypeAvatar(
+                account: account,
+                radius: 18,
+                token: auth.api.accessToken,
+              ),
+              title: Text(
+                accountName(account),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                '@${account['handle'] ?? ''} · '
+                '${_typeLabel(sheetContext, account)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11.5),
+              ),
+              trailing:
+                  (account['account_id'] ==
+                      (_accountId ?? auth.activeAccountId))
+                  ? Icon(
+                      FluentIcons.check_mark,
+                      color: _tone(sheetContext).primary,
+                    )
+                  : null,
+              onPressed: () =>
+                  Navigator.of(sheetContext).pop(account['account_id'] as int),
+            ),
+        ],
       ),
     );
     if (id == null || !mounted) return;
@@ -315,18 +318,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           mediaIds.add(payload['media_id'] as int);
         }
       }
-      await api.post(
-        'posts',
-        {
-          'caption': _caption.text.trim(),
-          'media_ids': mediaIds,
-          'visibility': _visibility,
-          'is_promo': business && _isPromo,
-          'promo_text': business && _isPromo ? _promo.text.trim() : '',
-          if (_video != null) 'filter': _filter,
-        },
-        account?['account_id']?.toString(),
-      );
+      await api.post('posts', {
+        'caption': _caption.text.trim(),
+        'media_ids': mediaIds,
+        'visibility': _visibility,
+        'is_promo': business && _isPromo,
+        'promo_text': business && _isPromo ? _promo.text.trim() : '',
+        if (_video != null) 'filter': _filter,
+      }, account?['account_id']?.toString());
       await _clearDraft();
       _dirty = false;
       if (mounted) Navigator.of(context).pop(true);
@@ -363,10 +362,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       behavior: HitTestBehavior.opaque,
       onTap: _busy ? null : () => _pickAccount(auth),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+        padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
         decoration: BoxDecoration(
           color: scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: scheme.outlineVariant.withValues(alpha: 0.45),
           ),
@@ -438,10 +437,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               UiText.t(context, 'Draf tersimpan otomatis'),
-              style: TextStyle(
-                fontSize: 11.5,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
             ),
           ),
         if (business) ...[
@@ -449,9 +445,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                Expanded(
-                  child: Text(UiText.t(context, 'Promo')),
-                ),
+                Expanded(child: Text(UiText.t(context, 'Promo'))),
                 ToggleSwitch(
                   checked: _isPromo,
                   onChanged: _busy
@@ -471,10 +465,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               style: const TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 4),
-            TextBox(
-              controller: _promo,
-              maxLength: 80,
-            ),
+            TextBox(controller: _promo, maxLength: 80),
           ],
         ],
         const SizedBox(height: 8),
@@ -495,17 +486,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               (
                 value: 'public',
                 icon: FluentIcons.globe,
-                label: l10n.postAudiencePublic
+                label: l10n.postAudiencePublic,
               ),
               (
                 value: 'nearby',
                 icon: FluentIcons.location,
-                label: l10n.postAudienceNearby
+                label: l10n.postAudienceNearby,
               ),
               (
                 value: 'contacts',
                 icon: FluentIcons.people,
-                label: l10n.postAudienceContacts
+                label: l10n.postAudienceContacts,
               ),
             ])
               ToggleButton(
@@ -592,7 +583,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           top: 4,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.black.withValues(alpha: 0.54),
                               borderRadius: BorderRadius.circular(10),
@@ -620,9 +613,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 onTap: _busy
                                     ? null
                                     : () => setState(() {
-                                          _images.removeAt(index);
-                                          _dirty = true;
-                                        }),
+                                        _images.removeAt(index);
+                                        _dirty = true;
+                                      }),
                                 child: SizedBox(
                                   width: 44,
                                   height: 44,
@@ -631,8 +624,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                       width: 28,
                                       height: 28,
                                       decoration: BoxDecoration(
-                                        color: scheme.surface
-                                            .withValues(alpha: 0.88),
+                                        color: scheme.surface.withValues(
+                                          alpha: 0.88,
+                                        ),
                                         shape: BoxShape.circle,
                                       ),
                                       child: Icon(
@@ -781,7 +775,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   if (business && _isPromo)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: scheme.primary.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(4),
@@ -799,9 +795,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                caption.isEmpty
-                    ? UiText.t(context, 'Belum ada teks')
-                    : caption,
+                caption.isEmpty ? UiText.t(context, 'Belum ada teks') : caption,
                 maxLines: 6,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -835,8 +829,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     fit: StackFit.expand,
                     children: [
                       const Center(
-                        child: Icon(FluentIcons.video,
-                            color: Colors.white, size: 40),
+                        child: Icon(
+                          FluentIcons.video,
+                          color: Colors.white,
+                          size: 40,
+                        ),
                       ),
                       Positioned(
                         left: 8,
@@ -856,14 +853,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         top: 4,
                         right: 4,
                         child: IconButton(
-                          icon: const Icon(FluentIcons.cancel,
-                              color: Colors.white, size: 19),
+                          icon: const Icon(
+                            FluentIcons.cancel,
+                            color: Colors.white,
+                            size: 19,
+                          ),
                           onPressed: _busy
                               ? null
                               : () => setState(() {
-                                    _video = null;
-                                    _dirty = true;
-                                  }),
+                                  _video = null;
+                                  _dirty = true;
+                                }),
                         ),
                       ),
                     ],
@@ -907,10 +907,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     borderRadius: BorderRadius.circular(4),
                     child: AspectRatio(
                       aspectRatio: 16 / 9,
-                      child: LocalImage(
-                        _images.first.path,
-                        fit: BoxFit.cover,
-                      ),
+                      child: LocalImage(_images.first.path, fit: BoxFit.cover),
                     ),
                   )
                 else
@@ -972,9 +969,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       child: AppScaffold(
         resizeToAvoidBottomInset: false,
         appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(FluentIcons.back),
-            onPressed: _busy ? null : _handleBack,
+          leading: Tooltip(
+            message: FluentLocalizations.of(context).backButtonTooltip,
+            child: IconButton(
+              icon: const Icon(FluentIcons.back, size: 18),
+              onPressed: _busy ? null : _handleBack,
+            ),
           ),
           title: Text(
             UiText.t(context, 'Buat Post'),
@@ -993,7 +993,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           height: 18,
                           child: ProgressRing(strokeWidth: 2),
                         )
-                      : Text(UiText.t(context, 'Bagikan')),
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(FluentIcons.send, size: 15),
+                            const SizedBox(width: 6),
+                            Text(UiText.t(context, 'Bagikan')),
+                          ],
+                        ),
                 ),
               ),
           ],
@@ -1004,15 +1011,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 padding: EdgeInsets.only(
                   bottom: MediaQuery.viewInsetsOf(context).bottom,
                 ),
-                child: SafeArea(
-                top: false,
                 child: Container(
                   decoration: BoxDecoration(
                     color: scheme.surface,
                     border: Border(
                       top: BorderSide(
-                        color:
-                            scheme.outlineVariant.withValues(alpha: 0.4),
+                        color: scheme.outlineVariant.withValues(alpha: 0.4),
                       ),
                     ),
                   ),
@@ -1037,7 +1041,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ),
                       SizedBox(
                         width: double.infinity,
-                        height: 48,
+                        height: 44,
                         child: FilledButton(
                           onPressed: _busy || !_canShare ? null : _submit,
                           child: Row(
@@ -1060,7 +1064,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   ),
                 ),
               ),
-              ),
         body: LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 900;
@@ -1077,19 +1080,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      editor,
-                      const SizedBox(height: 20),
-                      preview,
-                    ],
+                    children: [editor, const SizedBox(height: 20), preview],
                   );
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: wide ? 1100 : 760,
-                  ),
+                  constraints: BoxConstraints(maxWidth: wide ? 1100 : 760),
                   child: content,
                 ),
               ),

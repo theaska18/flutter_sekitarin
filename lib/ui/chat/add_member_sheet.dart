@@ -7,7 +7,6 @@ import '../../l10n/ui_text.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/highlight_text.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 
 /// Picks a group member from saved contacts or by username search (including
 /// accounts that are not in the contacts list yet). Returns the handle.
@@ -162,7 +161,7 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
                 ],
               ),
             ),
-            const Icon(Icons.person_add_alt_1, size: 20),
+            const Icon(FluentIcons.add_friend, size: 20),
           ],
         ),
       ));
@@ -193,15 +192,36 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
         _tile(account, '@${account['handle'] ?? ''}'),
     ];
     return Padding(
-      padding: EdgeInsets.only(bottom: media.viewInsets.bottom + 16),
+      padding: const EdgeInsets.only(bottom: 12),
       child: SizedBox(
         height: height,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(top: 4, bottom: 6),
+                decoration: BoxDecoration(
+                  color: FluentTheme.of(context)
+                      .resources
+                      .textFillColorSecondary
+                      .withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Text(
+                UiText.t(context, 'Tambah anggota'),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextBox(controller: _search, onChanged: _onQueryChanged, placeholder: UiText.t(context, 'Cari kontak atau @username…'), prefix: const Icon(Icons.search)),
+              child: TextBox(controller: _search, onChanged: _onQueryChanged, placeholder: UiText.t(context, 'Cari kontak atau @username…'), prefix: const Icon(FluentIcons.search)),
             ),
             const SizedBox(height: 4),
             if (_loading || _searching)

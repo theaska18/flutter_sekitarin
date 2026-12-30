@@ -1,6 +1,5 @@
 // ignore_for_file: unused_element_parameter
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -11,7 +10,6 @@ import '../common.dart';
 import '../widgets/account_avatar.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
-import '../theme.dart';
 import '../widgets/fluent/app_messenger.dart';
 import 'package:flutter/services.dart';
 
@@ -115,16 +113,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final source = await showAppSheet(
       context: context,
       builder: (context) => SafeArea(
+        top: false,
+        bottom: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(FluentIcons.picture_library),
               title: Text(UiText.t(context, 'Pilih dari galeri')),
               onPressed: () => Navigator.of(context).pop(ImageSource.gallery),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const Icon(FluentIcons.camera),
               title: Text(UiText.t(context, 'Ambil foto')),
               onPressed: () => Navigator.of(context).pop(ImageSource.camera),
             ),
@@ -182,13 +182,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
         title: Text(UiText.t(context, 'Edit profil')),
         actions: [
-          Button(
+          FilledButton(
             onPressed: _busy ? null : _save,
             child: _busy
                 ? const SizedBox(
@@ -201,7 +202,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           Center(
             child: GestureDetector(
@@ -217,9 +218,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: _schemeOf(context).primary,
+                      color: FluentTheme.of(context).accentColor.normal,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
+                      border: Border.all(
+                        color: FluentTheme.of(context).micaBackgroundColor,
+                        width: 2,
+                      ),
                     ),
                     child: _avatarBusy
                         ? const SizedBox(
@@ -227,10 +231,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             height: 14,
                             child: ProgressRing(strokeWidth: 2),
                           )
-                        : const Icon(
-                            Icons.photo_camera,
+                        : Icon(
+                            FluentIcons.camera,
                             size: 16,
-                            color: Colors.white,
+                            color: FluentTheme.of(context)
+                                .accentColor
+                                .basedOnLuminance(),
                           ),
                   ),
                 ],
@@ -250,7 +256,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             enabled: !_identityVerified,
             textCapitalization: TextCapitalization.words,
             label: UiText.t(context, 'Nama tampilan'),
-            prefixIcon: const Icon(Icons.person_outline),
+            prefixIcon: const Icon(FluentIcons.contact),
             helperText: _identityVerified
                 ? UiText.t(
                     context,
@@ -286,7 +292,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             enabled: false,
             label: UiText.t(context, 'Email'),
-            prefixIcon: const Icon(Icons.mail_outline),
+            prefixIcon: const Icon(FluentIcons.mail),
             helperText: UiText.t(
               context,
               'Email tidak dapat diubah dari aplikasi.',
@@ -298,7 +304,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_reset),
+                const Icon(FluentIcons.unlock),
                 const SizedBox(width: 6),
                 Text(UiText.t(context, 'Ganti password')),
               ],
@@ -445,36 +451,6 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
     );
   }
 }
-
-class _LocalScheme {
-  _LocalScheme(this.context);
-  final BuildContext context;
-  FluentThemeData get _t => FluentTheme.of(context);
-
-  Color get primary => _t.accentColor.normal;
-  Color get onPrimary => _t.accentColor.basedOnLuminance();
-  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
-  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
-  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
-  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
-  Color get tertiary => context.sekitar.accent;
-  Color get onSurface => _t.resources.textFillColorPrimary;
-  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
-  Color get surface => _t.micaBackgroundColor;
-  Color get surfaceContainer => _t.cardColor;
-  Color get surfaceContainerLow =>
-      _t.resources.cardBackgroundFillColorSecondary;
-  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
-  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
-  Color get outline => _t.resources.controlStrokeColorDefault;
-  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
-  Color get error => context.sekitar.danger;
-  Color get errorContainer => context.sekitar.dangerContainer;
-  Color get onErrorContainer => context.sekitar.onDangerContainer;
-  Color get shadow => _t.shadowColor;
-}
-
-_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
 
 class _TField extends StatelessWidget {
   const _TField({

@@ -96,7 +96,36 @@ void main() {
     );
     await tester.tap(find.text('Toast'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Tersimpan'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('AppBar auto-adds a back button on pushed routes', (tester) async {
+    await tester.pumpWidget(
+      FluentApp(
+        home: Builder(
+          builder: (context) => Center(
+            child: FilledButton(
+              onPressed: () => Navigator.of(context).push(
+                FluentPageRoute<void>(
+                  builder: (_) => const AppScaffold(
+                    appBar: AppBar(title: Text('Halaman kedua')),
+                    body: SizedBox.shrink(),
+                  ),
+                ),
+              ),
+              child: const Text('Buka halaman'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Buka halaman'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(FluentIcons.back), findsOneWidget);
+    await tester.tap(find.byIcon(FluentIcons.back));
+    await tester.pumpAndSettle();
+    expect(find.text('Buka halaman'), findsOneWidget);
   });
 }

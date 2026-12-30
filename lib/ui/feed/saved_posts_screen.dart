@@ -56,10 +56,8 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
   Future<void> _open(Map<String, dynamic> post) async {
     await Navigator.of(context).push(
       FluentPageRoute<void>(
-        builder: (_) => PostDetailScreen(
-          postId: post['post_id'] as int,
-          initial: post,
-        ),
+        builder: (_) =>
+            PostDetailScreen(postId: post['post_id'] as int, initial: post),
       ),
     );
     if (mounted) await _load();
@@ -67,18 +65,27 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
     return AppScaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(FluentIcons.back),
-          onPressed: () => Navigator.of(context).maybePop(),
+        leading: Tooltip(
+          message: FluentLocalizations.of(context).backButtonTooltip,
+          child: IconButton(
+            icon: const Icon(FluentIcons.back, size: 18),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
         ),
-        title: Text(UiText.t(context, 'Post disimpan')),
+        title: Text(
+          UiText.t(context, 'Post disimpan'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           Tooltip(
             message: UiText.t(context, 'Muat ulang'),
             child: IconButton(
-              icon: const Icon(FluentIcons.refresh),
+              icon: const Icon(FluentIcons.refresh, size: 18),
               onPressed: _loading ? null : _load,
             ),
           ),
@@ -87,37 +94,73 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
       body: _loading
           ? const Center(child: ProgressRing())
           : _posts.isEmpty
-              ? Center(
-                  child: Text(UiText.t(context, 'Belum ada post disimpan')))
-              : ListView.separated(
-                  itemCount: _posts.length,
-                  separatorBuilder: (_, __) => const Divider(),
-                  itemBuilder: (context, index) {
-                    final post = _posts[index];
-                    final account = post['account'] is Map
-                        ? Map<String, dynamic>.from(post['account'] as Map)
-                        : <String, dynamic>{};
-                    return ListTile(
-                      margin: EdgeInsets.zero,
-                      shape: const RoundedRectangleBorder(),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                      title: Text(
-                        '${account['display_name'] ?? ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        FluentIcons.single_bookmark,
+                        size: 36,
+                        color: muted,
                       ),
-                      subtitle: Text(
-                        '${post['caption'] ?? ''}'.trim().isEmpty
-                            ? UiText.t(context, 'Post')
-                            : '${post['caption']}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: const Icon(FluentIcons.chevron_right),
-                      onPressed: () => _open(post),
-                    );
-                  },
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      UiText.t(context, 'Belum ada post disimpan'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: muted),
+                    ),
+                  ],
                 ),
+              ),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.only(bottom: 12),
+              itemCount: _posts.length,
+              separatorBuilder: (_, __) => const Divider(),
+              itemBuilder: (context, index) {
+                final post = _posts[index];
+                final account = post['account'] is Map
+                    ? Map<String, dynamic>.from(post['account'] as Map)
+                    : <String, dynamic>{};
+                return ListTile(
+                  margin: EdgeInsets.zero,
+                  shape: const RoundedRectangleBorder(),
+                  contentPadding: const EdgeInsetsDirectional.only(
+                    start: 12,
+                    end: 8,
+                    top: 7,
+                    bottom: 7,
+                  ),
+                  title: Text(
+                    '${account['display_name'] ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${post['caption'] ?? ''}'.trim().isEmpty
+                        ? UiText.t(context, 'Post')
+                        : '${post['caption']}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, height: 1.3, color: muted),
+                  ),
+                  trailing: Icon(
+                    FluentIcons.chevron_right,
+                    size: 14,
+                    color: muted,
+                  ),
+                  onPressed: () => _open(post),
+                );
+              },
+            ),
     );
   }
 }

@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../services/location_service.dart';
@@ -12,6 +11,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Staff payroll and geofenced attendance settings.
 class PayrollScreen extends StatefulWidget {
@@ -116,7 +116,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.my_location, size: 16),
+                      const Icon(FluentIcons.location_fill, size: 16),
                       const SizedBox(width: 6),
                       Text(_t('Gunakan lokasi saya')),
                     ],
@@ -382,13 +382,14 @@ class _PayrollScreenState extends State<PayrollScreen> {
     final geoOn = _settings['enabled'] == true;
     return AppScaffold(
       appBar: AppBar(
-        title: Text(_t('Payroll & absensi')),
+        leading: businessBackButton(context),
+        title: Text(_t('Payroll & absensi'), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           Tooltip(
             message: _t('Pengaturan lokasi absen'),
             child: IconButton(
               onPressed: _settingsDialog,
-              icon: const Icon(Icons.location_on_outlined),
+              icon: const Icon(FluentIcons.location),
             ),
           ),
         ],
@@ -398,13 +399,14 @@ class _PayrollScreenState extends State<PayrollScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.payments_outlined, size: 18),
+            const Icon(FluentIcons.money, size: 18),
             const SizedBox(width: 6),
             Text(_t('Buat payroll')),
           ],
         ),
       ),
       body: SafeArea(
+        top: false,
         child: _loading
             ? const Center(child: ProgressRing())
             : ListView(
@@ -414,7 +416,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                     padding: EdgeInsets.zero,
                     child: ListTile(
                       leading: Icon(
-                        geoOn ? Icons.gps_fixed : Icons.gps_off,
+                        geoOn ? FluentIcons.location_fill : FluentIcons.location_outline,
                         size: 20,
                         color: geoOn ? scheme.primary : scheme.outline,
                       ),
@@ -509,7 +511,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                                   Tooltip(
                                     message: _t('Slip PDF'),
                                     child: IconButton(
-                                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                                      icon: const Icon(FluentIcons.pdf, size: 18),
                                       onPressed: () => sharePayrollSlipPdf(
                                         context,
                                         businessName: widget.accountName,

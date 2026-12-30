@@ -5,8 +5,8 @@ import '../../core/api_exception.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
-import '../theme.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/inline_message.dart';
 
 /// Sends a password reset link to the account email. Opened from the login
 /// screen ("Lupa password?").
@@ -59,7 +59,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final palette = context.sekitar;
     final theme = FluentTheme.of(context);
     return AppScaffold(
       appBar: AppBar(
@@ -67,9 +66,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(l10n.forgotPasswordTitle),
+        title: Text(
+          l10n.forgotPasswordTitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: SafeArea(
+        top: false,
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -140,8 +144,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ),
                           if (_error != null) ...[
                             const SizedBox(height: 14),
-                            Text(_error!,
-                                style: TextStyle(color: palette.danger)),
+                            InlineMessage(_error!, isError: true),
                           ],
                           const SizedBox(height: 20),
                           FilledButton(

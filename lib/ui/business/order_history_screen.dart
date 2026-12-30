@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -221,7 +220,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                         const SizedBox(height: 2),
                         Row(
                           children: [
-                            Icon(Icons.route,
+                            Icon(FluentIcons.map_directions,
                                 size: 14, color: scheme.onSurfaceVariant),
                             const SizedBox(width: 4),
                             Text(
@@ -238,7 +237,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       statusLabel,
@@ -255,18 +254,18 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               Row(
                 children: [
                   _actionButton(
-                    Icons.chat_bubble_outline,
+                    FluentIcons.comment,
                     UiText.t(context, 'Chat'),
                     () => _openBroadcastChat(job),
                   ),
                   _actionButton(
-                    Icons.map_outlined,
+                    FluentIcons.map_pin,
                     UiText.t(context, 'Jalur'),
                     () => _openBroadcastMap(job),
                   ),
                   if (cashPayable)
                     _actionButton(
-                      Icons.payments_outlined,
+                      FluentIcons.money,
                       UiText.t(context, 'Bayar'),
                       () => _openBroadcastPay(job),
                     ),
@@ -274,7 +273,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   if (status == 'selesai')
                     rating == null
                         ? _actionButton(
-                            Icons.star_outline,
+                            FluentIcons.favorite_star,
                             UiText.t(context, 'Beri penilaian'),
                             () => _rateBroadcast(job),
                           )
@@ -284,8 +283,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                               for (var i = 1; i <= 5; i++)
                                 Icon(
                                   i <= rating
-                                      ? Icons.star
-                                      : Icons.star_border,
+                                      ? FluentIcons.favorite_star_fill
+                                      : FluentIcons.favorite_star,
                                   size: 15,
                                   color: context.sekitar.warningBright,
                                 ),
@@ -438,28 +437,30 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Beri penilaian')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 1; i <= 5; i++)
-                    IconButton(
-                      onPressed: () => setDialogState(() => stars = i),
-                      icon: Icon(
-                        i <= stars ? Icons.star : Icons.star_border,
-                        color: context.sekitar.warningBright,
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 1; i <= 5; i++)
+                      IconButton(
+                        onPressed: () => setDialogState(() => stars = i),
+                        icon: Icon(
+                          i <= stars ? FluentIcons.favorite_star_fill : FluentIcons.favorite_star,
+                          color: context.sekitar.warningBright,
+                        ),
                       ),
-                    ),
-                ],
-              ),
-              TextBox(
-                controller: controller,
-                maxLines: 3,
-                placeholder: UiText.t(dialogContext, 'Tulis ulasan…'),
-              ),
-            ],
+                  ],
+                ),
+                TextBox(
+                  controller: controller,
+                  maxLines: 3,
+                  placeholder: UiText.t(dialogContext, 'Tulis ulasan…'),
+                ),
+              ],
+            ),
           ),
           actions: [
             Button(
@@ -565,30 +566,32 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(UiText.t(dialogContext, 'Beri penilaian')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 1; i <= 5; i++)
-                    IconButton(
-                      onPressed: () => setDialogState(() => stars = i),
-                      icon: Icon(
-                        i <= stars ? Icons.star : Icons.star_border,
-                        color: context.sekitar.warningBright,
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 1; i <= 5; i++)
+                      IconButton(
+                        onPressed: () => setDialogState(() => stars = i),
+                        icon: Icon(
+                          i <= stars ? FluentIcons.favorite_star_fill : FluentIcons.favorite_star,
+                          color: context.sekitar.warningBright,
+                        ),
                       ),
-                    ),
-                ],
-              ),
-              TextBox(
-                controller: controller,
-                maxLength: 500,
-                minLines: 2,
-                maxLines: 4,
-                placeholder: UiText.t(dialogContext, 'Tulis ulasan…'),
-              ),
-            ],
+                  ],
+                ),
+                TextBox(
+                  controller: controller,
+                  maxLength: 500,
+                  minLines: 2,
+                  maxLines: 4,
+                  placeholder: UiText.t(dialogContext, 'Tulis ulasan…'),
+                ),
+              ],
+            ),
           ),
           actions: [
             Button(
@@ -648,7 +651,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(UiText.t(context, 'Riwayat order')),
+        title: Text(UiText.t(context, 'Riwayat order'), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           Tooltip(
             message: UiText.t(context, 'Muat ulang'),
@@ -698,7 +701,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                         ? Map<String, dynamic>.from(market['provider'] as Map)
                         : <String, dynamic>{};
                     return ListTile(
-                      leading: const Icon(Icons.storefront_outlined),
+                      leading: const Icon(FluentIcons.shop),
                       title: Text(
                         '${provider['display_name'] ?? ''}',
                         style: const TextStyle(fontWeight: FontWeight.w700),
@@ -787,7 +790,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                             true) ...[
                                           const SizedBox(width: 4),
                                           Icon(
-                                            Icons.verified,
+                                            FluentIcons.verified_brand,
                                             size: 16,
                                             color: context.sekitar.success,
                                           ),
@@ -804,7 +807,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                     const SizedBox(height: 2),
                                     Row(
                                       children: [
-                                        Icon(Icons.route,
+                                        Icon(FluentIcons.map_directions,
                                             size: 14,
                                             color: scheme.onSurfaceVariant),
                                         const SizedBox(width: 4),
@@ -822,7 +825,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                     horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: color.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   _status(status,
@@ -842,12 +845,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                           Row(
                             children: [
                               _actionButton(
-                                Icons.chat_bubble_outline,
+                                FluentIcons.comment,
                                 UiText.t(context, 'Chat'),
                                 () => _openChat(order),
                               ),
                               _actionButton(
-                                Icons.map_outlined,
+                                FluentIcons.map_pin,
                                 UiText.t(context, 'Jalur'),
                                 () => _openMap(order),
                               ),
@@ -857,7 +860,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                       'pending' &&
                                   ['disetujui', 'selesai'].contains(status))
                                 _actionButton(
-                                  Icons.payments_outlined,
+                                  FluentIcons.money,
                                   UiText.t(context, 'Bayar'),
                                   () => _openPay(order),
                                 ),
@@ -865,7 +868,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                               if (status == 'selesai')
                                 rating == null
                                     ? _actionButton(
-                                        Icons.star_outline,
+                                        FluentIcons.favorite_star,
                                         UiText.t(context, 'Beri penilaian'),
                                         () => _rate(order),
                                       )
@@ -877,8 +880,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                             for (var i = 1; i <= 5; i++)
                                               Icon(
                                                 i <= rating
-                                                    ? Icons.star
-                                                    : Icons.star_border,
+                                                    ? FluentIcons.favorite_star_fill
+                                                    : FluentIcons.favorite_star,
                                                 size: 15,
                                                 color: context.sekitar.warningBright,
                                               ),

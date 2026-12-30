@@ -45,9 +45,9 @@ class _StoriesBarState extends State<StoriesBar> {
       final data = await context.read<AuthStore>().api.get('stories');
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList()
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
           : <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
@@ -61,12 +61,14 @@ class _StoriesBarState extends State<StoriesBar> {
 
   Future<void> _loadHighlights() async {
     try {
-      final data = await context.read<AuthStore>().api.get('stories/highlights');
+      final data = await context.read<AuthStore>().api.get(
+        'stories/highlights',
+      );
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList()
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
           : <Map<String, dynamic>>[];
       if (mounted) setState(() => _highlights = rows);
     } catch (_) {}
@@ -74,18 +76,15 @@ class _StoriesBarState extends State<StoriesBar> {
 
   void _openHighlight(Map<String, dynamic> highlight) {
     final items = highlight['items'] is List
-        ? (highlight['items'] as List)
-            .whereType<Map>()
-            .map((e) {
-              final item = Map<String, dynamic>.from(e);
-              return <String, dynamic>{
-                ...item,
-                'account_id': highlight['account_id'],
-                'account': highlight['account'],
-                'is_mine': highlight['is_mine'],
-              };
-            })
-            .toList()
+        ? (highlight['items'] as List).whereType<Map>().map((e) {
+            final item = Map<String, dynamic>.from(e);
+            return <String, dynamic>{
+              ...item,
+              'account_id': highlight['account_id'],
+              'account': highlight['account'],
+              'is_mine': highlight['is_mine'],
+            };
+          }).toList()
         : <Map<String, dynamic>>[];
     if (items.isEmpty) return;
     Navigator.of(context)
@@ -104,10 +103,8 @@ class _StoriesBarState extends State<StoriesBar> {
   }
 
   List<Map<String, dynamic>> _byAccount(int accountId) {
-    final list =
-        _stories.where((s) => s['account_id'] == accountId).toList();
-    list.sort((a, b) =>
-        '${a['created_at']}'.compareTo('${b['created_at']}'));
+    final list = _stories.where((s) => s['account_id'] == accountId).toList();
+    list.sort((a, b) => '${a['created_at']}'.compareTo('${b['created_at']}'));
     return list;
   }
 
@@ -130,23 +127,35 @@ class _StoriesBarState extends State<StoriesBar> {
     if (_busy) return;
     final type = await showAppSheet<String>(
       context: context,
-      builder: (sheetContext) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(
-              leading: const Icon(FluentIcons.photo_collection),
-              title: Text(UiText.t(sheetContext, 'Foto')),
-              onPressed: () => Navigator.of(sheetContext).pop('photo'),
+      builder: (sheetContext) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsetsDirectional.only(
+              start: 16,
+              end: 12,
             ),
-            ListTile(
-              leading: const Icon(FluentIcons.video),
-              title: Text(UiText.t(sheetContext, 'Video')),
-              onPressed: () => Navigator.of(sheetContext).pop('video'),
+            leading: const Icon(FluentIcons.photo_collection, size: 18),
+            title: Text(
+              UiText.t(sheetContext, 'Foto'),
+              style: const TextStyle(fontSize: 13),
             ),
-            const SizedBox(height: 6),
-          ],
-        ),
+            onPressed: () => Navigator.of(sheetContext).pop('photo'),
+          ),
+          ListTile(
+            contentPadding: const EdgeInsetsDirectional.only(
+              start: 16,
+              end: 12,
+            ),
+            leading: const Icon(FluentIcons.video, size: 18),
+            title: Text(
+              UiText.t(sheetContext, 'Video'),
+              style: const TextStyle(fontSize: 13),
+            ),
+            onPressed: () => Navigator.of(sheetContext).pop('video'),
+          ),
+        ],
       ),
     );
     if (type == null || !mounted) return;
@@ -174,8 +183,7 @@ class _StoriesBarState extends State<StoriesBar> {
         purpose: 'story',
       );
       final payload = media['media'];
-      final mediaId =
-          payload is Map ? payload['media_id'] as int? : null;
+      final mediaId = payload is Map ? payload['media_id'] as int? : null;
       if (!mounted) return;
       if (mediaId == null) throw Exception(UiText.t(context, 'Upload gagal.'));
       await api.post('stories', {'media_id': mediaId});
@@ -194,10 +202,8 @@ class _StoriesBarState extends State<StoriesBar> {
     Navigator.of(context)
         .push(
           FluentPageRoute<void>(
-            builder: (_) => StoryViewerScreen(
-              stories: stories,
-              onChanged: _load,
-            ),
+            builder: (_) =>
+                StoryViewerScreen(stories: stories, onChanged: _load),
           ),
         )
         .then((_) => _load());
@@ -205,12 +211,48 @@ class _StoriesBarState extends State<StoriesBar> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const SizedBox(height: 6);
     final theme = FluentTheme.of(context);
     final accent = theme.accentColor.defaultBrushFor(theme.brightness);
     final surfaceHigh = theme.resources.cardBackgroundFillColorSecondary;
     final outlineVariant = theme.resources.dividerStrokeColorDefault;
     final muted = theme.resources.textFillColorSecondary;
+    if (_loading) {
+      return SizedBox(
+        height: 78,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          itemCount: 5,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, __) => SizedBox(
+            width: 56,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: surfaceHigh,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  width: 40,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: surfaceHigh,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final ids = _accountIds;
     return SizedBox(
       height: 78,
@@ -295,12 +337,10 @@ class _StoriesBarState extends State<StoriesBar> {
               builder: (context) {
                 final stories = _byAccount(id);
                 final first = stories.first;
-                final account =
-                    first['account'] is Map
-                        ? Map<String, dynamic>.from(first['account'] as Map)
-                        : <String, dynamic>{};
-                final allViewed =
-                    stories.every((s) => s['viewed'] == true);
+                final account = first['account'] is Map
+                    ? Map<String, dynamic>.from(first['account'] as Map)
+                    : <String, dynamic>{};
+                final allViewed = stories.every((s) => s['viewed'] == true);
                 final name = '${account['display_name'] ?? ''}';
                 return _storyTile(
                   context,
@@ -312,11 +352,11 @@ class _StoriesBarState extends State<StoriesBar> {
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
                         colors: allViewed
-                            ? [
-                                outlineVariant,
-                                outlineVariant,
-                              ]
-                            : [context.sekitar.warningBright, context.sekitar.accent],
+                            ? [outlineVariant, outlineVariant]
+                            : [
+                                context.sekitar.warningBright,
+                                context.sekitar.accent,
+                              ],
                       ),
                     ),
                     child: AccountTypeAvatar(
@@ -343,51 +383,56 @@ class _StoriesBarState extends State<StoriesBar> {
   }) {
     final theme = FluentTheme.of(context);
     final accent = theme.accentColor.defaultBrushFor(theme.brightness);
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 64,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                avatar,
-                if (showAddBadge)
-                  Positioned(
-                    right: -1,
-                    bottom: -1,
-                    child: Container(
-                      width: 17,
-                      height: 17,
-                      decoration: BoxDecoration(
-                        color: accent,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: theme.micaBackgroundColor,
-                          width: 1.5,
+      child: HoverButton(
+        onPressed: onTap,
+        builder: (context, states) => SizedBox(
+          width: 64,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  avatar,
+                  if (showAddBadge)
+                    Positioned(
+                      right: -1,
+                      bottom: -1,
+                      child: Container(
+                        width: 17,
+                        height: 17,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: theme.micaBackgroundColor,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: const Icon(
+                          FluentIcons.add,
+                          color: Colors.white,
+                          size: 11,
                         ),
                       ),
-                      child: const Icon(
-                        FluentIcons.add,
-                        color: Colors.white,
-                        size: 11,
-                      ),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10.5),
-            ),
-          ],
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 10.5),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -396,11 +441,7 @@ class _StoriesBarState extends State<StoriesBar> {
 
 /// Full-screen story viewer with progress bars and auto-advance.
 class StoryViewerScreen extends StatefulWidget {
-  const StoryViewerScreen({
-    super.key,
-    required this.stories,
-    this.onChanged,
-  });
+  const StoryViewerScreen({super.key, required this.stories, this.onChanged});
 
   final List<Map<String, dynamic>> stories;
   final VoidCallback? onChanged;
@@ -439,7 +480,9 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
     if (id is int && !_viewed.contains(id)) {
       _viewed.add(id);
       unawaited(
-        context.read<AuthStore>().api
+        context
+            .read<AuthStore>()
+            .api
             .post('stories/$id/view', const {})
             .catchError((_) => <String, dynamic>{}),
       );
@@ -484,11 +527,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
               style: const TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 4),
-            TextBox(
-              controller: controller,
-              autofocus: true,
-              maxLength: 80,
-            ),
+            TextBox(controller: controller, autofocus: true, maxLength: 80),
           ],
         ),
         actions: [
@@ -508,10 +547,9 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
     controller.dispose();
     if (title == null || title.isEmpty || !mounted) return;
     try {
-      await context.read<AuthStore>().api.post(
-            'stories/$storyId/highlight',
-            {'title': title},
-          );
+      await context.read<AuthStore>().api.post('stories/$storyId/highlight', {
+        'title': title,
+      });
       if (mounted) {
         showAppToast(context, UiText.t(context, 'Disimpan ke sorotan.'));
       }
@@ -552,11 +590,10 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
       if (conversationId is! int) {
         throw Exception(UiText.t(context, 'Gagal membuat percakapan.'));
       }
-      await api.post(
-        'conversations/$conversationId/messages',
-        {'type': 'text', 'body': 'Membalas story: $text'},
-        '${convMap['my_account_id'] ?? personalId ?? accountId}',
-      );
+      await api.post('conversations/$conversationId/messages', {
+        'type': 'text',
+        'body': 'Membalas story: $text',
+      }, '${convMap['my_account_id'] ?? personalId ?? accountId}');
       _reply.clear();
       if (mounted) {
         showAppToast(context, UiText.t(context, 'Balasan story terkirim.'));
@@ -574,9 +611,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
     final account = story['account'] is Map
         ? Map<String, dynamic>.from(story['account'] as Map)
         : <String, dynamic>{};
-    final url = AppConfig.absoluteUrl(
-      '/api/v1/media/${story['media_id']}',
-    );
+    final url = AppConfig.absoluteUrl('/api/v1/media/${story['media_id']}');
     return AppScaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
@@ -672,8 +707,9 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
                           child: IconButton(
                             onPressed: _saveHighlight,
                             icon: const Icon(
-                              FluentIcons.add_bookmark,
+                              FluentIcons.single_bookmark,
                               color: Colors.white,
+                              size: 18,
                             ),
                           ),
                         ),
@@ -684,7 +720,11 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
                             widget.onChanged?.call();
                             Navigator.of(context).maybePop();
                           },
-                          icon: const Icon(FluentIcons.cancel, color: Colors.white),
+                          icon: const Icon(
+                            FluentIcons.cancel,
+                            color: Colors.white,
+                            size: 18,
+                          ),
                         ),
                       ),
                     ],
@@ -737,32 +777,50 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> {
                         onSubmitted: (_) => _sendReply(),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: IconButton(
-                        onPressed: _sendingReply ? null : _sendReply,
-                        style: ButtonStyle(
-                          backgroundColor: WidgetStatePropertyAll(
-                            Colors.white.withValues(alpha: 0.22),
-                          ),
-                          foregroundColor:
-                              const WidgetStatePropertyAll(Colors.white),
-                          padding:
-                              const WidgetStatePropertyAll(EdgeInsets.zero),
-                        ),
-                        icon: _sendingReply
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: ProgressRing(
-                                  strokeWidth: 2,
-                                  activeColor: Colors.white,
+                    const SizedBox(width: 8),
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _reply,
+                      builder: (context, value, _) {
+                        final canSend =
+                            value.text.trim().isNotEmpty && !_sendingReply;
+                        return SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: IconButton(
+                            onPressed: canSend ? _sendReply : null,
+                            style: ButtonStyle(
+                              backgroundColor: WidgetStatePropertyAll(
+                                Colors.white.withValues(
+                                  alpha: canSend ? 0.22 : 0.08,
                                 ),
-                              )
-                            : const Icon(FluentIcons.send, size: 19),
-                      ),
+                              ),
+                              foregroundColor: WidgetStatePropertyAll(
+                                Colors.white.withValues(
+                                  alpha: canSend ? 1 : 0.45,
+                                ),
+                              ),
+                              shape: WidgetStatePropertyAll(
+                                RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                              padding: const WidgetStatePropertyAll(
+                                EdgeInsets.zero,
+                              ),
+                            ),
+                            icon: _sendingReply
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: ProgressRing(
+                                      strokeWidth: 2,
+                                      activeColor: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(FluentIcons.send, size: 17),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),

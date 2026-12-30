@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -9,6 +8,7 @@ import '../common.dart';
 import '../fluent/theme.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Staff attendance: clock in/out and monthly shift list.
 class StaffShiftScreen extends StatefulWidget {
@@ -150,6 +150,7 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
     final scheme = _Scheme(context);
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Text(
           widget.accountName.isEmpty
               ? UiText.t(context, 'Absensi & shift')
@@ -160,7 +161,7 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
           Tooltip(
             message: UiText.t(context, 'Muat ulang'),
             child: IconButton(
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(FluentIcons.refresh),
               onPressed: _load,
             ),
           ),
@@ -183,8 +184,8 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
                             children: [
                               Icon(
                                 _open != null
-                                    ? Icons.timer
-                                    : Icons.timer_outlined,
+                                    ? FluentIcons.timer
+                                    : FluentIcons.timer,
                                 color: _open != null
                                     ? context.sekitar.success
                                     : scheme.onSurfaceVariant,
@@ -222,8 +223,8 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
                                 children: [
                                   Icon(
                                     _open != null
-                                        ? Icons.logout
-                                        : Icons.login,
+                                        ? FluentIcons.sign_out
+                                        : FluentIcons.signin,
                                     size: 18,
                                   ),
                                   const SizedBox(width: 6),
@@ -314,10 +315,10 @@ class _StaffShiftScreenState extends State<StaffShiftScreen> {
                             ListTile(
                               leading: Icon(
                                 switch ('${item['action']}') {
-                                  'clock_in' => Icons.login,
-                                  'clock_out' => Icons.logout,
-                                  'pos_void' => Icons.undo,
-                                  _ => Icons.point_of_sale_outlined,
+                                  'clock_in' => FluentIcons.signin,
+                                  'clock_out' => FluentIcons.sign_out,
+                                  'pos_void' => FluentIcons.undo,
+                                  _ => FluentIcons.calculator,
                                 },
                                 size: 18,
                               ),

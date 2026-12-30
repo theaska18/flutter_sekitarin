@@ -1,6 +1,5 @@
 // ignore_for_file: unused_element_parameter
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
@@ -412,7 +411,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                           ),
                         )
                       : Icon(
-                          Icons.photo_camera,
+                          FluentIcons.camera,
                           size: 12,
                           color: scheme.onPrimary,
                         ),
@@ -458,7 +457,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
             message: UiText.t(context, 'Ganti foto usaha'),
             child: IconButton(
               onPressed: _avatarBusy ? null : _pickAvatar,
-              icon: const Icon(Icons.photo_camera_outlined, size: 18),
+              icon: const Icon(FluentIcons.camera, size: 18),
               style: ButtonStyle(
                 backgroundColor: WidgetStatePropertyAll(
                   FluentTheme.of(
@@ -476,7 +475,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         controller: _nameController,
         textCapitalization: TextCapitalization.words,
         label: UiText.t(context, 'Nama usaha'),
-        prefixIcon: const Icon(Icons.storefront_outlined),
+        prefixIcon: const Icon(FluentIcons.shop),
       ),
       const SizedBox(height: 10),
       _TField(
@@ -489,7 +488,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
             context,
             'Terpisah dari username personal dan tidak bisa dipakai login.',
           ),
-          child: const Icon(Icons.info_outline, size: 17),
+          child: const Icon(FluentIcons.info, size: 17),
         ),
         helperText: UiText.t(
           context,
@@ -514,7 +513,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         maxLength: 60,
         textCapitalization: TextCapitalization.words,
         label: UiText.t(context, 'Lantai / unit (opsional)'),
-        prefixIcon: const Icon(Icons.meeting_room_outlined),
+        prefixIcon: const Icon(FluentIcons.home),
         helperText: UiText.t(context, 'Membantu driver menemukan unit.'),
       ),
       if (_typeCode != 'personal' && !_isFulfillmentDriver) ...[
@@ -542,7 +541,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                   UiText.t(context, 'Pembeli mengambil pesanan sendiri.'),
                   style: const TextStyle(fontSize: 11),
                 ),
-                secondary: const Icon(Icons.storefront_outlined, size: 19),
+                secondary: const Icon(FluentIcons.shop, size: 19),
               ),
               const Divider(),
               _SwitchRow(
@@ -566,7 +565,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                   ),
                   style: const TextStyle(fontSize: 11),
                 ),
-                secondary: const Icon(Icons.delivery_dining_outlined, size: 19),
+                secondary: const Icon(FluentIcons.delivery_truck, size: 19),
               ),
               const Divider(),
               _SwitchRow(
@@ -587,7 +586,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                   UiText.t(context, 'Dikirim sendiri oleh usaha tanpa kurir.'),
                   style: const TextStyle(fontSize: 11),
                 ),
-                secondary: const Icon(Icons.local_shipping_outlined, size: 19),
+                secondary: const Icon(FluentIcons.delivery_truck, size: 19),
               ),
               if (_fulfillInternal) ...[
                 const Divider(),
@@ -675,7 +674,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           style: const TextStyle(fontSize: 10.5),
         ),
         secondary: Icon(
-          _active ? Icons.storefront : Icons.storefront_outlined,
+          FluentIcons.shop,
           color: _active ? scheme.primary : scheme.outline,
         ),
       ),
@@ -692,7 +691,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.push_pin_outlined, size: 16),
+                  const Icon(FluentIcons.pinned, size: 16),
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
@@ -716,7 +715,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.gps_fixed, size: 16),
+                  const Icon(FluentIcons.location, size: 16),
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
@@ -752,7 +751,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.gps_fixed, color: scheme.primary, size: 18),
+                    Icon(FluentIcons.location, color: scheme.primary, size: 18),
                     const SizedBox(width: 8),
                     Text(
                       UiText.t(context, 'Realtime GPS'),
@@ -798,7 +797,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           margin: EdgeInsets.zero,
           child: ListTile(
             onPressed: _busy ? null : _pickLocation,
-            leading: const Icon(Icons.place_outlined),
+            leading: const Icon(FluentIcons.map_pin),
             title: Text(
               UiText.t(context, 'Titik lokasi tetap'),
               style: const TextStyle(
@@ -828,7 +827,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 ),
               ],
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(FluentIcons.chevron_right),
           ),
         ),
       const SizedBox(height: 10),
@@ -836,7 +835,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         margin: EdgeInsets.zero,
         child: ListTile(
           onPressed: _busy ? null : _pickTimezone,
-          leading: const Icon(Icons.public_outlined),
+          leading: const Icon(FluentIcons.globe),
           title: Text(
             UiText.t(context, 'Zona waktu'),
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -845,7 +844,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
             '$_timezone · ${UiText.t(context, 'Dipakai untuk jam ketersediaan barang.')}',
             style: const TextStyle(fontSize: 10.5),
           ),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(FluentIcons.chevron_right),
         ),
       ),
       if (isDriver) ...[
@@ -855,14 +854,14 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
           textCapitalization: TextCapitalization.characters,
           label: UiText.t(context, 'Plat nomor'),
           placeholder: 'B 1234 XYZ',
-          prefixIcon: const Icon(Icons.directions_car_outlined),
+          prefixIcon: const Icon(FluentIcons.car),
         ),
       ],
       const SizedBox(height: 10),
       _TField(
         controller: _addressController,
         label: UiText.t(context, 'Alamat tampilan (opsional)'),
-        prefixIcon: const Icon(Icons.home_outlined),
+        prefixIcon: const Icon(FluentIcons.home),
       ),
       const SizedBox(height: 12),
       Card(
@@ -870,7 +869,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
         child: ListTile(
           onPressed: _openVerification,
           leading: Icon(
-            _verified ? Icons.verified : Icons.verified_user_outlined,
+            _verified ? FluentIcons.verified_brand : FluentIcons.shield,
             color: _verified
                 ? context.sekitar.success
                 : scheme.onSurfaceVariant,
@@ -885,7 +884,7 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
                 : UiText.t(context, 'Lengkapi dokumen untuk badge hijau.'),
             style: const TextStyle(fontSize: 10.5),
           ),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(FluentIcons.chevron_right),
         ),
       ),
     ];
@@ -920,13 +919,18 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
       child: AppScaffold(
         appBar: AppBar(
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            iconButtonMode: IconButtonMode.small,
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
 
-          title: Text(UiText.t(context, 'Pengaturan usaha')),
+          title: Text(
+            UiText.t(context, 'Pengaturan usaha'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           actions: [
-            Button(
+            FilledButton(
               onPressed: (_loading || _busy || !_dirty) ? null : _save,
               child: _busy
                   ? const SizedBox(
@@ -1081,7 +1085,7 @@ class _TimezoneSheetState extends State<_TimezoneSheet> {
               controller: _search,
               onChanged: (value) => setState(() => _query = value),
               placeholder: UiText.t(context, 'Cari zona waktu…'),
-              prefixIcon: const Icon(Icons.search, size: 20),
+              prefixIcon: const Icon(FluentIcons.search, size: 20),
             ),
           ),
           Expanded(
@@ -1093,7 +1097,7 @@ class _TimezoneSheetState extends State<_TimezoneSheet> {
                 return ListTile(
                   title: Text(zone, style: const TextStyle(fontSize: 13)),
                   trailing: zone == widget.current
-                      ? Icon(Icons.check, color: scheme.primary, size: 20)
+                      ? Icon(FluentIcons.check_mark, color: scheme.primary, size: 20)
                       : null,
                   onPressed: () => Navigator.of(context).pop(zone),
                 );

@@ -10,7 +10,6 @@ import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import 'group_create_screen.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../theme.dart';
 
 class NewChatSheet extends StatefulWidget {
@@ -239,7 +238,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
     final available = media.size.height - media.padding.top - bottom - 24;
     final height = available.clamp(210.0, 360.0);
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, bottom + 10),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       child: SizedBox(
         height: height,
         child: Column(
@@ -279,14 +278,14 @@ class _NewChatSheetState extends State<NewChatSheet> {
                     if (conversation != null && context.mounted) {
                       Navigator.of(context).pop(conversation);
                     }
-                  }, child: _btnChild(const Icon(Icons.group_add_outlined, size: 17), Text(UiText.t(context, 'Buat grup')))),
+                  }, child: _btnChild(const Icon(FluentIcons.add_group, size: 17), Text(UiText.t(context, 'Buat grup')))),
               ],
             ),
             const SizedBox(height: 6),
             TextBox(controller: _search, style: const TextStyle(fontSize: 13), onChanged: _onQueryChanged, onSubmitted: (value) {
                 FocusScope.of(context).unfocus();
                 if (value.trim().startsWith('@')) _lookupExact();
-              }, placeholder: UiText.t(context, 'Cari kontak atau @username…'), prefix: const Icon(Icons.search, size: 18)),
+              }, placeholder: UiText.t(context, 'Cari kontak atau @username…'), prefix: const Icon(FluentIcons.search, size: 18)),
             const SizedBox(height: 6),
             if (_loading || _searching)
               const Center(child: ProgressRing())
@@ -307,8 +306,8 @@ class _NewChatSheetState extends State<NewChatSheet> {
                         ),
                         child: Icon(
                           _showingSearch
-                              ? Icons.person_search_outlined
-                              : Icons.people_outline,
+                              ? FluentIcons.contact
+                              : FluentIcons.people,
                           size: 26,
                           color:
                               _schemeOf(context).onSurfaceVariant,
@@ -389,10 +388,10 @@ class _NewChatSheetState extends State<NewChatSheet> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(
-                                minWidth: 32, minHeight: 32), tooltip: UiText.t(context, 'Panggilan suara'), icon: const Icon(Icons.call_outlined, size: 19), onPressed:
+                                minWidth: 32, minHeight: 32), tooltip: UiText.t(context, 'Panggilan suara'), icon: const Icon(FluentIcons.phone, size: 19), onPressed:
                                 _calling ? null : () => _call(item, 'voice')),
                           _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(
-                                minWidth: 32, minHeight: 32), tooltip: UiText.t(context, 'Panggilan video'), icon: const Icon(Icons.videocam_outlined, size: 20), onPressed:
+                                minWidth: 32, minHeight: 32), tooltip: UiText.t(context, 'Panggilan video'), icon: const Icon(FluentIcons.video, size: 20), onPressed:
                                 _calling ? null : () => _call(item, 'video')),
                         ],
                       ));

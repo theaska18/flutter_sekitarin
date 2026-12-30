@@ -1,11 +1,9 @@
 // ignore_for_file: unused_element_parameter
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -248,6 +246,8 @@ class _PosScreenState extends State<PosScreen> {
       context: context,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) => SafeArea(
+          top: false,
+          bottom: false,
           child: _held.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(24),
@@ -307,7 +307,7 @@ class _PosScreenState extends State<PosScreen> {
                               child: Text(UiText.t(sheetContext, 'Pulihkan')),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 19),
+                              icon: const Icon(FluentIcons.delete, size: 19),
                               onPressed: () {
                                 setState(() => _held.remove(item));
                                 _writeHeld();
@@ -345,7 +345,7 @@ class _PosScreenState extends State<PosScreen> {
                       onPressed: people <= 2
                           ? null
                           : () => setDialogState(() => people--),
-                      icon: const Icon(Icons.remove_circle_outline),
+                      icon: const Icon(FluentIcons.remove),
                     ),
                     Text(
                       '$people ${UiText.t(dialogContext, 'orang')}',
@@ -358,7 +358,7 @@ class _PosScreenState extends State<PosScreen> {
                       onPressed: people >= 20
                           ? null
                           : () => setDialogState(() => people++),
-                      icon: const Icon(Icons.add_circle_outline),
+                      icon: const Icon(FluentIcons.circle_addition),
                     ),
                   ],
                 ),
@@ -437,6 +437,8 @@ class _PosScreenState extends State<PosScreen> {
               ? report!['orders'] as List
               : rows;
           return SafeArea(
+            top: false,
+            bottom: false,
             child: SizedBox(
               height: MediaQuery.sizeOf(sheetContext).height * 0.7,
               child: Column(
@@ -666,13 +668,15 @@ class _PosScreenState extends State<PosScreen> {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 2),
@@ -866,7 +870,7 @@ class _PosScreenState extends State<PosScreen> {
         return AppAlertDialog(
           title: Row(
             children: [
-              Icon(Icons.receipt_long, color: scheme.primary),
+              Icon(FluentIcons.bill, color: scheme.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -965,7 +969,7 @@ class _PosScreenState extends State<PosScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.print_outlined, size: 18),
+                  const Icon(FluentIcons.print, size: 18),
                   const SizedBox(width: 6),
                   Text(UiText.t(dialogContext, 'Cetak')),
                 ],
@@ -1081,7 +1085,11 @@ class _PosScreenState extends State<PosScreen> {
         return Container(
           decoration: BoxDecoration(
             color: scheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.7),
+              width: 0.5,
+            ),
           ),
           child: GestureDetector(
             onTap: soldOut ? null : () => _add(service),
@@ -1136,7 +1144,7 @@ class _PosScreenState extends State<PosScreen> {
                             ),
                             if (qty > 0) ...[
                               _stepButton(
-                                icon: Icons.remove,
+                                icon: FluentIcons.remove,
                                 onTap: () => _remove(service),
                               ),
                               Padding(
@@ -1152,7 +1160,7 @@ class _PosScreenState extends State<PosScreen> {
                                 ),
                               ),
                               _stepButton(
-                                icon: Icons.add,
+                                icon: FluentIcons.add,
                                 onTap: soldOut ? null : () => _add(service),
                               ),
                             ],
@@ -1207,7 +1215,7 @@ class _PosScreenState extends State<PosScreen> {
                 controller: _customer,
                 style: const TextStyle(fontSize: 12.5),
                 placeholder: UiText.t(context, 'Nama pelanggan (opsional)'),
-                prefixIcon: const Icon(Icons.person_outline, size: 17),
+                prefixIcon: const Icon(FluentIcons.contact, size: 17),
               ),
             ),
             if (_cart.isEmpty)
@@ -1216,7 +1224,7 @@ class _PosScreenState extends State<PosScreen> {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.shopping_cart_outlined,
+                      FluentIcons.shopping_cart,
                       size: 15,
                       color: scheme.onSurfaceVariant,
                     ),
@@ -1273,11 +1281,16 @@ class _PosScreenState extends State<PosScreen> {
                   Row(
                     children: [
                       OutlinedButton(
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          ),
+                        ),
                         onPressed: _cart.isEmpty || _busy ? null : _holdCart,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.pause_circle_outline, size: 15),
+                            const Icon(FluentIcons.circle_pause, size: 15),
                             const SizedBox(width: 6),
                             Text(
                               UiText.t(context, 'Tahan'),
@@ -1288,11 +1301,16 @@ class _PosScreenState extends State<PosScreen> {
                       ),
                       const SizedBox(width: 5),
                       OutlinedButton(
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          ),
+                        ),
                         onPressed: _cart.isEmpty || _busy ? null : _splitBill,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.call_split, size: 15),
+                            const Icon(FluentIcons.branch_fork, size: 15),
                             const SizedBox(width: 6),
                             Text(
                               UiText.t(context, 'Split bill'),
@@ -1319,7 +1337,7 @@ class _PosScreenState extends State<PosScreen> {
                                         child: ProgressRing(strokeWidth: 2),
                                       )
                                     : const Icon(
-                                        Icons.payments_outlined,
+                                        FluentIcons.payment_card,
                                         size: 17,
                                       ),
                                 const SizedBox(width: 6),
@@ -1347,7 +1365,8 @@ class _PosScreenState extends State<PosScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -1370,7 +1389,7 @@ class _PosScreenState extends State<PosScreen> {
               icon: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  const Icon(Icons.playlist_play_outlined),
+                  const Icon(FluentIcons.playlist_music),
                   if (_held.isNotEmpty)
                     Positioned(
                       top: -5,
@@ -1404,7 +1423,7 @@ class _PosScreenState extends State<PosScreen> {
             message: UiText.t(context, 'Laporan shift'),
             child: IconButton(
               onPressed: _openShiftReport,
-              icon: const Icon(Icons.summarize_outlined),
+              icon: const Icon(FluentIcons.report_document),
             ),
           ),
           if (_pending.isNotEmpty)
@@ -1413,7 +1432,7 @@ class _PosScreenState extends State<PosScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.cloud_sync_outlined, size: 17),
+                  const Icon(FluentIcons.sync, size: 17),
                   const SizedBox(width: 6),
                   Text(UiText.t(context, 'Sinkron')),
                 ],
@@ -1432,11 +1451,11 @@ class _PosScreenState extends State<PosScreen> {
                     onChanged: (value) => setState(() => _query = value),
                     style: const TextStyle(fontSize: 13),
                     placeholder: UiText.t(context, 'Cari produk'),
-                    prefixIcon: const Icon(Icons.search, size: 17),
+                    prefixIcon: const Icon(FluentIcons.search, size: 17),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
-                            icon: const Icon(Icons.close, size: 17),
+                            icon: const Icon(FluentIcons.cancel, size: 17),
                             onPressed: () {
                               _search.clear();
                               setState(() => _query = '');
@@ -1539,7 +1558,7 @@ class _PosScreenState extends State<PosScreen> {
             ),
           ),
           _stepButton(
-            icon: Icons.remove,
+            icon: FluentIcons.remove,
             onTap: () {
               setState(() {
                 if (qty <= 1) {
@@ -1561,7 +1580,7 @@ class _PosScreenState extends State<PosScreen> {
             ),
           ),
           _stepButton(
-            icon: Icons.add,
+            icon: FluentIcons.add,
             onTap: () {
               final matched = service.isEmpty ? null : service.first;
               if (matched != null) _add(matched);

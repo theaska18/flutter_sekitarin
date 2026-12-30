@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:livekit_client/livekit_client.dart';
@@ -335,9 +334,9 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           padding: const WidgetStatePropertyAll(EdgeInsets.zero),
         ),
         child: SizedBox(
-          width: 38,
-          height: 38,
-          child: Icon(icon, color: color ?? Colors.white, size: 20),
+          width: 44,
+          height: 44,
+          child: Icon(icon, color: color ?? Colors.white, size: 21),
         ),
       ),
     );
@@ -353,7 +352,11 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     final status = '${my?['status'] ?? ''}';
     final scheme = LiveScheme(context);
     if (status == 'pending') {
-      return Container(
+      return ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: (MediaQuery.sizeOf(context).width - 20).clamp(120, 320),
+        ),
+        child: Container(
         padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.62),
@@ -371,12 +374,16 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               ),
             ),
             const SizedBox(width: 7),
-            Text(
-              UiText.t(context, 'Menunggu persetujuan host…'),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                UiText.t(context, 'Menunggu persetujuan host…'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             Button(
@@ -393,6 +400,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
             ),
           ],
         ),
+      ),
       );
     }
     if (status == 'live') {
@@ -974,7 +982,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.confirmation_number_outlined,
+                  FluentIcons.ticket,
                   size: 16,
                   color: context.sekitar.warning,
                 ),
@@ -1072,7 +1080,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (failed)
-              const Icon(Icons.wifi_off_rounded,
+              const Icon(FluentIcons.plug_disconnected,
                   color: Color(0xB3FFFFFF), size: 32)
             else
               const SizedBox(
@@ -1185,7 +1193,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.storefront_outlined,
+                    Icon(FluentIcons.shop,
                         size: 19, color: LiveScheme(context).primary),
                     const SizedBox(width: 7),
                     Text(
@@ -1404,7 +1412,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (showIcon) ...[
-            const Icon(Icons.live_tv_outlined, color: Color(0x8AFFFFFF), size: 46),
+            const Icon(FluentIcons.video, color: Color(0x8AFFFFFF), size: 46),
             const SizedBox(height: 10),
           ],
           Text(
@@ -1427,7 +1435,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.storefront_outlined, size: 18),
+                  const Icon(FluentIcons.shop, size: 18),
                   const SizedBox(width: 6),
                   Text(UiText.t(context, 'Lihat katalog')),
                 ],
@@ -1463,7 +1471,8 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   Widget _buildPhone(BuildContext context) {
     final live = _live;
     final status = '${live?['status'] ?? 'live'}';
-    final topPad = MediaQuery.paddingOf(context).top;
+    final mediaPad = MediaQuery.paddingOf(context);
+    final topPad = mediaPad.top;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -1475,7 +1484,12 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           right: 0,
           top: 0,
           child: Container(
-            padding: EdgeInsets.fromLTRB(4, topPad + 4, 4, 12),
+            padding: EdgeInsets.fromLTRB(
+              4 + mediaPad.left,
+              topPad + 4,
+              4 + mediaPad.right,
+              12,
+            ),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
@@ -1497,7 +1511,12 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
             right: 0,
             bottom: 0,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
+              padding: EdgeInsets.fromLTRB(
+                12 + mediaPad.left,
+                18,
+                12 + mediaPad.right,
+                10,
+              ),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
@@ -1533,7 +1552,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
             ),
           ),
           Positioned(
-            left: 10,
+            left: 10 + mediaPad.left,
             top: topPad + 70,
             child: _joinBar(context),
           ),
@@ -1552,7 +1571,8 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   Widget _buildTablet(BuildContext context) {
     final live = _live;
     final status = '${live?['status'] ?? 'live'}';
-    final topPad = MediaQuery.paddingOf(context).top;
+    final mediaPad = MediaQuery.paddingOf(context);
+    final topPad = mediaPad.top;
     final sideWidth = MediaQuery.sizeOf(context).width >= 1100 ? 400.0 : 360.0;
     return Stack(
       fit: StackFit.expand,
@@ -1567,7 +1587,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                       ? _viewerStage(context, glass: true)
                       : _liveEndedView(showIcon: false),
                   Positioned(
-                    left: 12,
+                    left: 12 + mediaPad.left,
                     top: topPad + 10,
                     child: Row(
                       children: [
@@ -1604,7 +1624,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                     ),
                   ),
                   Positioned(
-                    left: 12,
+                    left: 12 + mediaPad.left,
                     top: topPad + 48,
                     child: _joinBar(context),
                   ),
@@ -1707,8 +1727,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
 
   Widget _liveErrorView(BuildContext context) {
     final topPad = MediaQuery.paddingOf(context).top;
-    return SafeArea(
-      child: Stack(
+    return Stack(
         children: [
           Positioned(
             left: 4,
@@ -1727,7 +1746,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.wifi_off_rounded,
+                  const Icon(FluentIcons.plug_disconnected,
                       color: Color(0x99FFFFFF), size: 42),
                   const SizedBox(height: 12),
                   Text(
@@ -1762,8 +1781,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
             ),
           ),
         ],
-      ),
-    );
+      );
   }
 
   @override

@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -53,7 +52,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -79,7 +79,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                       width: 44,
                       height: 44,
                       child: Icon(
-                        Icons.location_on,
+                        FluentIcons.map_pin,
                         size: 44,
                         color: context.sekitar.danger,
                       ),
@@ -93,6 +93,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
             right: 12,
             top: 10,
             child: Card(
+              margin: EdgeInsets.zero,
+              padding: EdgeInsets.zero,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -105,6 +107,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                           'Ketuk peta untuk memilih titik tujuan.',
                         )
                       : '${_selected!.latitude.toStringAsFixed(5)}, ${_selected!.longitude.toStringAsFixed(5)}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
                     color: FluentTheme.of(

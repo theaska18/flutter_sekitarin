@@ -5,7 +5,6 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
@@ -24,7 +23,6 @@ import 'live_host_preview.dart';
 import 'live_widgets.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
-import '../widgets/fluent/app_buttons.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
@@ -252,11 +250,26 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: LiveScheme(context).outlineVariant,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 8, 8),
                     child: Row(
                       children: [
-                        const Icon(FluentIcons.people, size: 18),
+                        Icon(
+                          FluentIcons.people,
+                          size: 18,
+                          color: LiveScheme(context).primary,
+                        ),
                         const SizedBox(width: 7),
                         Expanded(
                           child: Text(
@@ -265,6 +278,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
                             ),
+                          ),
+                        ),
+                        Tooltip(
+                          message: UiText.t(context, 'Tutup'),
+                          child: IconButton(
+                            icon: const Icon(FluentIcons.cancel),
+                            onPressed: () => Navigator.of(context).pop(),
                           ),
                         ),
                       ],
@@ -276,8 +296,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 18, 16, 22),
                       child: Text(
                         UiText.t(context, 'Belum ada peserta yang bergabung.'),
-                        style: const TextStyle(
-                          color: Color(0xB3FFFFFF),
+                        style: TextStyle(
+                          color: LiveScheme(context).onSurfaceVariant,
                           fontSize: 12.5,
                         ),
                       ),
@@ -372,11 +392,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           UiText.t(dialogContext, '{0} akan dikeluarkan dari live.', [name]),
         ),
         actions: [
-          AppButton(
-            label: UiText.t(dialogContext, 'Batal'),
-            style: AppButtonStyle.subtle,
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-          ),
+          Button(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(UiText.t(dialogContext, 'Batal'))),
           AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Keluarkan')),
@@ -790,12 +806,8 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           style: const TextStyle(fontSize: 13),
         ),
         actions: [
-          AppButton(
-            label: UiText.t(dialogContext, 'Batal'),
-            style: AppButtonStyle.subtle,
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-          ),
-          FilledButton(
+          Button(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(UiText.t(dialogContext, 'Batal'))),
+          AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Blokir')),
           ),
@@ -885,11 +897,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             ),
           ),
           actions: [
-            AppButton(
-              label: UiText.t(dialogContext, 'Batal'),
-              style: AppButtonStyle.subtle,
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-            ),
+            Button(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(UiText.t(dialogContext, 'Batal'))),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(UiText.t(dialogContext, 'Simpan')),
@@ -1013,11 +1021,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           UiText.t(dialogContext, 'Siaran akan berhenti untuk semua penonton.'),
         ),
         actions: [
-          AppButton(
-            label: UiText.t(dialogContext, 'Batal'),
-            style: AppButtonStyle.subtle,
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-          ),
+          Button(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(UiText.t(dialogContext, 'Batal'))),
           AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Ya, akhiri')),
@@ -1075,8 +1079,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   String _formatSchedule(BuildContext context) {
     final dt = _scheduledAt;
     if (dt == null) return '';
-    final loc = MaterialLocalizations.of(context);
-    final date = loc.formatMediumDate(dt);
+    final date = formatMediumDate(context, dt);
     final time =
         '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
     return '$date · $time';
@@ -1168,7 +1171,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
             ),
             alignment: Alignment.center,
             child:
-                const Icon(Icons.auto_awesome, color: Colors.white, size: 22),
+                const Icon(FluentIcons.auto_enhance_on, color: Colors.white, size: 22),
           )
         : AppNetworkImage(
             url: AppConfig.absoluteUrl('/api/v1/media/$id'),
@@ -1436,7 +1439,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         children: [
           Row(
             children: [
-              Icon(Icons.fact_check_outlined, size: 17, color: scheme.primary),
+              Icon(FluentIcons.check_list, size: 17, color: scheme.primary),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -1526,14 +1529,17 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       );
     }
     if (_services.isEmpty) {
-      return Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
+      return Container(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
             children: [
               Icon(
-                Icons.inventory_2_outlined,
+                FluentIcons.package,
                 size: 34,
                 color: scheme.onSurfaceVariant,
               ),
@@ -1548,7 +1554,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.inventory_2_outlined, size: 18),
+                    const Icon(FluentIcons.package, size: 18),
                     const SizedBox(width: 6),
                     Text(UiText.t(context, 'Kelola katalog')),
                   ],
@@ -1556,7 +1562,6 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               ),
             ],
           ),
-        ),
       );
     }
     final filtered = _filteredProducts();
@@ -1621,7 +1626,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.select_all_rounded, size: 17),
+                  const Icon(FluentIcons.select_all, size: 17),
                   const SizedBox(width: 4),
                   Text(
                     UiText.t(context, 'Pilih semua'),
@@ -1645,7 +1650,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.deselect_rounded, size: 17),
+                  const Icon(FluentIcons.clear_selection, size: 17),
                   const SizedBox(width: 4),
                   Text(
                     UiText.t(context, 'Kosongkan'),
@@ -1847,8 +1852,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
 
   Widget _settingsCard(BuildContext context) {
     final scheme = LiveScheme(context);
-    return Card(
-      margin: EdgeInsets.zero,
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           ListTile(
@@ -1875,7 +1885,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           ),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-            leading: Icon(Icons.public_rounded, color: scheme.primary),
+            leading: Icon(FluentIcons.globe, color: scheme.primary),
             title: Text(
               UiText.t(context, 'Audiens'),
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
@@ -1909,8 +1919,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
 
   Widget _scheduleCard(BuildContext context) {
     final scheme = LiveScheme(context);
-    return Card(
-      margin: EdgeInsets.zero,
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           ListTile(
@@ -2066,7 +2081,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.bolt_rounded, size: 16, color: scheme.primary),
+                      Icon(FluentIcons.lightning_bolt, size: 16, color: scheme.primary),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -2140,7 +2155,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           maxLength: 150,
           prefix: const Padding(
             padding: EdgeInsetsDirectional.only(start: 8),
-            child: Icon(Icons.title, size: 18),
+            child: Icon(FluentIcons.title, size: 18),
           ),
           onChanged: (_) {
             if (!_titleTouched) setState(() => _titleTouched = true);
@@ -2150,9 +2165,9 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           const SizedBox(height: 4),
           Text(
             UiText.t(context, 'Judul live wajib diisi.'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: Color(0xFFA80000),
+              color: context.sekitar.danger,
             ),
           ),
         ],
@@ -2191,9 +2206,9 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           else
             Icon(
               editing
-                  ? Icons.save_outlined
+                  ? FluentIcons.save
                   : (scheduleSelected
-                      ? Icons.event_available_outlined
+                      ? FluentIcons.event_accepted
                       : FluentIcons.video),
               size: 18,
             ),
@@ -2398,7 +2413,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(
                 color: active
-                    ? Color(0xFF0D9488).withValues(alpha: 0.85)
+                    ? context.sekitar.success.withValues(alpha: 0.88)
                     : Colors.black.withValues(alpha: 0.42),
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -2406,7 +2421,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    active ? Icons.group : Icons.group_off_outlined,
+                    active ? FluentIcons.people : FluentIcons.people_block,
                     size: 15,
                     color: Colors.white,
                   ),
@@ -2648,7 +2663,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         if (showEnd) ...[
           const SizedBox(width: 4),
           _roundControl(
-            icon: Icons.shield_outlined,
+            icon: FluentIcons.shield,
             tooltip: UiText.t(context, 'Moderasi komentar'),
             onPressed: _openModeration,
           ),
@@ -2766,7 +2781,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.grid_view_rounded, size: 14),
+                  const Icon(FluentIcons.grid_view_small, size: 14),
                   const SizedBox(width: 4),
                   Text(
                     UiText.t(context, 'Semua produk'),
@@ -2788,7 +2803,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
               message: UiText.t(context, 'Lepas sematan'),
               child: IconButton(
                 onPressed: _unpinProduct,
-                icon: const Icon(Icons.push_pin,
+                icon: const Icon(FluentIcons.unpin,
                     color: Color(0x8A000000), size: 19),
               ),
             ),
@@ -2876,7 +2891,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
       ],
       if (_peakViewerCount > 0 && _peakViewerCount > _viewerCount)
         _statPill(
-          Icons.trending_up,
+          FluentIcons.trending12,
           '$_peakViewerCount',
           UiText.t(context, 'Penonton puncak'),
           color: context.sekitar.info,
@@ -3246,18 +3261,17 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
           backgroundColor: live == null ? null : Colors.black,
           appBar: live == null
               ? AppBar(
-                  leading: IconButton(
-                    icon: const Icon(FluentIcons.back),
-                    onPressed: () => Navigator.of(context).maybePop(),
+                  leading: Tooltip(
+                    message: UiText.t(context, 'Kembali'),
+                    child: IconButton(
+                      icon: const Icon(FluentIcons.back),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
                   ),
                   title: Text(UiText.t(context, 'Mulai Live')),
                   actions: [
                     if (_editingLive == null && !_isPersonal)
-                      AppButton(
-                        label: UiText.t(context, 'Simpan draf'),
-                        style: AppButtonStyle.subtle,
-                        onPressed: () => _saveDraft(showSnack: true),
-                      ),
+                      Button(onPressed: () => _saveDraft(showSnack: true), child: Text(UiText.t(context, 'Simpan draf'))),
                   ],
                 )
               : null,
@@ -3304,11 +3318,7 @@ Future<DateTime?> _pickFluentDate(
           ),
         ),
         actions: [
-          AppButton(
-            label: UiText.t(dialogContext, 'Batal'),
-            style: AppButtonStyle.subtle,
-            onPressed: () => Navigator.of(dialogContext).pop(),
-          ),
+          Button(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(UiText.t(dialogContext, 'Batal'))),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(selected),
             child: Text(UiText.t(dialogContext, 'Pilih')),
@@ -3339,11 +3349,7 @@ Future<DateTime?> _pickFluentTime(
           ),
         ),
         actions: [
-          AppButton(
-            label: UiText.t(dialogContext, 'Batal'),
-            style: AppButtonStyle.subtle,
-            onPressed: () => Navigator.of(dialogContext).pop(),
-          ),
+          Button(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(UiText.t(dialogContext, 'Batal'))),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(selected),
             child: Text(UiText.t(dialogContext, 'Pilih')),

@@ -22,7 +22,6 @@ import 'blocked_accounts_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 
@@ -288,25 +287,25 @@ class _ContactsScreenState extends State<ContactsScreen> {
         return AppScaffold(appBar: focused
               ? null
               : AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(context).backButtonTooltip,
+          message: backButtonTooltip(context),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ), title: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.contacts_outlined, size: 20),
+                      const Icon(FluentIcons.contact, size: 20),
                       const SizedBox(width: 8),
                       Text('${UiText.t(context, 'Kontak')} (${_contacts.length})'),
                     ],
                   ), actions: [
                     _iconBtn(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4), constraints:
-                          const BoxConstraints(minWidth: 34, minHeight: 40), tooltip: UiText.t(context, 'Kontak diblokir'), icon: const Icon(Icons.block), onPressed: _openBlocked),
+                          const BoxConstraints(minWidth: 34, minHeight: 40), tooltip: UiText.t(context, 'Kontak diblokir'), icon: const Icon(FluentIcons.blocked), onPressed: _openBlocked),
                     _iconBtn(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4), constraints:
-                          const BoxConstraints(minWidth: 34, minHeight: 40), tooltip: UiText.t(context, 'Tambah'), icon: const Icon(Icons.person_add_alt_1), onPressed: _addContact),
+                          const BoxConstraints(minWidth: 34, minHeight: 40), tooltip: UiText.t(context, 'Tambah'), icon: const Icon(FluentIcons.add_friend), onPressed: _addContact),
                   ]), body: SafeArea(
-            top: true,
+            top: focused,
             child: ReadableWidth(
               maxWidth: 680,
               child: Column(
@@ -345,7 +344,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                             ? ListView(
                                 children: [
                                   const SizedBox(height: 90),
-                                  const Icon(Icons.contacts_outlined, size: 48),
+                                  const Icon(FluentIcons.contact, size: 48),
                                   const SizedBox(height: 12),
                                   Center(
                                     child: Text(_contacts.isEmpty
@@ -373,7 +372,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                 ],
                               )
                             : ListView.separated(
-                                padding: const EdgeInsets.only(bottom: 96),
+                                padding: const EdgeInsets.only(bottom: 24),
                                 itemCount: contacts.length,
                                 separatorBuilder: (_, __) =>
                                     const Divider(size: 1, style: DividerThemeData(thickness: 0.5)),
@@ -417,7 +416,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                           if (account['verified'] == true) ...[
                                             const SizedBox(width: 4),
                                             Icon(
-                                              Icons.verified,
+                                              FluentIcons.completed,
                                               size: 14,
                                               color: context.sekitar.success,
                                             ),
@@ -468,7 +467,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           _compactAction(
-                                            icon: Icons.chat_bubble_outline,
+                                            icon: FluentIcons.chat,
                                             tooltip: UiText.t(
                                               context,
                                               'Kirim pesan',
@@ -478,7 +477,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                                 : () => _message(account),
                                           ),
                                           _compactAction(
-                                            icon: Icons.call_outlined,
+                                            icon: FluentIcons.phone,
                                             tooltip: UiText.t(
                                               context,
                                               'Panggilan suara',
@@ -488,7 +487,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                                 : () => _call(account, 'voice'),
                                           ),
                                           _compactAction(
-                                            icon: Icons.videocam_outlined,
+                                            icon: FluentIcons.video,
                                             tooltip: UiText.t(
                                               context,
                                               'Panggilan video',
@@ -549,13 +548,13 @@ class _ContactMenuButtonState extends State<_ContactMenuButton> {
       child: Tooltip(
         message: widget.tooltip,
         child: IconButton(
-          icon: const Icon(Icons.more_vert, size: 20),
+          icon: const Icon(FluentIcons.more_vertical, size: 20),
           onPressed: () {
             _controller.showFlyout<void>(
               builder: (flyoutContext) => MenuFlyout(
                 items: [
                   MenuFlyoutItem(
-                    leading: const Icon(Icons.block, size: 16),
+                    leading: const Icon(FluentIcons.blocked, size: 16),
                     text: Text(UiText.t(context, 'Blokir pengguna')),
                     onPressed: () {
                       Flyout.of(flyoutContext).close();
@@ -563,7 +562,7 @@ class _ContactMenuButtonState extends State<_ContactMenuButton> {
                     },
                   ),
                   MenuFlyoutItem(
-                    leading: const Icon(Icons.person_remove_alt_1, size: 16),
+                    leading: const Icon(FluentIcons.people_block, size: 16),
                     text: Text(UiText.t(context, 'Hapus kontak')),
                     onPressed: () {
                       Flyout.of(flyoutContext).close();

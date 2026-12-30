@@ -36,6 +36,7 @@ class PostDetailScreen extends StatefulWidget {
 
 class _PostDetailScreenState extends State<PostDetailScreen> {
   final _comment = TextEditingController();
+  final FocusNode _commentFocus = FocusNode();
   final FlyoutController _menu = FlyoutController();
   Map<String, dynamic>? _post;
   List<Map<String, dynamic>> _comments = [];
@@ -55,6 +56,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   @override
   void dispose() {
     _menu.dispose();
+    _commentFocus.dispose();
     _comment.dispose();
     super.dispose();
   }
@@ -62,8 +64,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   Future<void> _loadSaved() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() => _saved = (prefs.getStringList('saved_posts') ?? const [])
-        .contains('${widget.postId}'));
+    setState(
+      () => _saved = (prefs.getStringList('saved_posts') ?? const []).contains(
+        '${widget.postId}',
+      ),
+    );
   }
 
   Future<void> _toggleSaved() async {
@@ -101,9 +106,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         }
         _comments = commentData is Map && commentData['data'] is List
             ? (commentData['data'] as List)
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList()
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
             : [];
       });
       if (widget.focusCommentId != null) {
@@ -130,8 +135,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (post == null || post['account'] is! Map) return false;
     final accountId = (post['account'] as Map)['account_id'];
     return context.read<AuthStore>().accounts.any(
-          (account) => account['account_id'] == accountId,
-        );
+      (account) => account['account_id'] == accountId,
+    );
   }
 
   Future<void> _toggleLike() async {
@@ -194,10 +199,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     controller.dispose();
     if (!mounted || caption == null) return;
     try {
-      final data = await context
-          .read<AuthStore>()
-          .api
-          .patch('posts/${widget.postId}', {'caption': caption});
+      final data = await context.read<AuthStore>().api.patch(
+        'posts/${widget.postId}',
+        {'caption': caption},
+      );
       if (!mounted) return;
       setState(() {
         if (data['post'] is Map) {
@@ -225,20 +230,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               style: const TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 4),
-            TextBox(
-              controller: days,
-              keyboardType: TextInputType.number,
-            ),
+            TextBox(controller: days, keyboardType: TextInputType.number),
             const SizedBox(height: 8),
             Text(
               UiText.t(dialogContext, 'Anggaran (Rp)'),
               style: const TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 4),
-            TextBox(
-              controller: budget,
-              keyboardType: TextInputType.number,
-            ),
+            TextBox(controller: budget, keyboardType: TextInputType.number),
             const SizedBox(height: 4),
             Text(
               UiText.t(dialogContext, 'Anggaran boost minimal Rp5.000.'),
@@ -265,14 +264,17 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     budget.dispose();
     if (ok != true || !mounted) return;
     if (b < 5000) {
-      showErrorSnack(context, UiText.t(context, 'Anggaran boost minimal Rp5.000.'));
+      showErrorSnack(
+        context,
+        UiText.t(context, 'Anggaran boost minimal Rp5.000.'),
+      );
       return;
     }
     try {
-      await context
-          .read<AuthStore>()
-          .api
-          .post('posts/${widget.postId}/boost', {'days': d, 'budget': b});
+      await context.read<AuthStore>().api.post('posts/${widget.postId}/boost', {
+        'days': d,
+        'budget': b,
+      });
       await _load();
       if (mounted) {
         showAppToast(context, UiText.t(context, 'Post berhasil di-boost.'));
@@ -306,8 +308,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     try {
       await context.read<AuthStore>().api.delete('posts/${widget.postId}');
       if (!mounted) return;
-      Navigator.of(context)
-          .pop({'action': 'deleted', 'post_id': widget.postId});
+      Navigator.of(
+        context,
+      ).pop({'action': 'deleted', 'post_id': widget.postId});
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
     }
@@ -318,10 +321,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (text.isEmpty || _sending) return;
     setState(() => _sending = true);
     try {
-      await context
-          .read<AuthStore>()
-          .api
-          .post('posts/${widget.postId}/comments', {'body': text});
+      await context.read<AuthStore>().api.post(
+        'posts/${widget.postId}/comments',
+        {'body': text},
+      );
       _comment.clear();
       await _load();
     } catch (error) {
@@ -333,10 +336,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   Future<void> _deleteComment(Map<String, dynamic> comment) async {
     try {
-      await context
-          .read<AuthStore>()
-          .api
-          .delete('comments/${comment['comment_id']}');
+      await context.read<AuthStore>().api.delete(
+        'comments/${comment['comment_id']}',
+      );
       await _load();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -344,7 +346,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Future<void> _sharePost(
-      Map<String, dynamic> post, Map<String, dynamic> account) async {
+    Map<String, dynamic> post,
+    Map<String, dynamic> account,
+  ) async {
     final caption = '${post['caption'] ?? ''}'.trim();
     final handle = '${account['handle'] ?? ''}';
     final parts = <String>[
@@ -372,8 +376,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             }.entries)
               ListTile(
                 margin: EdgeInsets.zero,
-                shape: const RoundedRectangleBorder(),
-                title: Text(entry.value),
+                contentPadding: const EdgeInsetsDirectional.only(
+                  start: 8,
+                  end: 8,
+                ),
+                title: Text(entry.value, style: const TextStyle(fontSize: 13)),
                 onPressed: () => Navigator.of(dialogContext).pop(entry.key),
               ),
           ],
@@ -422,21 +429,63 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final post = _post;
+    final backButton = Tooltip(
+      message: FluentLocalizations.of(context).backButtonTooltip,
+      child: IconButton(
+        icon: const Icon(FluentIcons.back, size: 18),
+        onPressed: () => Navigator.of(context).maybePop(),
+      ),
+    );
     if (_loading && post == null) {
-      return const AppScaffold(
-        body: Center(child: ProgressRing()),
+      return AppScaffold(
+        appBar: AppBar(
+          leading: backButton,
+          title: Text(
+            UiText.t(context, 'Post'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        body: const Center(child: ProgressRing()),
       );
     }
     if (post == null) {
+      final theme = FluentTheme.of(context);
       return AppScaffold(
         appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(FluentIcons.back),
-            onPressed: () => Navigator.of(context).maybePop(),
+          leading: backButton,
+          title: Text(
+            UiText.t(context, 'Post'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          title: Text(UiText.t(context, 'Post')),
         ),
-        body: Center(child: Text(UiText.t(context, 'Post tidak ditemukan'))),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    FluentIcons.articles,
+                    size: 36,
+                    color: theme.resources.textFillColorSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  UiText.t(context, 'Post tidak ditemukan'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: theme.resources.textFillColorSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
     final theme = FluentTheme.of(context);
@@ -459,18 +508,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     ].join(' · ');
     return AppScaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(FluentIcons.back),
-          onPressed: () => Navigator.of(context).maybePop(),
+        leading: backButton,
+        title: Text(
+          UiText.t(context, 'Post'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
-        title: Text(UiText.t(context, 'Post')),
         actions: [
           Tooltip(
             message: UiText.t(context, _saved ? 'Disimpan' : 'Simpan'),
             child: IconButton(
               onPressed: _toggleSaved,
               icon: Icon(
-                _saved ? FluentIcons.bookmark_report : FluentIcons.add_bookmark,
+                _saved
+                    ? FluentIcons.single_bookmark_solid
+                    : FluentIcons.single_bookmark,
+                size: 18,
               ),
             ),
           ),
@@ -478,7 +531,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             message: UiText.t(context, 'Bagikan'),
             child: IconButton(
               onPressed: () => _sharePost(post, account),
-              icon: const Icon(FluentIcons.share),
+              icon: const Icon(FluentIcons.share, size: 18),
             ),
           ),
           if (!_isOwner)
@@ -486,7 +539,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               message: UiText.t(context, 'Laporkan post'),
               child: IconButton(
                 onPressed: _reportPost,
-                icon: const Icon(FluentIcons.flag),
+                icon: const Icon(FluentIcons.flag, size: 17),
               ),
             ),
           if (_isOwner)
@@ -496,7 +549,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 message: UiText.t(context, 'Aksi post'),
                 child: IconButton(
                   onPressed: () => _openMenu(context),
-                  icon: const Icon(FluentIcons.more),
+                  icon: const Icon(FluentIcons.more, size: 18),
                 ),
               ),
             ),
@@ -511,19 +564,15 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 GestureDetector(
                   onTap: account['account_id'] is int
                       ? () => openAccountProfile(
-                            context,
-                            account['account_id'] as int,
-                            initialName: '${account['display_name'] ?? ''}',
-                          )
+                          context,
+                          account['account_id'] as int,
+                          initialName: '${account['display_name'] ?? ''}',
+                        )
                       : null,
                   behavior: HitTestBehavior.opaque,
                   child: Row(
                     children: [
-                      AccountAvatar(
-                        account: account,
-                        radius: 17,
-                        token: token,
-                      ),
+                      AccountAvatar(account: account, radius: 17, token: token),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -562,7 +611,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   children: [
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 1),
+                                        horizontal: 6,
+                                        vertical: 1,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: context.sekitar.warningBright,
                                         borderRadius: BorderRadius.circular(4),
@@ -604,18 +655,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 ),
                 if ('${post['caption'] ?? ''}'.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  Text('${post['caption']}'),
+                  Text(
+                    '${post['caption']}',
+                    style: const TextStyle(fontSize: 13.5, height: 1.35),
+                  ),
                 ],
                 if (media.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(8),
                     child: '${media.first['mime'] ?? ''}'.startsWith('video/')
                         ? ReelFilterWrap(
                             filter: '${post['filter'] ?? 'none'}',
                             child: VideoAttachment(
                               url: AppConfig.absoluteUrl(
-                                  '${media.first['url'] ?? ''}'),
+                                '${media.first['url'] ?? ''}',
+                              ),
                               headers: headers,
                               fit: BoxFit.contain,
                             ),
@@ -624,7 +679,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             aspectRatio: 4 / 3,
                             child: AppNetworkImage(
                               url: AppConfig.absoluteUrl(
-                                  '${media.first['url'] ?? ''}'),
+                                '${media.first['url'] ?? ''}',
+                              ),
                               headers: headers,
                               fit: BoxFit.cover,
                               lowQuality: true,
@@ -643,7 +699,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           post['liked'] == true
                               ? FluentIcons.heart_fill
                               : FluentIcons.heart,
-                          size: 20,
+                          size: 19,
                           color: post['liked'] == true
                               ? context.sekitar.danger
                               : null,
@@ -651,27 +707,59 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         onPressed: _toggleLike,
                       ),
                     ),
-                    Text('${post['like_count'] ?? 0}'),
-                    const SizedBox(width: 14),
-                    const Icon(FluentIcons.comment, size: 19),
-                    const SizedBox(width: 4),
-                    Text('${post['comment_count'] ?? 0}'),
+                    Text(
+                      '${post['like_count'] ?? 0}',
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: UiText.t(context, 'Komentar'),
+                      child: HoverButton(
+                        onPressed: () => _commentFocus.requestFocus(),
+                        builder: (context, states) => ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 44,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(FluentIcons.comment, size: 18),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${post['comment_count'] ?? 0}',
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6),
-                  child: Divider(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Container(
+                    height: 0.5,
+                    color: theme.resources.dividerStrokeColorDefault,
+                  ),
                 ),
                 Text(
                   UiText.t(context, 'Komentar'),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 if (_comments.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Center(
-                      child: Text(UiText.t(context, 'Belum ada komentar')),
+                      child: Text(
+                        UiText.t(context, 'Belum ada komentar'),
+                        style: TextStyle(fontSize: 12.5, color: muted),
+                      ),
                     ),
                   )
                 else
@@ -680,122 +768,191 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       key: comment['comment_id'] == widget.focusCommentId
                           ? _focusKey
                           : null,
-                      color: comment['comment_id'] == widget.focusCommentId
-                          ? accent.withValues(alpha: 0.08)
-                          : null,
-                      child: ListTile(
-                        margin: EdgeInsets.zero,
-                        shape: const RoundedRectangleBorder(),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                        onPressed: comment['account_id'] is int
-                            ? () => openAccountProfile(
-                                  context,
-                                  comment['account_id'] as int,
-                                  initialName:
-                                      '${comment['display_name'] ?? ''}',
-                                )
+                      margin: const EdgeInsets.only(bottom: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: comment['comment_id'] == widget.focusCommentId
+                            ? accent.withValues(alpha: 0.08)
                             : null,
-                        leading: AccountAvatar(
-                          account: {
-                            'avatar_media_id': comment['avatar_media_id'],
-                          },
-                          radius: 15,
-                          token: token,
-                        ),
-                        title: Text(
-                          '${comment['display_name'] ?? ''}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          GestureDetector(
+                            onTap: comment['account_id'] is int
+                                ? () => openAccountProfile(
+                                    context,
+                                    comment['account_id'] as int,
+                                    initialName:
+                                        '${comment['display_name'] ?? ''}',
+                                  )
+                                : null,
+                            behavior: HitTestBehavior.opaque,
+                            child: AccountAvatar(
+                              account: {
+                                'avatar_media_id': comment['avatar_media_id'],
+                              },
+                              radius: 14,
+                              token: token,
+                            ),
                           ),
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${comment['body'] ?? ''}',
-                                style: const TextStyle(fontSize: 13)),
-                            const SizedBox(height: 1),
-                            Text(
-                              timeAgo(comment['created_at']),
-                              style: TextStyle(fontSize: 11, color: muted),
-                            ),
-                          ],
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              comment['liked'] == true
-                                  ? FluentIcons.heart_fill
-                                  : FluentIcons.heart,
-                              size: 16,
-                              color: comment['liked'] == true
-                                  ? context.sekitar.danger
-                                  : muted,
-                            ),
-                            if ((comment['like_count'] as int? ?? 0) > 0)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 2),
-                                child: Text(
-                                  '${comment['like_count']}',
-                                  style: const TextStyle(fontSize: 10),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: GestureDetector(
+                                        onTap: comment['account_id'] is int
+                                            ? () => openAccountProfile(
+                                                context,
+                                                comment['account_id'] as int,
+                                                initialName:
+                                                    '${comment['display_name'] ?? ''}',
+                                              )
+                                            : null,
+                                        behavior: HitTestBehavior.opaque,
+                                        child: Text(
+                                          '${comment['display_name'] ?? ''}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      timeAgo(comment['created_at']),
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        color: muted,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      comment['liked'] == true
+                                          ? FluentIcons.heart_fill
+                                          : FluentIcons.heart,
+                                      size: 14,
+                                      color: comment['liked'] == true
+                                          ? context.sekitar.danger
+                                          : muted,
+                                    ),
+                                    if ((comment['like_count'] as int? ?? 0) >
+                                        0)
+                                      Padding(
+                                        padding: const EdgeInsets.only(left: 2),
+                                        child: Text(
+                                          '${comment['like_count']}',
+                                          style: const TextStyle(fontSize: 10),
+                                        ),
+                                      ),
+                                    if (comment['user_id'] == myUserId)
+                                      Tooltip(
+                                        message: UiText.t(
+                                          context,
+                                          'Hapus komentar',
+                                        ),
+                                        child: HoverButton(
+                                          onPressed: () =>
+                                              _deleteComment(comment),
+                                          builder: (context, states) =>
+                                              const SizedBox(
+                                                width: 28,
+                                                height: 28,
+                                                child: Icon(
+                                                  FluentIcons.delete,
+                                                  size: 15,
+                                                ),
+                                              ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                              ),
-                            if (comment['user_id'] == myUserId)
-                              Tooltip(
-                                message: UiText.t(context, 'Hapus komentar'),
-                                child: IconButton(
-                                  icon: const Icon(FluentIcons.delete, size: 17),
-                                  onPressed: () => _deleteComment(comment),
+                                const SizedBox(height: 1),
+                                Text(
+                                  '${comment['body'] ?? ''}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    height: 1.3,
+                                  ),
                                 ),
-                              ),
-                          ],
-                        ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
               ],
             ),
           ),
+          Container(
+            height: 0.5,
+            color: theme.resources.dividerStrokeColorDefault,
+          ),
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
               child: Row(
                 children: [
                   Expanded(
                     child: TextBox(
                       controller: _comment,
+                      focusNode: _commentFocus,
                       placeholder: UiText.t(context, 'Tulis komentar…'),
                       onSubmitted: (_) => _sendComment(),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: IconButton(
-                      onPressed: _sending ? null : _sendComment,
-                      style: ButtonStyle(
-                        backgroundColor: WidgetStatePropertyAll(
-                          _sending
-                              ? theme.resources.controlFillColorDisabled
-                              : accent,
+                  const SizedBox(width: 8),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _comment,
+                    builder: (context, value, _) {
+                      final canSend = value.text.trim().isNotEmpty && !_sending;
+                      return SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: IconButton(
+                          onPressed: canSend ? _sendComment : null,
+                          style: ButtonStyle(
+                            backgroundColor: WidgetStatePropertyAll(
+                              canSend
+                                  ? accent
+                                  : theme.resources.controlFillColorDisabled,
+                            ),
+                            foregroundColor: WidgetStatePropertyAll(
+                              canSend
+                                  ? theme.resources.textOnAccentFillColorPrimary
+                                  : muted.withValues(alpha: 0.5),
+                            ),
+                            shape: WidgetStatePropertyAll(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            padding: const WidgetStatePropertyAll(
+                              EdgeInsets.zero,
+                            ),
+                          ),
+                          icon: _sending
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: ProgressRing(strokeWidth: 2),
+                                )
+                              : const Icon(FluentIcons.send, size: 17),
                         ),
-                        foregroundColor: WidgetStatePropertyAll(
-                          _sending
-                              ? muted
-                              : theme.resources.textOnAccentFillColorPrimary,
-                        ),
-                        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-                      ),
-                      icon: _sending
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: ProgressRing(strokeWidth: 2),
-                            )
-                          : const Icon(FluentIcons.send, size: 19),
-                    ),
+                      );
+                    },
                   ),
                 ],
               ),

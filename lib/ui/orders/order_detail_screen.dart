@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
@@ -247,8 +246,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     children: [
                       Icon(
                         mediaId == null
-                            ? Icons.add_photo_alternate_outlined
-                            : Icons.check_circle,
+                            ? FluentIcons.photo2_add
+                            : FluentIcons.completed_solid,
                         size: 18,
                       ),
                       const SizedBox(width: 6),
@@ -450,8 +449,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     children: [
                       Icon(
                         mediaId == null
-                            ? Icons.add_a_photo_outlined
-                            : Icons.check_circle,
+                            ? FluentIcons.photo2_add
+                            : FluentIcons.completed_solid,
                         size: 18,
                       ),
                       const SizedBox(width: 6),
@@ -474,8 +473,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     children: [
                       Icon(
                         signatureId == null
-                            ? Icons.draw_outlined
-                            : Icons.check_circle,
+                            ? FluentIcons.edit
+                            : FluentIcons.completed_solid,
                         size: 18,
                       ),
                       const SizedBox(width: 6),
@@ -565,8 +564,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     children: [
                       Icon(
                         mediaId == null
-                            ? Icons.add_a_photo_outlined
-                            : Icons.check_circle,
+                            ? FluentIcons.photo2_add
+                            : FluentIcons.completed_solid,
                         size: 18,
                       ),
                       const SizedBox(width: 6),
@@ -589,8 +588,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     children: [
                       Icon(
                         signatureId == null
-                            ? Icons.draw_outlined
-                            : Icons.check_circle,
+                            ? FluentIcons.edit
+                            : FluentIcons.completed_solid,
                         size: 18,
                       ),
                       const SizedBox(width: 6),
@@ -674,7 +673,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                Icon(Icons.password, color: scheme.primary),
+                Icon(FluentIcons.password_field, color: scheme.primary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -850,7 +849,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.add_a_photo_outlined, size: 18),
+                    const Icon(FluentIcons.photo2_add, size: 18),
                     const SizedBox(width: 6),
                     Text(UiText.t(context, 'Unggah bukti pengantaran')),
                   ],
@@ -861,7 +860,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.inventory_2_outlined, size: 18),
+                    const Icon(FluentIcons.package, size: 18),
                     const SizedBox(width: 6),
                     Text(UiText.t(context, 'Unggah bukti pengambilan')),
                   ],
@@ -958,8 +957,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     Icon(
                                       '${dispute['refund_status'] ?? ''}' ==
                                               'completed'
-                                          ? Icons.check_circle
-                                          : Icons.hourglass_top,
+                                          ? FluentIcons.completed_solid
+                                          : FluentIcons.timer,
                                       size: 14,
                                       color:
                                           '${dispute['refund_status'] ?? ''}' ==
@@ -1069,7 +1068,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.report_problem_outlined, size: 18),
+                const Icon(FluentIcons.warning, size: 18),
                 const SizedBox(width: 6),
                 Text(UiText.t(context, 'Ajukan komplain')),
               ],
@@ -1616,7 +1615,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       IconButton(
                         onPressed: () => setDialogState(() => rating = star),
                         icon: Icon(
-                          star <= rating ? Icons.star : Icons.star_border,
+                          star <= rating ? FluentIcons.favorite_star_fill : FluentIcons.favorite_star,
                           color: context.sekitar.warningBright,
                           size: 30,
                         ),
@@ -1873,7 +1872,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(Icons.info_outline, size: 15, color: scheme.primary),
+            child: Icon(FluentIcons.info, size: 15, color: scheme.primary),
           ),
           const SizedBox(width: 6),
           Expanded(
@@ -1903,7 +1902,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.payments_outlined, size: 18),
+                const Icon(FluentIcons.payment_card, size: 18),
                 const SizedBox(width: 6),
                 Text(UiText.t(context, 'Bayar sekarang')),
               ],
@@ -1918,7 +1917,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.verified_outlined, size: 18),
+                  const Icon(FluentIcons.verified_brand, size: 18),
                   const SizedBox(width: 6),
                   Text(UiText.t(context, 'Konfirmasi pesanan diterima')),
                 ],
@@ -1933,7 +1932,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.star_outline, size: 18),
+                  const Icon(FluentIcons.favorite_star, size: 18),
                   const SizedBox(width: 6),
                   Text(UiText.t(context, 'Beri penilaian')),
                 ],
@@ -1999,7 +1998,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.payments_outlined, size: 18),
+              const Icon(FluentIcons.payment_card, size: 18),
               const SizedBox(width: 6),
               Text(UiText.t(context, 'Tandai sudah dibayar')),
             ],
@@ -2021,7 +2020,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.campaign_outlined, size: 18),
+                const Icon(FluentIcons.megaphone, size: 18),
                 const SizedBox(width: 6),
                 Text(UiText.t(context, 'Cari kurir')),
               ],
@@ -2036,7 +2035,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.edit_note, size: 18),
+                const Icon(FluentIcons.edit_note, size: 18),
                 const SizedBox(width: 6),
                 Text(UiText.t(context, 'Ubah item')),
               ],
@@ -2168,8 +2167,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   children: [
                     Icon(
                       i <= orderIndex
-                          ? Icons.check_circle
-                          : Icons.radio_button_unchecked,
+                          ? FluentIcons.completed_solid
+                          : FluentIcons.radio_btn_off,
                       size: 18,
                       color: i <= orderIndex
                           ? scheme.primary
@@ -2243,8 +2242,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 children: [
                   Icon(
                     isInternal
-                        ? Icons.home_work_outlined
-                        : Icons.delivery_dining_outlined,
+                        ? FluentIcons.home
+                        : FluentIcons.delivery_truck,
                     size: 18,
                     color: scheme.primary,
                   ),
@@ -2286,7 +2285,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 children: [
                   const Padding(
                     padding: EdgeInsets.only(top: 1),
-                    child: Icon(Icons.place_outlined, size: 18),
+                    child: Icon(FluentIcons.map_pin, size: 18),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -2336,7 +2335,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.directions_outlined, size: 18),
+                          const Icon(FluentIcons.map_directions, size: 18),
                           const SizedBox(width: 6),
                           Text(UiText.t(context, 'Lihat rute')),
                         ],
@@ -2375,7 +2374,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         Row(
                           children: [
                             const Icon(
-                              Icons.delivery_dining_outlined,
+                              FluentIcons.delivery_truck,
                               size: 16,
                             ),
                             const SizedBox(width: 6),
@@ -2390,7 +2389,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             ),
                             if (rating != null) ...[
                               Icon(
-                                Icons.star,
+                                FluentIcons.favorite_star_fill,
                                 size: 14,
                                 color: context.sekitar.warningBright,
                               ),
@@ -2416,7 +2415,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.my_location, size: 18),
+                                    const Icon(FluentIcons.location, size: 18),
                                     const SizedBox(width: 6),
                                     Text(UiText.t(context, 'Lacak kurir')),
                                   ],
@@ -2436,7 +2435,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.star_outline, size: 18),
+                                    const Icon(FluentIcons.favorite_star, size: 18),
                                     const SizedBox(width: 6),
                                     Text(UiText.t(context, 'Nilai kurir')),
                                   ],
@@ -2455,7 +2454,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.flag_outlined, size: 18),
+                  const Icon(FluentIcons.flag, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -2537,7 +2536,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       decoration: BoxDecoration(
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.45 : 0.16),
+            color: dark ? const Color(0x73000000) : const Color(0x29000000),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -2644,7 +2643,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               Row(
                 children: [
                   const Icon(
-                    Icons.schedule,
+                    FluentIcons.clock,
                     size: 13,
                     color: _ReceiptColors.muted,
                   ),
@@ -2720,7 +2719,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         const Icon(
-                                          Icons.star_border,
+                                          FluentIcons.favorite_star,
                                           size: 13,
                                           color: _ReceiptColors.muted,
                                         ),
@@ -2951,7 +2950,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               children: [
                 for (var i = 1; i <= 5; i++)
                   Icon(
-                    i <= stars ? Icons.star : Icons.star_border,
+                    i <= stars ? FluentIcons.favorite_star_fill : FluentIcons.favorite_star,
                     size: 18,
                     color: context.sekitar.warningBright,
                   ),
@@ -3003,7 +3002,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     vertical: 2,
                   ),
                   leading: Icon(
-                    Icons.circle,
+                    FluentIcons.circle_fill,
                     size: 10,
                     color: orderStatusColor(
                       context,
@@ -3032,9 +3031,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         color: scheme.surface,
         border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
+      child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Center(
             heightFactor: 1,
@@ -3045,7 +3042,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 children: [_paymentHint(context), _actionButtons(context)],
               ),
             ),
-          ),
         ),
       ),
     );
@@ -3055,13 +3051,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     final order = _order;
     if (_loading && order == null) {
-      return const AppScaffold(body: Center(child: ProgressRing()));
+      return AppScaffold(
+        appBar: AppBar(title: Text(UiText.t(context, 'Order'))),
+        body: const Center(child: ProgressRing()),
+      );
     }
     if (order == null) {
       return AppScaffold(
         appBar: AppBar(
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            iconButtonMode: IconButtonMode.small,
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
 
@@ -3112,77 +3112,67 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
-        title: Text('${order['code'] ?? UiText.t(context, 'Order')}'),
+        title: Text(
+          '${order['code'] ?? UiText.t(context, 'Order')}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           if (_isProvider && _customerPoint() != null)
-            SizedBox(
-              width: 44,
-              height: 44,
-              child: Tooltip(
-                message: UiText.t(context, 'Rute ke pemesan'),
-                child: IconButton(
-                  onPressed: _navigateToCustomer,
-                  icon: const Icon(Icons.directions_outlined),
-                ),
+            Tooltip(
+              message: UiText.t(context, 'Rute ke pemesan'),
+              child: IconButton(
+                iconButtonMode: IconButtonMode.small,
+                onPressed: _navigateToCustomer,
+                icon: const Icon(FluentIcons.map_directions),
               ),
             ),
-          SizedBox(
-            width: 44,
-            height: 44,
-            child: Tooltip(
-              message: UiText.t(context, 'Bagikan perjalanan'),
-              child: IconButton(
-                onPressed: _shareTrip,
-                icon: const Icon(Icons.share_location_outlined),
-              ),
+          Tooltip(
+            message: UiText.t(context, 'Bagikan perjalanan'),
+            child: IconButton(
+              iconButtonMode: IconButtonMode.small,
+              onPressed: _shareTrip,
+              icon: const Icon(FluentIcons.share),
             ),
           ),
-          SizedBox(
-            width: 44,
-            height: 44,
-            child: Tooltip(
-              message: UiText.t(context, 'Faktur pajak'),
-              child: IconButton(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    FluentPageRoute<void>(
-                      builder: (_) => TaxInvoiceScreen(orderId: widget.orderId),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.receipt_long_outlined),
-              ),
+          Tooltip(
+            message: UiText.t(context, 'Faktur pajak'),
+            child: IconButton(
+              iconButtonMode: IconButtonMode.small,
+              onPressed: () {
+                Navigator.of(context).push(
+                  FluentPageRoute<void>(
+                    builder: (_) => TaxInvoiceScreen(orderId: widget.orderId),
+                  ),
+                );
+              },
+              icon: const Icon(FluentIcons.bill),
             ),
           ),
-          SizedBox(
-            width: 44,
-            height: 44,
-            child: Tooltip(
-              message: _canPrintReceipt
-                  ? UiText.t(context, 'Cetak struk')
-                  : UiText.t(
-                      context,
-                      'Cetak struk hanya tersedia setelah pembayaran transfer lunas atau untuk pembayaran tunai.',
-                    ),
-              child: IconButton(
-                onPressed: _busy || !_canPrintReceipt ? null : _printReceipt,
-                icon: const Icon(Icons.print_outlined),
-              ),
+          Tooltip(
+            message: _canPrintReceipt
+                ? UiText.t(context, 'Cetak struk')
+                : UiText.t(
+                    context,
+                    'Cetak struk hanya tersedia setelah pembayaran transfer lunas atau untuk pembayaran tunai.',
+                  ),
+            child: IconButton(
+              iconButtonMode: IconButtonMode.small,
+              onPressed: _busy || !_canPrintReceipt ? null : _printReceipt,
+              icon: const Icon(FluentIcons.print),
             ),
           ),
-          SizedBox(
-            width: 44,
-            height: 44,
-            child: Tooltip(
-              message: UiText.t(context, 'Chat'),
-              child: IconButton(
-                onPressed: _chat,
-                icon: const Icon(Icons.chat_bubble_outline),
-              ),
+          Tooltip(
+            message: UiText.t(context, 'Chat'),
+            child: IconButton(
+              iconButtonMode: IconButtonMode.small,
+              onPressed: _chat,
+              icon: const Icon(FluentIcons.chat),
             ),
           ),
         ],
@@ -3416,6 +3406,8 @@ class _PrinterPickerSheetState extends State<_PrinterPickerSheet> {
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       });
     return SafeArea(
+      top: false,
+      bottom: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         child: Column(
@@ -3437,7 +3429,7 @@ class _PrinterPickerSheetState extends State<_PrinterPickerSheet> {
                   message: UiText.t(context, 'Tutup'),
                   child: IconButton(
                     onPressed: () => Navigator.of(context).pop(false),
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(FluentIcons.cancel),
                   ),
                 ),
               ],
@@ -3451,8 +3443,8 @@ class _PrinterPickerSheetState extends State<_PrinterPickerSheet> {
               const SizedBox(height: 8),
               Icon(
                 _error != null
-                    ? Icons.print_disabled_outlined
-                    : Icons.bluetooth_searching,
+                    ? FluentIcons.print
+                    : FluentIcons.bluetooth,
                 size: 36,
                 color: scheme.onSurfaceVariant,
               ),
@@ -3481,7 +3473,7 @@ class _PrinterPickerSheetState extends State<_PrinterPickerSheet> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.refresh, size: 18),
+                        const Icon(FluentIcons.refresh, size: 18),
                         const SizedBox(width: 6),
                         Text(UiText.t(context, 'Coba lagi')),
                       ],
@@ -3492,7 +3484,7 @@ class _PrinterPickerSheetState extends State<_PrinterPickerSheet> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.bluetooth, size: 18),
+                        const Icon(FluentIcons.bluetooth, size: 18),
                         const SizedBox(width: 6),
                         Text(UiText.t(context, 'Buka setelan Bluetooth')),
                       ],
@@ -3511,7 +3503,7 @@ class _PrinterPickerSheetState extends State<_PrinterPickerSheet> {
                     final busy = _printing == device.address;
                     return ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                      leading: const Icon(Icons.print_outlined),
+                      leading: const Icon(FluentIcons.print),
                       title: Text(
                         device.name,
                         maxLines: 1,
@@ -3536,8 +3528,8 @@ class _PrinterPickerSheetState extends State<_PrinterPickerSheet> {
                             )
                           : Icon(
                               device.address == widget.lastAddress
-                                  ? Icons.check_circle
-                                  : Icons.chevron_right,
+                                  ? FluentIcons.completed_solid
+                                  : FluentIcons.chevron_right,
                               color: device.address == widget.lastAddress
                                   ? scheme.primary
                                   : scheme.onSurfaceVariant,
@@ -3601,6 +3593,8 @@ class _EditItemsSheetState extends State<_EditItemsSheet> {
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
     return SafeArea(
+      top: false,
+      bottom: false,
       child: Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
@@ -3722,12 +3716,12 @@ class _EditItemsSheetState extends State<_EditItemsSheet> {
             onPressed: qty <= 0
                 ? null
                 : () => setState(() => _qty[id] = qty - 1),
-            icon: const Icon(Icons.remove_circle_outline),
+            icon: const Icon(FluentIcons.remove),
           ),
           Text('$qty'),
           IconButton(
             onPressed: canAdd ? () => setState(() => _qty[id] = qty + 1) : null,
-            icon: const Icon(Icons.add_circle_outline),
+            icon: const Icon(FluentIcons.circle_addition),
           ),
         ],
       ),

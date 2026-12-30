@@ -15,7 +15,6 @@ import 'add_member_sheet.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 
@@ -310,9 +309,9 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     final realtimeOn = auth.backgroundLocation && auth.locationConsent;
     final l10n = AppLocalizations.of(context);
     return AppScaffold(appBar: AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(context).backButtonTooltip,
+          message: backButtonTooltip(context),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ), title: Text(UiText.t(context, 'Info grup'))), body: _loading
@@ -350,7 +349,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                                         height: 11,
                                         child: ProgressRing(strokeWidth: 2),
                                       )
-                                    : const Icon(Icons.photo_camera,
+                                    : const Icon(FluentIcons.camera,
                                         size: 13, color: Colors.white),
                               ),
                             ],
@@ -382,7 +381,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                                       height: 26,
                                       child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), visualDensity: VisualDensity.compact, tooltip:
                                             UiText.t(context, 'Ganti nama'), onPressed: _busy ? null : _rename, icon: const Icon(
-                                          Icons.edit_outlined,
+                                          FluentIcons.edit,
                                           size: 17,
                                         )),
                                     ),
@@ -415,8 +414,8 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                   ),
                   child: Card(child: ListTile(contentPadding: const EdgeInsets.fromLTRB(10, 0, 6, 0), leading: Icon(
                       _sharingLocation && realtimeOn
-                          ? Icons.location_on
-                          : Icons.location_off_outlined,
+                          ? FluentIcons.location
+                          : FluentIcons.location,
                       size: 20,
                       color: _sharingLocation && realtimeOn
                           ? _schemeOf(context).primary
@@ -448,7 +447,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.warning_amber_rounded,
+                        Icon(FluentIcons.warning,
                             size: 18, color: warningTone(context).icon),
                         const SizedBox(width: 8),
                         Expanded(
@@ -469,9 +468,9 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                             FluentPageRoute<void>(
                               builder: (_) => AppScaffold(
                                 appBar: AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(context).backButtonTooltip,
+          message: backButtonTooltip(context),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ), title: Text(l10n.settingsTitle)),
@@ -506,7 +505,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                         minimumSize: const Size(0, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         visualDensity: VisualDensity.compact,
-                      ), onPressed: _busy ? null : _addMember, child: _btnChild(const Icon(Icons.person_add_alt_1, size: 18), Text(UiText.t(context, 'Tambah anggota')))),
+                      ), onPressed: _busy ? null : _addMember, child: _btnChild(const Icon(FluentIcons.add_friend, size: 18), Text(UiText.t(context, 'Tambah anggota')))),
                     ),
                   ),
                 for (var i = 0; i < _members.length; i++) ...[
@@ -568,7 +567,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                                     minWidth: 34, minHeight: 34), onPressed: _busy
                                     ? null
                                     : () => _removeMember(member), icon: const Icon(
-                                    Icons.person_remove_outlined,
+                                    FluentIcons.people_block,
                                     size: 20), tooltip: UiText.t(context, 'Keluarkan')),
                           ],
                         ),
@@ -578,7 +577,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                 const SizedBox(height: 18),
                 OutlinedButton(style: _buttonStyle(
                     minimumSize: const Size.fromHeight(44),
-                  ), onPressed: _busy ? null : _leave, child: _btnChild(Icon(Icons.logout,
+                  ), onPressed: _busy ? null : _leave, child: _btnChild(Icon(FluentIcons.sign_out,
                       color: _schemeOf(context).error), Text(
                     UiText.t(context, 'Keluar dari grup'),
                     style:

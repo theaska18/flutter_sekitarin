@@ -7,7 +7,6 @@ import '../../l10n/ui_text.dart';
 import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../widgets/fluent/app_scaffold.dart';
 import '../theme.dart';
 
@@ -30,15 +29,15 @@ class GroupMapMembersScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final token = context.read<AuthStore>().api.accessToken;
     return AppScaffold(appBar: AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(context).backButtonTooltip,
+          message: backButtonTooltip(context),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ), title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.people_alt_outlined, size: 20),
+            const Icon(FluentIcons.people, size: 20),
             const SizedBox(width: 8),
             Text('${l10n.groupMapActiveMembers} (${locations.length})'),
           ],
@@ -47,7 +46,7 @@ class GroupMapMembersScreen extends StatelessWidget {
               children: [
                 const SizedBox(height: 120),
                 Icon(
-                  Icons.location_off_outlined,
+                  FluentIcons.location,
                   size: 44,
                   color: _schemeOf(context).onSurfaceVariant,
                 ),
@@ -121,7 +120,7 @@ class GroupMapMembersScreen extends StatelessWidget {
                         ),
                         if (!isMe)
                           _iconBtn(tooltip: l10n.groupMapDirections, visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(
-                                minWidth: 38, minHeight: 38), icon: const Icon(Icons.directions_outlined), onPressed: () => Navigator.of(context).pop({
+                                minWidth: 38, minHeight: 38), icon: const Icon(FluentIcons.map_directions), onPressed: () => Navigator.of(context).pop({
                               'user_id': item['user_id'],
                               'action': 'directions',
                             })),

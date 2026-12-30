@@ -233,13 +233,19 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(_t('Autentikasi dua faktor (2FA)')),
+        title: Text(
+          _t('Autentikasi dua faktor (2FA)'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: SafeArea(
+        top: false,
         child: _loading
             ? const Center(child: ProgressRing())
             : ListView(
-                padding: const EdgeInsets.all(12),
+                padding:
+                    const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 28),
                 children: [
                   Card(
                     padding: const EdgeInsets.all(14),

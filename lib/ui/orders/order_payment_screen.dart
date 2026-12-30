@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr/qr.dart';
@@ -261,7 +260,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.refresh, size: 18),
+                  const Icon(FluentIcons.refresh, size: 18),
                   const SizedBox(width: 6),
                   Text(actionLabel),
                 ],
@@ -470,9 +469,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
 
   IconData _methodIcon(String name) {
     final value = name.toUpperCase();
-    if (value.contains('QR')) return Icons.qr_code_2;
-    if (value.contains('VA')) return Icons.account_balance_outlined;
-    return Icons.account_balance_wallet_outlined;
+    if (value.contains('QR')) return FluentIcons.q_r_code;
+    if (value.contains('VA')) return FluentIcons.bank;
+    return FluentIcons.money;
   }
 
   String _orderSubtitle() {
@@ -494,9 +493,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
   }
 
   Widget _bottomAction(Widget child) {
-    return SafeArea(
-      top: false,
-      child: Center(
+    return Center(
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
@@ -504,7 +501,6 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
             child: SizedBox(width: double.infinity, height: 48, child: child),
           ),
-        ),
       ),
     );
   }
@@ -554,7 +550,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
               Row(
                 children: [
                   Icon(
-                    Icons.event_outlined,
+                    FluentIcons.event,
                     size: 15,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -602,7 +598,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        _copiedKey == 'va' ? Icons.check : Icons.copy,
+                        _copiedKey == 'va' ? FluentIcons.check_mark : FluentIcons.copy,
                         size: 18,
                       ),
                       const SizedBox(width: 6),
@@ -635,7 +631,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                   decoration: BoxDecoration(
                     // QR codes need a light quiet zone to stay scannable.
                     color: const Color(0xFFFFFFFF),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: SizedBox(
                     width: 196,
@@ -658,7 +654,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.open_in_new, size: 16),
+                        const Icon(FluentIcons.open_in_new_window, size: 16),
                         const SizedBox(width: 6),
                         Text(_t('Buka halaman pembayaran (opsional)')),
                       ],
@@ -682,7 +678,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.lock_outline, size: 18),
+                      const Icon(FluentIcons.lock, size: 18),
                       const SizedBox(width: 6),
                       Text(_t('Buka halaman pembayaran')),
                     ],
@@ -725,7 +721,8 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -737,6 +734,8 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                 ? 'Bayar tiket'
                 : 'Bayar order',
           ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
       bottomNavigationBar: _restoring
@@ -773,17 +772,19 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 620),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                   children: [
                     Card(
+                      margin: EdgeInsets.zero,
+                      padding: EdgeInsets.zero,
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Row(
                           children: [
                             Icon(
                               paid
-                                  ? Icons.check_circle
-                                  : Icons.payments_outlined,
+                                  ? FluentIcons.completed_solid
+                                  : FluentIcons.payment_card,
                               color: paid ? successFg : scheme.primary,
                             ),
                             const SizedBox(width: 12),
@@ -861,7 +862,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                       else if (_channelsError)
                         _channelsStateCard(
                           context,
-                          icon: Icons.cloud_off_outlined,
+                          icon: FluentIcons.cloud_not_synced,
                           title: _t('Gagal memuat metode pembayaran.'),
                           subtitle: _t('Periksa koneksi lalu coba lagi.'),
                           actionLabel: _t('Coba lagi'),
@@ -870,7 +871,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                       else if (_channelsEmpty || _channels.isEmpty)
                         _channelsStateCard(
                           context,
-                          icon: Icons.payments_outlined,
+                          icon: FluentIcons.payment_card,
                           title: _t(
                             'Belum ada metode pembayaran yang tersedia.',
                           ),
@@ -908,12 +909,12 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: scheme.errorContainer,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
                             children: [
                               Icon(
-                                Icons.error_outline,
+                                FluentIcons.error,
                                 size: 18,
                                 color: scheme.onErrorContainer,
                               ),
@@ -936,6 +937,8 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                       'expired',
                     ].contains('${_payment?['status'] ?? ''}')) ...[
                       Card(
+                        margin: EdgeInsets.zero,
+                        padding: EdgeInsets.zero,
                         backgroundColor: scheme.errorContainer,
                         child: Padding(
                           padding: const EdgeInsets.all(16),
@@ -945,7 +948,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                               Row(
                                 children: [
                                   Icon(
-                                    Icons.error_outline,
+                                    FluentIcons.error,
                                     color: scheme.onErrorContainer,
                                   ),
                                   const SizedBox(width: 8),
@@ -997,9 +1000,11 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                       ),
                     ] else if (paid) ...[
                       Card(
+                        margin: EdgeInsets.zero,
+                        padding: EdgeInsets.zero,
                         backgroundColor: successBg,
                         child: ListTile(
-                          leading: Icon(Icons.check_circle, color: successFg),
+                          leading: Icon(FluentIcons.completed_solid, color: successFg),
                           title: Text(_t('Pembayaran diterima')),
                           subtitle: Text(
                             _t(
@@ -1033,7 +1038,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                                         activeColor: scheme.primary,
                                       ),
                                     )
-                                  : const Icon(Icons.swap_horiz, size: 18),
+                                  : const Icon(FluentIcons.switcher_start_end, size: 18),
                               const SizedBox(width: 6),
                               Text(_t('Ganti metode pembayaran')),
                             ],
@@ -1046,12 +1051,12 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                           padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
                           decoration: BoxDecoration(
                             color: scheme.errorContainer,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
                             children: [
                               Icon(
-                                Icons.wifi_off_outlined,
+                                FluentIcons.wifi,
                                 size: 18,
                                 color: scheme.onErrorContainer,
                               ),
@@ -1084,7 +1089,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                       Row(
                         children: [
                           Icon(
-                            Icons.sync,
+                            FluentIcons.sync,
                             size: 16,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -1107,7 +1112,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                               message: _t('Perbarui status'),
                               child: IconButton(
                                 onPressed: () => _checkPayment(manual: true),
-                                icon: const Icon(Icons.refresh),
+                                icon: const Icon(FluentIcons.refresh),
                                 style: ButtonStyle(
                                   iconSize: WidgetStatePropertyAll(20),
                                 ),
@@ -1149,7 +1154,7 @@ class _MethodRow extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 50),
+          constraints: const BoxConstraints(minHeight: 46),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
@@ -1170,8 +1175,8 @@ class _MethodRow extends StatelessWidget {
                 ),
                 Icon(
                   selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
+                      ? FluentIcons.radio_btn_on
+                      : FluentIcons.radio_btn_off,
                   size: 20,
                   color: color,
                 ),

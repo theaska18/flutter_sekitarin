@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +10,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Scoped partner API keys for server-to-server integrations.
 class ApiKeysScreen extends StatefulWidget {
@@ -67,32 +67,34 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AppAlertDialog(
           title: Text(_t('Tambah API key')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(_t('Nama integrasi'),
-                  style: const TextStyle(fontSize: 12)),
-              const SizedBox(height: 4),
-              TextBox(
-                controller: name,
-                autofocus: true,
-                maxLength: 80,
-              ),
-              const SizedBox(height: 4),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Checkbox(
-                  checked: writable,
-                  onChanged: (v) =>
-                      setDialogState(() => writable = v == true),
-                ),
-                title: Text(_t('Baca & check-in tiket'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_t('Nama integrasi'),
                     style: const TextStyle(fontSize: 12)),
-                onPressed: () =>
-                    setDialogState(() => writable = !writable),
-              ),
-            ],
+                const SizedBox(height: 4),
+                TextBox(
+                  controller: name,
+                  autofocus: true,
+                  maxLength: 80,
+                ),
+                const SizedBox(height: 4),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Checkbox(
+                    checked: writable,
+                    onChanged: (v) =>
+                        setDialogState(() => writable = v == true),
+                  ),
+                  title: Text(_t('Baca & check-in tiket'),
+                      style: const TextStyle(fontSize: 12)),
+                  onPressed: () =>
+                      setDialogState(() => writable = !writable),
+                ),
+              ],
+            ),
           ),
           actions: [
             Button(
@@ -163,7 +165,7 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.copy, size: 16),
+                  const Icon(FluentIcons.copy, size: 16),
                   const SizedBox(width: 6),
                   Text(_t('Salin API key')),
                 ],
@@ -222,6 +224,7 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
     final muted = theme.resources.textFillColorSecondary;
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -240,13 +243,14 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.add, size: 18),
+            const Icon(FluentIcons.add, size: 18),
             const SizedBox(width: 6),
             Text(_t('Tambah API key')),
           ],
         ),
       ),
       body: SafeArea(
+        top: false,
         child: _loading
             ? const Center(child: ProgressRing())
             : ListView(
@@ -280,7 +284,7 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
                           padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
                           child: Row(
                             children: [
-                              Icon(Icons.vpn_key_outlined,
+                              Icon(FluentIcons.lock,
                                   size: 18, color: theme.accentColor.normal),
                               const SizedBox(width: 8),
                               Expanded(
@@ -309,7 +313,7 @@ class _ApiKeysScreenState extends State<ApiKeysScreen> {
                               Tooltip(
                                 message: _t('Cabut'),
                                 child: IconButton(
-                                  icon: Icon(Icons.block,
+                                  icon: Icon(FluentIcons.blocked,
                                       size: 17, color: palette.danger),
                                   onPressed: () => _revoke(k),
                                 ),

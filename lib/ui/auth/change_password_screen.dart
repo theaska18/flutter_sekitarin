@@ -1,13 +1,12 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/auth_store.dart';
-import '../theme.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/inline_message.dart';
 
 /// Change the signed-in user's password (current password + new password).
 class ChangePasswordScreen extends StatefulWidget {
@@ -69,7 +68,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final palette = context.sekitar;
 
     return AppScaffold(
       appBar: AppBar(
@@ -77,9 +75,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(l10n.changePassword),
+        title: Text(
+          l10n.changePassword,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: SafeArea(
+        top: false,
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -95,7 +98,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       controller: _current,
                       obscureText: !_showCurrent,
                       autofillHints: const [AutofillHints.password],
-                      prefix: const Icon(Icons.lock_outline),
+                      prefix: const Icon(FluentIcons.lock),
                       suffix: IconButton(
                         iconButtonMode: IconButtonMode.small,
                         icon: Icon(_showCurrent
@@ -114,7 +117,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       controller: _new,
                       obscureText: !_showNew,
                       autofillHints: const [AutofillHints.newPassword],
-                      prefix: const Icon(Icons.lock_reset_outlined),
+                      prefix: const Icon(FluentIcons.password_field),
                       suffix: IconButton(
                         iconButtonMode: IconButtonMode.small,
                         icon: Icon(_showNew
@@ -144,8 +147,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 14),
-                      Text(_error!,
-                          style: TextStyle(color: palette.danger)),
+                      InlineMessage(_error!, isError: true),
                     ],
                     const SizedBox(height: 22),
                     FilledButton(

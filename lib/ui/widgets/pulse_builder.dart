@@ -31,7 +31,7 @@ class _PulseBuilderState extends State<PulseBuilder>
   bool get _shouldAnimate =>
       widget.enabled &&
       (MediaQuery.maybeOf(context)?.disableAnimations ?? false) == false &&
-      TickerMode.of(context);
+      TickerMode.valuesOf(context).enabled;
 
   void _sync() {
     if (_shouldAnimate) {

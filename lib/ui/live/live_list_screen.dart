@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -14,7 +13,6 @@ import 'live_viewer_screen.dart';
 import 'live_widgets.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
-import '../widgets/fluent/app_buttons.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
@@ -141,8 +139,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
     final raw = '${live['scheduled_at'] ?? ''}';
     final dt = DateTime.tryParse(raw)?.toLocal();
     if (dt == null) return '';
-    final loc = MaterialLocalizations.of(context);
-    final date = loc.formatMediumDate(dt);
+    final date = formatMediumDate(context, dt);
     final time =
         '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
     return '$date · $time';
@@ -262,11 +259,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
       builder: (dialogContext) => AppAlertDialog(
         title: Text(UiText.t(dialogContext, 'Batalkan jadwal live?')),
         actions: [
-          AppButton(
-            label: UiText.t(dialogContext, 'Batal'),
-            style: AppButtonStyle.subtle,
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-          ),
+          Button(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(UiText.t(dialogContext, 'Batal'))),
           AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Batalkan jadwal')),
@@ -379,7 +372,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
           Row(
             children: [
               Icon(
-                Icons.notifications_none_rounded,
+                FluentIcons.reminder_group,
                 size: 13,
                 color: scheme.onSurfaceVariant,
               ),
@@ -423,8 +416,8 @@ class _LiveListScreenState extends State<LiveListScreen> {
                     children: [
                       Icon(
                         reminded
-                            ? Icons.notifications_active
-                            : Icons.notifications_none,
+                            ? FluentIcons.check_mark
+                            : FluentIcons.reminder_time,
                         size: 14,
                       ),
                       const SizedBox(width: 4),
@@ -476,7 +469,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
           ),
         ),
         SizedBox(
-          height: 136,
+          height: 144,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -646,7 +639,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                           ),
                         ),
                         child: Icon(
-                          Icons.live_tv_rounded,
+                          FluentIcons.video,
                           size: 50,
                           color: scheme.primary,
                         ),
@@ -863,7 +856,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
       ),
       alignment: Alignment.center,
       child: Icon(
-        Icons.storefront_rounded,
+        FluentIcons.shop,
         size: 46,
         color: Colors.white.withValues(alpha: 0.85),
       ),
@@ -949,9 +942,9 @@ class _LiveListScreenState extends State<LiveListScreen> {
                     _cover(context, live),
                     Positioned(
                       left: 8,
+                      right: 8,
                       top: 8,
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
                           const LiveBadge(compact: true),
                           if (hasDiscount) ...[
@@ -975,47 +968,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                               ),
                             ),
                           ],
-                        ],
-                      ),
-                    ),
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (distance != null && distance > 0) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.55),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.near_me_outlined,
-                                    size: 11,
-                                    color: Colors.white,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    formatDistance(distance),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                          ],
+                          const Spacer(),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
@@ -1074,6 +1027,29 @@ class _LiveListScreenState extends State<LiveListScreen> {
                               ),
                             ),
                           ),
+                          if (distance != null && distance > 0) ...[
+                            const SizedBox(width: 4),
+                            const Icon(
+                              FluentIcons.map_pin,
+                              size: 11,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 2),
+                            Text(
+                              formatDistance(distance),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                shadows: [
+                                  Shadow(
+                                    color: Color(0x8A000000),
+                                    blurRadius: 3,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -1184,7 +1160,7 @@ class _LiveListScreenState extends State<LiveListScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.live_tv_outlined,
+                                  FluentIcons.video,
                                   size: 44,
                                   color: LiveScheme(context).onSurfaceVariant,
                                 ),
@@ -1313,26 +1289,19 @@ class _LiveListScreenState extends State<LiveListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = LiveScheme(context);
     final hasAny = _lives.isNotEmpty || _upcoming.isNotEmpty;
     final hasData = !_loading && _error == null && hasAny;
     final rows = _visibleLives();
     return AppScaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(FluentIcons.back),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        title: Text(UiText.t(context, 'Live sekarang')),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            style: DividerThemeData(
-              thickness: 1,
-              decoration: BoxDecoration(color: scheme.outlineVariant),
-            ),
+        leading: Tooltip(
+          message: UiText.t(context, 'Kembali'),
+          child: IconButton(
+            icon: const Icon(FluentIcons.back),
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
         ),
+        title: Text(UiText.t(context, 'Live sekarang')),
       ),
       floatingActionButton: hasData
           ? FilledButton(

@@ -57,9 +57,9 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
     try {
       final data = await context.read<AuthStore>().api.get('conversations');
       final rows = data is Map && data['data'] is List
-          ? (data['data'] as List)
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
+          ? (data['data'] as List).whereType<Map>().map(
+              (e) => Map<String, dynamic>.from(e),
+            )
           : <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
@@ -111,7 +111,10 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
         api.get('messages/search', query: {'q': query}),
         api.get('accounts/search', query: {'q': query, 'limit': '20'}),
         api.get('posts/search', query: {'q': query, 'limit': '20'}),
-        api.get('posts/search', query: {'q': query, 'limit': '20', 'kind': 'reel'}),
+        api.get(
+          'posts/search',
+          query: {'q': query, 'limit': '20', 'kind': 'reel'},
+        ),
       ]);
       if (!mounted || query != _query) return;
       setState(() {
@@ -159,14 +162,17 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
         final display = body.startsWith('e2ee:v1:')
             ? UiText.t(context, 'Pesan terenkripsi')
             : body.startsWith('sticker:')
-                ? body.substring(8)
-                : body.startsWith('gif:')
-                    ? 'GIF'
-                    : body;
+            ? body.substring(8)
+            : body.startsWith('gif:')
+            ? 'GIF'
+            : body;
         return ListTile(
           margin: EdgeInsets.zero,
           shape: const RoundedRectangleBorder(),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 2,
+          ),
           leading: const Icon(FluentIcons.chat, size: 20),
           title: Text(
             conversationId is int
@@ -184,16 +190,20 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
           ),
           trailing: Text(
             timeAgo('${m['created_at'] ?? ''}'),
-            style: const TextStyle(fontSize: 10.5),
+            style: TextStyle(
+              fontSize: 10.5,
+              color: FluentTheme.of(context).resources.textFillColorSecondary,
+            ),
           ),
-          onPressed: conversationId is int && _conversations[conversationId] != null
+          onPressed:
+              conversationId is int && _conversations[conversationId] != null
               ? () => Navigator.of(context).push(
-                    FluentPageRoute<void>(
-                      builder: (_) => ChatRoomScreen(
-                        conversation: _conversations[conversationId]!,
-                      ),
+                  FluentPageRoute<void>(
+                    builder: (_) => ChatRoomScreen(
+                      conversation: _conversations[conversationId]!,
                     ),
-                  )
+                  ),
+                )
               : null,
         );
       },
@@ -208,10 +218,18 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
       itemBuilder: (context, index) {
         final account = _accounts[index];
         final accountId = (account['account_id'] as num?)?.toInt();
+        final typeCode = '${account['type_code'] ?? 'personal'}';
+        final handle = '@${account['handle'] ?? ''}';
+        final subtitle = typeCode == 'personal'
+            ? handle
+            : '$handle · ${businessTypeName(context, typeCode, typeCode)}';
         return ListTile(
           margin: EdgeInsets.zero,
           shape: const RoundedRectangleBorder(),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 2,
+          ),
           leading: AccountTypeAvatar(
             account: account,
             radius: 18,
@@ -219,19 +237,23 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
           ),
           title: Text(
             '${account['display_name'] ?? ''}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
-            '@${account['handle'] ?? ''} · ${businessTypeName(context, '${account['type_code'] ?? 'personal'}', '${account['type_code'] ?? ''}')}',
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11.5),
           ),
           onPressed: accountId == null
               ? null
               : () => openAccountProfile(
-                    context,
-                    accountId,
-                    initialName: '${account['display_name'] ?? ''}',
-                  ),
+                  context,
+                  accountId,
+                  initialName: '${account['display_name'] ?? ''}',
+                ),
         );
       },
     );
@@ -257,17 +279,18 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
         final first = media.isNotEmpty && media.first is Map
             ? Map<String, dynamic>.from(media.first as Map)
             : null;
-        final isVideo = first != null && '${first['mime'] ?? ''}'.startsWith('video/');
+        final isVideo =
+            first != null && '${first['mime'] ?? ''}'.startsWith('video/');
         final id = (post['post_id'] as num?)?.toInt();
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: id == null
               ? null
               : () => Navigator.of(context).push(
-                    FluentPageRoute<void>(
-                      builder: (_) => PostDetailScreen(postId: id, initial: post),
-                    ),
+                  FluentPageRoute<void>(
+                    builder: (_) => PostDetailScreen(postId: id, initial: post),
                   ),
+                ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -280,25 +303,27 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
                     height: 52,
                     child: first == null
                         ? ColoredBox(
-                            color: theme.resources.cardBackgroundFillColorSecondary,
+                            color: theme
+                                .resources
+                                .cardBackgroundFillColorSecondary,
                             child: const Icon(FluentIcons.articles, size: 22),
                           )
                         : isVideo
-                            ? ColoredBox(
-                                color: Colors.black.withValues(alpha: 0.87),
-                                child: const Icon(
-                                  FluentIcons.play,
-                                  color: Colors.white,
-                                  size: 26,
-                                ),
-                              )
-                            : AppNetworkImage(
-                                url: AppConfig.absoluteUrl('${first['url'] ?? ''}'),
-                                fit: BoxFit.cover,
-                                lowQuality: true,
-                                thumbnailWidth: 120,
-                                showProgress: false,
-                              ),
+                        ? ColoredBox(
+                            color: Colors.black.withValues(alpha: 0.87),
+                            child: const Icon(
+                              FluentIcons.play,
+                              color: Colors.white,
+                              size: 26,
+                            ),
+                          )
+                        : AppNetworkImage(
+                            url: AppConfig.absoluteUrl('${first['url'] ?? ''}'),
+                            fit: BoxFit.cover,
+                            lowQuality: true,
+                            thumbnailWidth: 120,
+                            showProgress: false,
+                          ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -310,15 +335,14 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
                         '${account['display_name'] ?? ''} · ${timeAgo('${post['created_at'] ?? ''}')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: muted,
-                        ),
+                        style: TextStyle(fontSize: 11.5, color: muted),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '${post['caption'] ?? ''}'.trim().isEmpty
-                            ? (reels ? UiText.t(context, 'Reels') : UiText.t(context, 'Post'))
+                            ? (reels
+                                  ? UiText.t(context, 'Reels')
+                                  : UiText.t(context, 'Post'))
                             : '${post['caption']}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -343,10 +367,24 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
 
   Widget _empty(String text) {
     final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
     return Center(
-      child: Text(
-        UiText.t(context, text),
-        style: TextStyle(color: theme.resources.textFillColorSecondary),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: Icon(FluentIcons.search, size: 32, color: muted),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              UiText.t(context, text),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: muted),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -359,6 +397,8 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
         onChanged: (_) => setState(() => _tab = index),
         child: Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
         ),
       ),
@@ -372,9 +412,12 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
     final hasQuery = _query.length >= 2;
     return AppScaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(FluentIcons.back),
-          onPressed: () => Navigator.of(context).maybePop(),
+        leading: Tooltip(
+          message: FluentLocalizations.of(context).backButtonTooltip,
+          child: IconButton(
+            icon: const Icon(FluentIcons.back, size: 18),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
         ),
         title: AppSearchField(
           controller: _controller,
@@ -395,13 +438,21 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
             child: Row(
               children: [
                 _tabButton(
-                    0, '${UiText.t(context, 'Pesan')}${hasQuery ? ' (${_messages.length})' : ''}'),
+                  0,
+                  '${UiText.t(context, 'Pesan')}${hasQuery ? ' (${_messages.length})' : ''}',
+                ),
                 _tabButton(
-                    1, '${UiText.t(context, 'Akun')}${hasQuery ? ' (${_accounts.length})' : ''}'),
+                  1,
+                  '${UiText.t(context, 'Akun')}${hasQuery ? ' (${_accounts.length})' : ''}',
+                ),
                 _tabButton(
-                    2, '${UiText.t(context, 'Post')}${hasQuery ? ' (${_posts.length})' : ''}'),
+                  2,
+                  '${UiText.t(context, 'Post')}${hasQuery ? ' (${_posts.length})' : ''}',
+                ),
                 _tabButton(
-                    3, '${UiText.t(context, 'Reels')}${hasQuery ? ' (${_reels.length})' : ''}'),
+                  3,
+                  '${UiText.t(context, 'Reels')}${hasQuery ? ' (${_reels.length})' : ''}',
+                ),
               ],
             ),
           ),
@@ -422,27 +473,52 @@ class _DiscoverSearchScreenState extends State<DiscoverSearchScreen> {
                     ),
                   )
                 : _loading
-                    ? const Center(child: ProgressRing())
-                    : _error != null
-                        ? Center(
-                            child: Column(
+                ? const Center(child: ProgressRing())
+                : _error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ExcludeSemantics(
+                            child: Icon(
+                              FluentIcons.cloud,
+                              size: 32,
+                              color: muted,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 300),
+                            child: Text(
+                              _error!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 13, color: muted),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          FilledButton(
+                            onPressed: () => _search(_query),
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(_error!, textAlign: TextAlign.center),
-                                const SizedBox(height: 8),
-                                Button(
-                                  onPressed: () => _search(_query),
-                                  child: Text(UiText.t(context, 'Coba lagi')),
-                                ),
+                                const Icon(FluentIcons.refresh, size: 16),
+                                const SizedBox(width: 6),
+                                Text(UiText.t(context, 'Coba lagi')),
                               ],
                             ),
-                          )
-                        : switch (_tab) {
-                            0 => _messageTab(),
-                            1 => _accountsTab(),
-                            2 => _postTab(_posts),
-                            _ => _postTab(_reels, reels: true),
-                          },
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : switch (_tab) {
+                    0 => _messageTab(),
+                    1 => _accountsTab(),
+                    2 => _postTab(_posts),
+                    _ => _postTab(_reels, reels: true),
+                  },
           ),
         ],
       ),

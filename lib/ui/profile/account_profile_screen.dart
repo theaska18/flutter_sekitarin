@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -190,7 +189,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.cloud_off_outlined,
+                  FluentIcons.cloud_not_synced,
                   size: 38,
                   color: scheme.onSurfaceVariant,
                 ),
@@ -209,7 +208,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.refresh_rounded, size: 18),
+                      const Icon(FluentIcons.refresh, size: 18),
                       const SizedBox(width: 6),
                       Text(UiText.t(context, 'Coba lagi')),
                     ],
@@ -303,45 +302,26 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
         : '@${account?['handle'] ?? ''}';
     return AppScaffold(
       appBar: AppBar(
-        title: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 956),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 56,
-                  child: Tooltip(
-                    message: MaterialLocalizations.of(
-                      context,
-                    ).backButtonTooltip,
-                    child: IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Tooltip(
-                  message: UiText.t(context, 'Laporkan akun'),
-                  child: IconButton(
-                    icon: const Icon(Icons.flag_outlined),
-                    onPressed: () => showReportAccountDialog(
-                      context,
-                      accountId: widget.accountId,
-                      accountName: name,
-                    ),
-                  ),
-                ),
-              ],
+        leading: IconButton(
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          Tooltip(
+            message: UiText.t(context, 'Laporkan akun'),
+            child: IconButton(
+              iconButtonMode: IconButtonMode.small,
+              icon: const Icon(FluentIcons.flag),
+              onPressed: () => showReportAccountDialog(
+                context,
+                accountId: widget.accountId,
+                accountName: name,
+              ),
             ),
           ),
-        ),
+        ],
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -354,7 +334,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
           return _Refreshable(
             onRefresh: _load,
             child: ListView(
-              padding: EdgeInsets.fromLTRB(side + 12, 12, side + 12, 24),
+              padding: EdgeInsets.fromLTRB(side + 12, 8, side + 12, 24),
               children: [
                 if (initialLoading)
                   _profileSkeleton(context)
@@ -484,7 +464,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                           'Terverifikasi',
                                         ),
                                         child: Icon(
-                                          Icons.verified,
+                                          FluentIcons.verified_brand,
                                           size: 14,
                                           color: context.sekitar.success,
                                         ),
@@ -525,7 +505,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           const Icon(
-                                            Icons.chat_bubble_outline,
+                                            FluentIcons.chat,
                                             size: 18,
                                           ),
                                           const SizedBox(width: 6),
@@ -578,8 +558,8 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                       physics: const NeverScrollableScrollPhysics(),
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: columns,
-                        crossAxisSpacing: 2,
-                        mainAxisSpacing: 2,
+                        crossAxisSpacing: 4,
+                        mainAxisSpacing: 4,
                       ),
                       itemCount: _posts.length,
                       itemBuilder: (context, index) {
@@ -607,13 +587,19 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                                       fit: BoxFit.cover,
                                       lowQuality: true,
                                       thumbnailWidth: 240,
-                                      errorWidget: const ColoredBox(
-                                        color: const Color(0x1F000000),
-                                        child: Icon(Icons.image_not_supported),
+                                      errorWidget: ColoredBox(
+                                        color: FluentTheme.of(context)
+                                            .resources
+                                            .controlFillColorSecondary,
+                                        child: const Icon(
+                                          FluentIcons.photo_error,
+                                        ),
                                       ),
                                     )
                                   : Container(
-                                      color: const Color(0x1F000000),
+                                      color: FluentTheme.of(context)
+                                          .resources
+                                          .controlFillColorSecondary,
                                       padding: const EdgeInsets.all(6),
                                       child: Text(
                                         '${post['caption'] ?? ''}',

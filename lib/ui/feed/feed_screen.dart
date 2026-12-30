@@ -110,14 +110,18 @@ class _FeedScreenState extends State<FeedScreen> {
     setState(() {
       _savedIds
         ..clear()
-        ..addAll((prefs.getStringList('saved_posts') ?? const <String>[])
-            .map(int.tryParse)
-            .whereType<int>());
+        ..addAll(
+          (prefs.getStringList('saved_posts') ?? const <String>[])
+              .map(int.tryParse)
+              .whereType<int>(),
+        );
       _hiddenIds
         ..clear()
-        ..addAll((prefs.getStringList('hidden_posts') ?? const <String>[])
-            .map(int.tryParse)
-            .whereType<int>());
+        ..addAll(
+          (prefs.getStringList('hidden_posts') ?? const <String>[])
+              .map(int.tryParse)
+              .whereType<int>(),
+        );
     });
   }
 
@@ -160,16 +164,16 @@ class _FeedScreenState extends State<FeedScreen> {
         query['lng'] = '$useLng';
       }
       final data = await context.read<AuthStore>().api.get(
-            'live',
-            query: query,
-          );
+        'live',
+        query: query,
+      );
       if (!mounted) return;
       final rows = data is Map && data['data'] is List
           ? (data['data'] as List)
-              .whereType<Map>()
-              .map((item) => Map<String, dynamic>.from(item))
-              .where((item) => item['is_host'] != true)
-              .toList()
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .where((item) => item['is_host'] != true)
+                .toList()
           : <Map<String, dynamic>>[];
       setState(() {
         _lives = rows;
@@ -227,7 +231,9 @@ class _FeedScreenState extends State<FeedScreen> {
     final decoration = highlight
         ? BoxDecoration(
             shape: BoxShape.circle,
-            gradient: LinearGradient(colors: [scheme.primary, context.sekitar.accent]),
+            gradient: LinearGradient(
+              colors: [scheme.primary, context.sekitar.accent],
+            ),
           )
         : BoxDecoration(
             shape: BoxShape.circle,
@@ -235,7 +241,10 @@ class _FeedScreenState extends State<FeedScreen> {
                 ? LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [context.sekitar.accent, context.sekitar.warningBright],
+                    colors: [
+                      context.sekitar.accent,
+                      context.sekitar.warningBright,
+                    ],
                   )
                 : null,
             color: live ? null : scheme.outlineVariant,
@@ -275,11 +284,7 @@ class _FeedScreenState extends State<FeedScreen> {
       return Container(
         color: _tone(context).primaryContainer,
         alignment: Alignment.center,
-        child: Icon(
-          FluentIcons.shop,
-          size: 22,
-          color: _tone(context).primary,
-        ),
+        child: Icon(FluentIcons.shop, size: 22, color: _tone(context).primary),
       );
     }
     return AppNetworkImage(
@@ -525,9 +530,7 @@ class _FeedScreenState extends State<FeedScreen> {
         final reading = await LocationService.quick();
         position = reading?.point;
       }
-      unawaited(
-        _loadLives(lat: position?.latitude, lng: position?.longitude),
-      );
+      unawaited(_loadLives(lat: position?.latitude, lng: position?.longitude));
       final query = <String, String>{'limit': '20'};
       if (_scopeFilter != 'all') {
         query['scope'] = _scopeFilter;
@@ -541,15 +544,16 @@ class _FeedScreenState extends State<FeedScreen> {
       if (!mounted || seq != _loadSeq) return;
       final fetched = data is Map && data['data'] is List
           ? (data['data'] as List)
-              .whereType<Map>()
-              .map((item) => Map<String, dynamic>.from(item))
-              .toList()
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
           : <Map<String, dynamic>>[];
       final hasMore = data is Map && data['has_more'] == true;
       if (silent && _posts.isNotEmpty) {
         final known = _posts.map((item) => item['post_id']).toSet();
-        final fresh =
-            fetched.where((item) => !known.contains(item['post_id'])).toList();
+        final fresh = fetched
+            .where((item) => !known.contains(item['post_id']))
+            .toList();
         if (fresh.isNotEmpty) {
           setState(() => _newPosts = fresh);
         }
@@ -612,19 +616,20 @@ class _FeedScreenState extends State<FeedScreen> {
         query['radius'] = '2000';
       }
       final data = await context.read<AuthStore>().api.get(
-            'feed',
-            query: query,
-          );
+        'feed',
+        query: query,
+      );
       if (!mounted || seq != _loadSeq) return;
       final fetched = data is Map && data['data'] is List
           ? (data['data'] as List)
-              .whereType<Map>()
-              .map((item) => Map<String, dynamic>.from(item))
-              .toList()
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
           : <Map<String, dynamic>>[];
       final known = _posts.map((item) => item['post_id']).toSet();
-      final fresh =
-          fetched.where((item) => !known.contains(item['post_id'])).toList();
+      final fresh = fetched
+          .where((item) => !known.contains(item['post_id']))
+          .toList();
       setState(() {
         _posts.addAll(fresh);
         _hasMore = data is Map && data['has_more'] == true && fresh.isNotEmpty;
@@ -704,7 +709,7 @@ class _FeedScreenState extends State<FeedScreen> {
     final id = post['post_id'] as int;
     final prefs = await SharedPreferences.getInstance();
     final hidden = {
-      ...(prefs.getStringList('hidden_posts') ?? const <String>[])
+      ...(prefs.getStringList('hidden_posts') ?? const <String>[]),
     };
     hidden.add('$id');
     await prefs.setStringList('hidden_posts', hidden.toList());
@@ -739,10 +744,10 @@ class _FeedScreenState extends State<FeedScreen> {
     );
     if (reason == null || !mounted) return;
     try {
-      await context
-          .read<AuthStore>()
-          .api
-          .post('posts/${post['post_id']}/report', {'category': reason});
+      await context.read<AuthStore>().api.post(
+        'posts/${post['post_id']}/report',
+        {'category': reason},
+      );
       if (mounted) {
         showAppToast(context, UiText.t(context, 'Laporan terkirim.'));
       }
@@ -809,8 +814,8 @@ class _FeedScreenState extends State<FeedScreen> {
     if (account is! Map) return false;
     final accountId = account['account_id'];
     return context.read<AuthStore>().accounts.any(
-          (item) => item['account_id'] == accountId,
-        );
+      (item) => item['account_id'] == accountId,
+    );
   }
 
   Future<void> _editPost(Map<String, dynamic> post) async {
@@ -852,16 +857,17 @@ class _FeedScreenState extends State<FeedScreen> {
     controller.dispose();
     if (caption == null || !mounted) return;
     try {
-      final data = await context
-          .read<AuthStore>()
-          .api
-          .patch('posts/${post['post_id']}', {'caption': caption});
+      final data = await context.read<AuthStore>().api.patch(
+        'posts/${post['post_id']}',
+        {'caption': caption},
+      );
       if (!mounted) return;
       if (data['post'] is Map) {
         final fresh = Map<String, dynamic>.from(data['post'] as Map);
         setState(() {
-          final index =
-              _posts.indexWhere((item) => item['post_id'] == post['post_id']);
+          final index = _posts.indexWhere(
+            (item) => item['post_id'] == post['post_id'],
+          );
           if (index >= 0) _posts[index] = fresh;
         });
       }
@@ -905,10 +911,8 @@ class _FeedScreenState extends State<FeedScreen> {
   Future<void> _openDetail(Map<String, dynamic> post) async {
     final result = await Navigator.of(context).push<Object?>(
       FluentPageRoute<Object?>(
-        builder: (_) => PostDetailScreen(
-          postId: post['post_id'] as int,
-          initial: post,
-        ),
+        builder: (_) =>
+            PostDetailScreen(postId: post['post_id'] as int, initial: post),
       ),
     );
     if (!mounted) return;
@@ -926,9 +930,9 @@ class _FeedScreenState extends State<FeedScreen> {
       showErrorSnack(context, UiText.t(context, 'Pilih akun terlebih dahulu.'));
       return;
     }
-    final created = await Navigator.of(context).push<bool>(
-      FluentPageRoute(builder: (_) => const CreatePostScreen()),
-    );
+    final created = await Navigator.of(
+      context,
+    ).push<bool>(FluentPageRoute(builder: (_) => const CreatePostScreen()));
     if (created == true && mounted) {
       if (_scopeFilter != 'all') {
         setState(() {
@@ -942,16 +946,17 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Future<void> _openContacts() async {
-    await Navigator.of(context).push(
-      FluentPageRoute<void>(builder: (_) => const ContactsScreen()),
-    );
+    await Navigator.of(
+      context,
+    ).push(FluentPageRoute<void>(builder: (_) => const ContactsScreen()));
     if (mounted) _load();
   }
 
   Widget _centeredState(Widget child) {
     final compact = MediaQuery.sizeOf(context).width < 700;
-    final bottomPad =
-        compact ? 88 + MediaQuery.viewPaddingOf(context).bottom : 32.0;
+    final bottomPad = compact
+        ? 88 + MediaQuery.viewPaddingOf(context).bottom
+        : 32.0;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 8, 20, bottomPad),
       child: Center(
@@ -1026,9 +1031,7 @@ class _FeedScreenState extends State<FeedScreen> {
     }
     DirectionService.instance.start(target);
     await Navigator.of(context).push(
-      FluentPageRoute<void>(
-        builder: (_) => DirectionsScreen(target: target),
-      ),
+      FluentPageRoute<void>(builder: (_) => DirectionsScreen(target: target)),
     );
   }
 
@@ -1054,12 +1057,12 @@ class _FeedScreenState extends State<FeedScreen> {
       onOpen: () => _openDetail(post),
       onChat: post['account'] is Map
           ? () =>
-              _chatAccount(Map<String, dynamic>.from(post['account'] as Map))
+                _chatAccount(Map<String, dynamic>.from(post['account'] as Map))
           : null,
       onRoute: post['account'] is Map
           ? () => _routeToAccount(
-                Map<String, dynamic>.from(post['account'] as Map),
-              )
+              Map<String, dynamic>.from(post['account'] as Map),
+            )
           : null,
       onProfile: () {
         final accountId = post['account'] is Map
@@ -1293,7 +1296,11 @@ class _FeedScreenState extends State<FeedScreen> {
     });
   }
 
-  Widget _scopeChips(BuildContext context, {bool elevated = false}) {
+  Widget _scopeChips(
+    BuildContext context, {
+    bool elevated = false,
+    bool fitWidth = true,
+  }) {
     return Tooltip(
       message: UiText.t(
         context,
@@ -1308,7 +1315,7 @@ class _FeedScreenState extends State<FeedScreen> {
         },
         selected: _scopeFilter,
         elevated: elevated,
-        fitWidth: true,
+        fitWidth: fitWidth,
         onChanged: _setScope,
       ),
     );
@@ -1353,9 +1360,9 @@ class _FeedScreenState extends State<FeedScreen> {
       context,
       icon: FluentIcons.video,
       tooltip: UiText.t(context, 'Reels'),
-      onPressed: () => Navigator.of(context).push(
-        FluentPageRoute<void>(builder: (_) => const ReelsScreen()),
-      ),
+      onPressed: () => Navigator.of(
+        context,
+      ).push(FluentPageRoute<void>(builder: (_) => const ReelsScreen())),
       background: scheme.surfaceContainerHigh,
       foreground: scheme.onSurface,
     );
@@ -1407,30 +1414,30 @@ class _FeedScreenState extends State<FeedScreen> {
         header: true,
         label: UiText.t(context, 'Post'),
         child: Stack(
-        children: [
-          Positioned.fill(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final contentWidth = math.min(constraints.maxWidth, 1360.0);
-                final columns =
-                    contentWidth >= 1000 ? 3 : (contentWidth >= 520 ? 2 : 1);
-                final hasMoreTile = _loadingMore || _loadMoreFailed;
-                final strip = _liveStrip(context);
-                if (posts.isEmpty) {
-                  return Center(
-                    child: SizedBox(
-                      width: contentWidth,
-                      height: constraints.maxHeight,
-                      child: CustomScrollView(
+          children: [
+            Positioned.fill(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final contentWidth = math.min(constraints.maxWidth, 1360.0);
+                  final columns = contentWidth >= 1000
+                      ? 3
+                      : (contentWidth >= 520 ? 2 : 1);
+                  final hasMoreTile = _loadingMore || _loadMoreFailed;
+                  final strip = _liveStrip(context);
+                  if (posts.isEmpty) {
+                    return Center(
+                      child: SizedBox(
+                        width: contentWidth,
+                        height: constraints.maxHeight,
+                        child: CustomScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           slivers: [
                             SliverPadding(
                               padding: EdgeInsets.only(
-                                  top: wide ? 80 : _filterHeight + 2),
+                                top: wide ? 80 : _filterHeight + 2,
+                              ),
                               sliver: SliverToBoxAdapter(
-                                child: wide
-                                    ? const SizedBox.shrink()
-                                    : strip,
+                                child: wide ? const SizedBox.shrink() : strip,
                               ),
                             ),
                             const SliverToBoxAdapter(child: StoriesBar()),
@@ -1442,42 +1449,43 @@ class _FeedScreenState extends State<FeedScreen> {
                             ),
                           ],
                         ),
-                    ),
-                  );
-                }
-                if (columns == 1) {
-                  return Center(
-                    child: SizedBox(
-                      width: contentWidth,
-                      height: constraints.maxHeight,
-                      child: CustomScrollView(
+                      ),
+                    );
+                  }
+                  if (columns == 1) {
+                    return Center(
+                      child: SizedBox(
+                        width: contentWidth,
+                        height: constraints.maxHeight,
+                        child: CustomScrollView(
                           controller: _scroll,
                           dragStartBehavior: DragStartBehavior.down,
                           physics: const AlwaysScrollableScrollPhysics(),
                           slivers: [
                             SliverPadding(
                               padding: EdgeInsets.only(
-                                  top: wide ? 80 : _filterHeight + 2),
+                                top: wide ? 80 : _filterHeight + 2,
+                              ),
                               sliver: SliverToBoxAdapter(
-                                child: wide
-                                    ? const SizedBox.shrink()
-                                    : strip,
+                                child: wide ? const SizedBox.shrink() : strip,
                               ),
                             ),
                             const SliverToBoxAdapter(child: StoriesBar()),
                             SliverPadding(
-                              padding:
-                                  const EdgeInsets.only(top: 2, bottom: 100),
+                              padding: const EdgeInsets.only(
+                                top: 2,
+                                bottom: 100,
+                              ),
                               sliver: SliverList.builder(
-                                itemCount: posts.length +
+                                itemCount:
+                                    posts.length +
                                     (posts.length ~/ _adEveryPosts) +
                                     (hasMoreTile ? 1 : 0),
                                 itemBuilder: (context, index) {
                                   if (hasMoreTile &&
                                       index ==
                                           posts.length +
-                                              (posts.length ~/
-                                                  _adEveryPosts)) {
+                                              (posts.length ~/ _adEveryPosts)) {
                                     return _loadMoreTile(context);
                                   }
                                   if ((index + 1) % (_adEveryPosts + 1) == 0) {
@@ -1490,14 +1498,14 @@ class _FeedScreenState extends State<FeedScreen> {
                                     );
                                   }
                                   final postIndex =
-                                      index - ((index + 1) ~/ (_adEveryPosts + 1));
+                                      index -
+                                      ((index + 1) ~/ (_adEveryPosts + 1));
                                   if (postIndex >= posts.length) {
                                     return _loadMoreTile(context);
                                   }
                                   return Column(
                                     children: [
-                                      if (postIndex > 0)
-                                        const Divider(),
+                                      if (postIndex > 0) const Divider(),
                                       _buildPostCard(
                                         posts[postIndex],
                                         fullBleed: true,
@@ -1509,22 +1517,23 @@ class _FeedScreenState extends State<FeedScreen> {
                             ),
                           ],
                         ),
-                    ),
-                  );
-                }
-                const spacing = 10.0;
-                return Center(
-                  child: SizedBox(
-                    width: contentWidth,
-                    height: constraints.maxHeight,
-                    child: CustomScrollView(
+                      ),
+                    );
+                  }
+                  const spacing = 10.0;
+                  return Center(
+                    child: SizedBox(
+                      width: contentWidth,
+                      height: constraints.maxHeight,
+                      child: CustomScrollView(
                         controller: _scroll,
                         dragStartBehavior: DragStartBehavior.down,
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
                           SliverPadding(
                             padding: EdgeInsets.only(
-                                top: wide ? 80 : _filterHeight + 2),
+                              top: wide ? 80 : _filterHeight + 2,
+                            ),
                             sliver: SliverToBoxAdapter(
                               child: wide ? const SizedBox.shrink() : strip,
                             ),
@@ -1536,7 +1545,8 @@ class _FeedScreenState extends State<FeedScreen> {
                               crossAxisCount: columns,
                               mainAxisSpacing: spacing,
                               crossAxisSpacing: spacing,
-                              childCount: posts.length +
+                              childCount:
+                                  posts.length +
                                   (posts.length ~/ _adEveryPosts) +
                                   (hasMoreTile ? 1 : 0),
                               itemBuilder: (context, index) {
@@ -1555,7 +1565,8 @@ class _FeedScreenState extends State<FeedScreen> {
                                   return Card(child: _feedAdSlot());
                                 }
                                 final postIndex =
-                                    index - ((index + 1) ~/ (_adEveryPosts + 1));
+                                    index -
+                                    ((index + 1) ~/ (_adEveryPosts + 1));
                                 if (postIndex >= posts.length) {
                                   return Card(
                                     child: Padding(
@@ -1573,216 +1584,202 @@ class _FeedScreenState extends State<FeedScreen> {
                           ),
                         ],
                       ),
-                  ),
-                );
-              },
-            ),
-          ),
-          if (!wide)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 110,
-              child: IgnorePointer(
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: const [0, 0.55, 1],
-                      colors: [
-                        _tone(context)
-                            .surface
-                            .withValues(alpha: 0),
-                        _tone(context)
-                            .surface
-                            .withValues(alpha: 0.35),
-                        _tone(context)
-                            .surface
-                            .withValues(alpha: 0.55),
-                      ],
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: wide ? 92 : _filterHeight + 16,
-            child: IgnorePointer(
-              child: ValueListenableBuilder<bool>(
-                valueListenable: _filterElevated,
-                builder: (context, elevated, _) => AnimatedOpacity(
-                opacity: elevated ? 1 : 0,
-                duration: const Duration(milliseconds: 180),
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: const [0, 0.72, 1],
-                      colors: [
-                        _tone(context)
-                            .surface
-                            .withValues(alpha: 0.38),
-                        _tone(context)
-                            .surface
-                            .withValues(alpha: 0.24),
-                        _tone(context)
-                            .surface
-                            .withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              ),
-            ),
-          ),
-          if (_newPosts.isNotEmpty)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: _filterHeight + 4,
-              child: Center(
-                child: FilledButton(
-                  onPressed: _showNewPosts,
-                  style: ButtonStyle(
-                    padding: const WidgetStatePropertyAll(
-                      EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    ),
-                    shape: WidgetStatePropertyAll(
-                      RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+            if (!wide)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 110,
+                child: IgnorePointer(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0, 0.55, 1],
+                        colors: [
+                          _tone(context).surface.withValues(alpha: 0),
+                          _tone(context).surface.withValues(alpha: 0.35),
+                          _tone(context).surface.withValues(alpha: 0.55),
+                        ],
                       ),
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(FluentIcons.up, size: 15),
-                      const SizedBox(width: 4),
-                      Text(
-                        UiText.t(context, '{0} post baru', [
-                          '${_newPosts.length}',
-                        ]),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
-            ),
-          if (wide)
             Positioned(
               left: 0,
               right: 0,
               top: 0,
-              child: Container(
-                height: 80,
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              height: wide ? 92 : _filterHeight + 16,
+              child: IgnorePointer(
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _filterElevated,
+                  builder: (context, elevated, _) => AnimatedOpacity(
+                    opacity: elevated ? 1 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0, 0.72, 1],
+                          colors: [
+                            _tone(context).surface.withValues(alpha: 0.38),
+                            _tone(context).surface.withValues(alpha: 0.24),
+                            _tone(context).surface.withValues(alpha: 0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (_newPosts.isNotEmpty)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: _filterHeight + 4,
                 child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1360),
-                    child: LayoutBuilder(
-                      builder: (context, header) {
-                        final w = header.maxWidth;
-                        final trayWidth =
-                            (((w - 216) / 2) - 24).clamp(120.0, 320.0);
-                        return Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: SizedBox(
-                                width: trayWidth,
-                                height: 72,
-                                child: Center(child: _liveStrip(context)),
+                  child: FilledButton(
+                    onPressed: _showNewPosts,
+                    style: ButtonStyle(
+                      padding: const WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      ),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(FluentIcons.up, size: 15),
+                        const SizedBox(width: 4),
+                        Text(
+                          UiText.t(context, '{0} post baru', [
+                            '${_newPosts.length}',
+                          ]),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            if (wide)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: Container(
+                  height: 80,
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1360),
+                      child: LayoutBuilder(
+                        builder: (context, header) {
+                          final w = header.maxWidth;
+                          final trayWidth = (((w - 216) / 2) - 24).clamp(
+                            120.0,
+                            320.0,
+                          );
+                          return Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: SizedBox(
+                                  width: trayWidth,
+                                  height: 72,
+                                  child: Center(child: _liveStrip(context)),
+                                ),
                               ),
-                            ),
-                            Align(
-                              alignment: Alignment.center,
-                              child: Container(
-                                key: _filterKey,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 4),
-                                child: ValueListenableBuilder<bool>(
-                                  valueListenable: _filterElevated,
-                                  builder: (context, elevated, _) =>
-                                      ConstrainedBox(
-                                    constraints:
-                                        const BoxConstraints(maxWidth: 360),
-                                    child: _scopeChips(context,
-                                        elevated: elevated),
+                              Align(
+                                alignment: Alignment.center,
+                                child: Container(
+                                  key: _filterKey,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
+                                  child: ValueListenableBuilder<bool>(
+                                    valueListenable: _filterElevated,
+                                    builder: (context, elevated, _) =>
+                                        ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 360,
+                                          ),
+                                          child: _scopeChips(
+                                            context,
+                                            elevated: elevated,
+                                          ),
+                                        ),
                                   ),
                                 ),
                               ),
-                            ),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _refreshAction(context),
-                                  const SizedBox(width: 6),
-                                  _reelsAction(context),
-                                  const SizedBox(width: 6),
-                                  _createPostAction(context),
-                                ],
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _refreshAction(context),
+                                    const SizedBox(width: 6),
+                                    _reelsAction(context),
+                                    const SizedBox(width: 6),
+                                    _createPostAction(context),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        );
-                      },
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else ...[
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: Container(
+                  key: _filterKey,
+                  padding: const EdgeInsets.fromLTRB(12, 4, 164, 4),
+                  decoration: const BoxDecoration(color: Colors.transparent),
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _filterElevated,
+                    builder: (context, elevated, _) => Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 360),
+                        child: _scopeChips(
+                          context,
+                          elevated: elevated,
+                          fitWidth: false,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            )
-          else ...[
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: Container(
-                key: _filterKey,
-                padding: const EdgeInsets.fromLTRB(12, 4, 164, 4),
-                decoration: const BoxDecoration(color: Colors.transparent),
-                child: ValueListenableBuilder<bool>(
-                  valueListenable: _filterElevated,
-                  builder: (context, elevated, _) => Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 360),
-                      child: _scopeChips(context, elevated: elevated),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              right: 12,
-              top: 4,
-              child: _createPostAction(context),
-            ),
-            Positioned(
-              right: 62,
-              top: 4,
-              child: _reelsAction(context),
-            ),
-            Positioned(
-              right: 112,
-              top: 4,
-              child: _refreshAction(context),
-            ),
+              Positioned(right: 12, top: 4, child: _createPostAction(context)),
+              Positioned(right: 62, top: 4, child: _reelsAction(context)),
+              Positioned(right: 112, top: 4, child: _refreshAction(context)),
+            ],
           ],
-        ],
         ),
       ),
     );
@@ -1928,7 +1925,10 @@ class _PostCard extends StatelessWidget {
                     token: token,
                     showBadge: true,
                     persist: false,
-                    backgroundColor: typeColor(context, type).withValues(alpha: 0.15),
+                    backgroundColor: typeColor(
+                      context,
+                      type,
+                    ).withValues(alpha: 0.15),
                     foregroundColor: typeColor(context, type),
                   ),
                 ),
@@ -1972,8 +1972,12 @@ class _PostCard extends StatelessWidget {
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
-                                _metaLine(context, account, showDistance,
-                                    distanceLabel),
+                                _metaLine(
+                                  context,
+                                  account,
+                                  showDistance,
+                                  distanceLabel,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -1984,7 +1988,9 @@ class _PostCard extends StatelessWidget {
                               _MetaChip(
                                 icon: visibilityIcon(post['visibility']),
                                 label: visibilityLabel(
-                                    context, post['visibility']),
+                                  context,
+                                  post['visibility'],
+                                ),
                               ),
                               if (showDistance && distanceLabel.isNotEmpty)
                                 _MetaChip(
@@ -1994,7 +2000,9 @@ class _PostCard extends StatelessWidget {
                               if (post['is_promo'] == true) ...[
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 7, vertical: 2),
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: context.sekitar.warning,
                                     borderRadius: BorderRadius.circular(6),
@@ -2012,8 +2020,9 @@ class _PostCard extends StatelessWidget {
                                     .trim()
                                     .isNotEmpty)
                                   ConstrainedBox(
-                                    constraints:
-                                        const BoxConstraints(maxWidth: 170),
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 170,
+                                    ),
                                     child: Text(
                                       '${post['promo_text']}',
                                       maxLines: 1,
@@ -2021,10 +2030,15 @@ class _PostCard extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: FluentTheme.of(context).brightness ==
+                                        color:
+                                            FluentTheme.of(
+                                                  context,
+                                                ).brightness ==
                                                 Brightness.dark
                                             ? context.sekitar.warningContainer
-                                            : context.sekitar.onWarningContainer,
+                                            : context
+                                                  .sekitar
+                                                  .onWarningContainer,
                                       ),
                                     ),
                                   ),
@@ -2036,50 +2050,59 @@ class _PostCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Transform.translate(
-                  offset: const Offset(6, 0),
-                  child: _MenuIconButton(
-                    icon: FluentIcons.more,
-                    tooltip: UiText.t(context, 'Aksi post'),
-                    items: [
-                      if (onEdit != null)
-                        MenuFlyoutItem(
-                          text: Text(UiText.t(context, 'Edit caption')),
-                          onPressed: onEdit,
-                        ),
-                      if (onDelete != null)
-                        MenuFlyoutItem(
-                          text: Text(UiText.t(context, 'Hapus post')),
-                          onPressed: onDelete,
-                        ),
-                      if (onEdit != null || onDelete != null)
-                        const MenuFlyoutSeparator(),
+                _MenuIconButton(
+                  icon: FluentIcons.more,
+                  tooltip: UiText.t(context, 'Aksi post'),
+                  items: [
+                    if (onEdit != null)
                       MenuFlyoutItem(
-                        text: Text(
-                          UiText.t(context, saved ? 'Disimpan' : 'Simpan'),
-                        ),
-                        onPressed: onSave,
+                        leading: const Icon(FluentIcons.edit, size: 14),
+                        text: Text(UiText.t(context, 'Edit caption')),
+                        onPressed: onEdit,
                       ),
+                    if (onDelete != null)
                       MenuFlyoutItem(
-                        text: Text(UiText.t(context, 'Bagikan')),
-                        onPressed: onShare,
+                        leading: const Icon(FluentIcons.delete, size: 14),
+                        text: Text(UiText.t(context, 'Hapus post')),
+                        onPressed: onDelete,
                       ),
+                    if (onEdit != null || onDelete != null)
+                      const MenuFlyoutSeparator(),
+                    MenuFlyoutItem(
+                      leading: Icon(
+                        saved
+                            ? FluentIcons.single_bookmark_solid
+                            : FluentIcons.single_bookmark,
+                        size: 14,
+                      ),
+                      text: Text(
+                        UiText.t(context, saved ? 'Disimpan' : 'Simpan'),
+                      ),
+                      onPressed: onSave,
+                    ),
+                    MenuFlyoutItem(
+                      leading: const Icon(FluentIcons.share, size: 14),
+                      text: Text(UiText.t(context, 'Bagikan')),
+                      onPressed: onShare,
+                    ),
+                    MenuFlyoutItem(
+                      leading: const Icon(FluentIcons.link, size: 14),
+                      text: Text(UiText.t(context, 'Salin tautan')),
+                      onPressed: onCopyLink,
+                    ),
+                    if (onReport != null)
                       MenuFlyoutItem(
-                        text: Text(UiText.t(context, 'Salin tautan')),
-                        onPressed: onCopyLink,
+                        leading: const Icon(FluentIcons.flag, size: 14),
+                        text: Text(UiText.t(context, 'Laporkan post')),
+                        onPressed: onReport,
                       ),
-                      if (onReport != null)
-                        MenuFlyoutItem(
-                          text: Text(UiText.t(context, 'Laporkan post')),
-                          onPressed: onReport,
-                        ),
-                      if (onHide != null)
-                        MenuFlyoutItem(
-                          text: Text(UiText.t(context, 'Sembunyikan post')),
-                          onPressed: onHide,
-                        ),
-                    ],
-                  ),
+                    if (onHide != null)
+                      MenuFlyoutItem(
+                        leading: const Icon(FluentIcons.hide, size: 14),
+                        text: Text(UiText.t(context, 'Sembunyikan post')),
+                        onPressed: onHide,
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -2143,8 +2166,10 @@ class _PostCard extends StatelessWidget {
               filter: '${post['filter'] ?? 'none'}',
               maxHeight: grid
                   ? 180
-                  : (MediaQuery.sizeOf(context).height * 0.34)
-                      .clamp(150.0, 290.0),
+                  : (MediaQuery.sizeOf(context).height * 0.34).clamp(
+                      150.0,
+                      290.0,
+                    ),
             ),
           ],
           const SizedBox(height: 2),
@@ -2170,8 +2195,8 @@ class _PostCard extends StatelessWidget {
                 ),
                 _IconButton(
                   icon: saved
-                      ? FluentIcons.bookmark_report
-                      : FluentIcons.add_bookmark,
+                      ? FluentIcons.single_bookmark_solid
+                      : FluentIcons.single_bookmark,
                   color: saved ? _tone(context).primary : null,
                   onTap: onSave,
                   tooltip: UiText.t(context, saved ? 'Disimpan' : 'Simpan'),
@@ -2211,7 +2236,10 @@ class _PostCard extends StatelessWidget {
         backgroundColor: scheme.surfaceContainerHigh.withValues(alpha: 0.78),
         borderColor: scheme.outlineVariant,
         borderRadius: BorderRadius.circular(8),
-        child: content,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: content,
+        ),
       );
     }
     return fullBleed
@@ -2433,84 +2461,78 @@ class _PostMediaCarouselState extends State<_PostMediaCarousel> {
         final minH = math.min(160.0, widget.maxHeight);
         final height = (width / ratio).clamp(minH, widget.maxHeight);
         final stack = Stack(
-            fit: StackFit.expand,
-            children: [
-              // Static neutral backdrop: no duplicate image request and no
-              // animated spinner while scrolling (keeps the list smooth).
-              ColoredBox(
-                color: _tone(context).surfaceContainerHighest,
+          fit: StackFit.expand,
+          children: [
+            // Static neutral backdrop: no duplicate image request and no
+            // animated spinner while scrolling (keeps the list smooth).
+            ColoredBox(color: _tone(context).surfaceContainerHighest),
+            const ColoredBox(color: Color(0x44000000)),
+            if (media.length == 1)
+              photo(0)
+            else
+              PageView.builder(
+                controller: _controller,
+                itemCount: media.length,
+                onPageChanged: (index) => setState(() => _index = index),
+                itemBuilder: (context, index) => photo(index),
               ),
-              const ColoredBox(color: Color(0x44000000)),
-              if (media.length == 1)
-                photo(0)
-              else
-                PageView.builder(
-                  controller: _controller,
-                  itemCount: media.length,
-                  onPageChanged: (index) => setState(() => _index = index),
-                  itemBuilder: (context, index) => photo(index),
-                ),
-              if (media.length > 1) ...[
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${_index + 1}/${media.length}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
+            if (media.length > 1) ...[
+              Positioned(
+                right: 8,
+                top: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${_index + 1}/${media.length}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 10,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (var i = 0; i < media.length; i++)
-                        Container(
-                          width: i == _index ? 8 : 7,
-                          height: i == _index ? 8 : 7,
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          decoration: BoxDecoration(
-                            color: i == _index
-                                ? Colors.white
-                                : Colors.white.withValues(alpha: 0.6),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.38),
-                                blurRadius: 2,
-                              ),
-                            ],
-                          ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 10,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < media.length; i++)
+                      Container(
+                        width: i == _index ? 8 : 7,
+                        height: i == _index ? 8 : 7,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: BoxDecoration(
+                          color: i == _index
+                              ? Colors.white
+                              : Colors.white.withValues(alpha: 0.6),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.38),
+                              blurRadius: 2,
+                            ),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-              ],
+              ),
             ],
-          );
+          ],
+        );
         if (media.length == 1) {
-          return SizedBox(
-            height: height,
-            width: double.infinity,
-            child: stack,
-          );
+          return SizedBox(height: height, width: double.infinity, child: stack);
         }
         return AnimatedContainer(
           duration: const Duration(milliseconds: 220),
@@ -2575,6 +2597,28 @@ class _FeedSkeleton extends StatelessWidget {
     );
   }
 
+  Widget _actionPlaceholder(Color color) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(4),
+      ),
+    );
+  }
+
+  Widget _filterPlaceholder(Color color, double width) {
+    return Container(
+      width: width,
+      height: 44,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = _tone(context);
@@ -2585,8 +2629,9 @@ class _FeedSkeleton extends StatelessWidget {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final contentWidth = math.min(constraints.maxWidth, 1360.0);
-          final columns =
-              contentWidth >= 1000 ? 3 : (contentWidth >= 520 ? 2 : 1);
+          final columns = contentWidth >= 1000
+              ? 3
+              : (contentWidth >= 520 ? 2 : 1);
           final cardWidth = columns == 1
               ? contentWidth
               : (contentWidth - 24 - 10 * (columns - 1)) / columns;
@@ -2594,7 +2639,7 @@ class _FeedSkeleton extends StatelessWidget {
             children: [
               ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.only(top: wide ? 84 : 102, bottom: 100),
+                padding: EdgeInsets.only(top: wide ? 84 : 54, bottom: 100),
                 children: [
                   if (columns == 1)
                     for (var i = 0; i < 3; i++) ...[
@@ -2614,7 +2659,10 @@ class _FeedSkeleton extends StatelessWidget {
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: scheme.surfaceContainerLow,
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: scheme.outlineVariant,
+                                  ),
                                 ),
                                 child: _card(context, color),
                               ),
@@ -2624,92 +2672,59 @@ class _FeedSkeleton extends StatelessWidget {
                     ),
                 ],
               ),
-              if (!wide)
+              if (!wide) ...[
                 Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 54,
-                  height: 48,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 108,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: Container(height: 10, width: 90, color: color),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else ...[
+                  left: 12,
+                  top: 4,
+                  child: _filterPlaceholder(color, 184),
+                ),
+                Positioned(right: 12, top: 4, child: _actionPlaceholder(color)),
+                Positioned(right: 62, top: 4, child: _actionPlaceholder(color)),
+                Positioned(
+                  right: 112,
+                  top: 4,
+                  child: _actionPlaceholder(color),
+                ),
+              ] else ...[
                 Positioned(
                   left: 24,
-                  top: 16,
-                  child: Container(
-                    width: 108,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
+                  top: 14,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < 3; i++) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: color,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 Positioned(
                   right: 24,
-                  top: 12,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
+                  top: 14,
+                  child: Row(
+                    children: [
+                      _actionPlaceholder(color),
+                      const SizedBox(width: 6),
+                      _actionPlaceholder(color),
+                      const SizedBox(width: 6),
+                      _actionPlaceholder(color),
+                    ],
                   ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 8,
+                  child: Center(child: _filterPlaceholder(color, 216)),
                 ),
               ],
-              Positioned(
-                left: 0,
-                right: 0,
-                top: wide ? 12 : 0,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-                  child: Center(
-                    child: Container(
-                      width: 216,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: scheme.outlineVariant.withValues(alpha: 0.6),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (!wide)
-                Positioned(
-                  right: 12,
-                  top: 4,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                  ),
-                ),
             ],
           );
         },
@@ -2733,21 +2748,30 @@ class _IconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tint = color ?? _tone(context).onSurfaceVariant;
     return Semantics(
       button: true,
       label: tooltip,
       child: Tooltip(
         message: tooltip ?? '',
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox(
+        child: HoverButton(
+          onPressed: onTap,
+          builder: (context, states) => SizedBox(
             width: 44,
             height: 44,
-            child: Icon(
-              icon,
-              size: 20,
-              color: color ?? _tone(context).onSurfaceVariant,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: states.isHovered
+                      ? tint.withValues(alpha: 0.10)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Icon(icon, size: 20, color: tint),
+              ),
             ),
           ),
         ),
@@ -2777,36 +2801,38 @@ class _ActionButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: '$label $count',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  transitionBuilder: (child, animation) => ScaleTransition(
-                    scale: Tween<double>(begin: 0.8, end: 1).animate(animation),
-                    child: FadeTransition(opacity: animation, child: child),
+      child: Tooltip(
+        message: label,
+        child: HoverButton(
+          onPressed: onTap,
+          builder: (context, states) => ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    transitionBuilder: (child, animation) => ScaleTransition(
+                      scale: Tween<double>(
+                        begin: 0.8,
+                        end: 1,
+                      ).animate(animation),
+                      child: FadeTransition(opacity: animation, child: child),
+                    ),
+                    child: Icon(
+                      icon,
+                      key: ValueKey<IconData>(icon),
+                      size: 20,
+                      color: tint,
+                    ),
                   ),
-                  child: Icon(
-                    icon,
-                    key: ValueKey<IconData>(icon),
-                    size: 20,
-                    color: tint,
-                  ),
-                ),
-                const SizedBox(width: 3),
-                Text(
-                  count,
-                  style: TextStyle(fontSize: 12, color: tint),
-                ),
-              ],
+                  const SizedBox(width: 3),
+                  Text(count, style: TextStyle(fontSize: 12, color: tint)),
+                ],
+              ),
             ),
           ),
         ),
@@ -2814,7 +2840,6 @@ class _ActionButton extends StatelessWidget {
     );
   }
 }
-
 
 class _Tone {
   const _Tone(this.context);

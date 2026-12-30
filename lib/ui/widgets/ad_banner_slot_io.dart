@@ -29,6 +29,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
     if (_loading || _banner != null || width <= 0) return;
     _loading = true;
     try {
+      // ignore: deprecated_member_use
       final size = await AdSize.getAnchoredAdaptiveBannerAdSize(
         Orientation.portrait,
         width,

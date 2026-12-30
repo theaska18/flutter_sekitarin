@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -17,7 +16,6 @@ import 'call_recordings_screen.dart';
 import 'call_status_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
-import '../widgets/fluent/app_buttons.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_scaffold.dart';
 
@@ -366,11 +364,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
           UiText.t(dialogContext, 'Hapus seluruh riwayat panggilan?'),
         ),
         actions: [
-          AppButton(
-            label: UiText.t(dialogContext, 'Batal'),
-            style: AppButtonStyle.subtle,
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-          ),
+          Button(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(UiText.t(dialogContext, 'Batal'))),
           AppDangerButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(UiText.t(dialogContext, 'Hapus')),
@@ -407,10 +401,10 @@ class _CallLogScreenState extends State<CallLogScreen> {
         'outgoing': UiText.t(context, 'Keluar'),
       },
       icons: const {
-        'all': Icons.call_outlined,
-        'missed': Icons.call_missed,
-        'incoming': Icons.call_received,
-        'outgoing': Icons.call_made,
+        'all': FluentIcons.history,
+        'missed': FluentIcons.unknown_call,
+        'incoming': FluentIcons.incoming_call,
+        'outgoing': FluentIcons.phone,
       },
       selected: _filter,
       elevated: _filterElevated,
@@ -429,19 +423,22 @@ class _CallLogScreenState extends State<CallLogScreen> {
     });
   }
 
+  Widget _page(BuildContext context, Widget body) => AppScaffold(
+        appBar: AppBar(title: Text(UiText.t(context, 'Log Telepon'))),
+        backgroundColor: Colors.transparent,
+        body: body,
+      );
+
   @override
   Widget build(BuildContext context) {
     final scheme = _Cs(context);
     if (_loading) {
-      return const AppScaffold(
-        backgroundColor: Colors.transparent,
-        body: Center(child: ProgressRing()),
-      );
+      return _page(context, const Center(child: ProgressRing()));
     }
     if (_error != null && _items.isEmpty) {
-      return AppScaffold(
-        backgroundColor: Colors.transparent,
-        body: Center(
+      return _page(
+        context,
+        Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Column(
@@ -476,9 +473,9 @@ class _CallLogScreenState extends State<CallLogScreen> {
       );
     }
     if (_items.isEmpty) {
-      return AppScaffold(
-        backgroundColor: Colors.transparent,
-        body: ListView(
+      return _page(
+        context,
+        ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
               SizedBox(height: MediaQuery.of(context).size.height * 0.3),
@@ -519,9 +516,9 @@ class _CallLogScreenState extends State<CallLogScreen> {
       );
     }
     _measureFilter();
-    return AppScaffold(
-      backgroundColor: Colors.transparent,
-      body: ReadableWidth(
+    return _page(
+      context,
+      ReadableWidth(
         maxWidth: 720,
         child: Stack(
           children: [
@@ -556,7 +553,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.list_alt, size: 18),
+                                  const Icon(FluentIcons.list, size: 18),
                                   const SizedBox(width: 6),
                                   Text(UiText.t(context, 'Tampilkan semua')),
                                 ],
@@ -666,8 +663,8 @@ class _CallLogScreenState extends State<CallLogScreen> {
     final failed = status == 'missed' || status == 'declined';
     final canceled = status == 'canceled';
     final icon = direction == 'incoming'
-        ? (failed ? Icons.call_missed : Icons.call_received)
-        : Icons.call_made;
+        ? (failed ? FluentIcons.unknown_call : FluentIcons.incoming_call)
+        : FluentIcons.phone;
     final color = failed
         ? scheme.error
         : canceled
@@ -862,24 +859,47 @@ class _CallMenuButtonState extends State<_CallMenuButton> {
         child: IconButton(
           icon: const Icon(FluentIcons.more_vertical, size: 20),
           onPressed: () {
-            final labels = <String, String>{
-              'voice': UiText.t(context, 'Panggilan suara'),
-              'video': UiText.t(context, 'Panggilan video'),
-              'chat': UiText.t(context, 'Chat'),
-              'recordings': UiText.t(context, 'Rekaman panggilan'),
-              'delete': UiText.t(context, 'Hapus'),
-            };
+            final entries = <(String, String, IconData, Color?)>[
+              (
+                'voice',
+                UiText.t(context, 'Panggilan suara'),
+                FluentIcons.phone,
+                null,
+              ),
+              (
+                'video',
+                UiText.t(context, 'Panggilan video'),
+                FluentIcons.video,
+                null,
+              ),
+              ('chat', UiText.t(context, 'Chat'), FluentIcons.chat, null),
+              (
+                'recordings',
+                UiText.t(context, 'Rekaman panggilan'),
+                FluentIcons.record2,
+                null,
+              ),
+              (
+                'delete',
+                UiText.t(context, 'Hapus'),
+                FluentIcons.delete,
+                context.sekitar.danger,
+              ),
+            ];
             _controller.showFlyout<void>(
               builder: (flyoutContext) => MenuFlyout(
                 items: [
-                  for (final entry in labels.entries)
+                  for (final entry in entries) ...[
+                    if (entry.$1 == 'delete') const MenuFlyoutSeparator(),
                     MenuFlyoutItem(
-                      text: Text(entry.value),
+                      leading: Icon(entry.$3, size: 16, color: entry.$4),
+                      text: Text(entry.$2),
                       onPressed: () {
                         Flyout.of(flyoutContext).close();
-                        widget.onSelected(entry.key);
+                        widget.onSelected(entry.$1);
                       },
                     ),
+                  ],
                 ],
               ),
             );

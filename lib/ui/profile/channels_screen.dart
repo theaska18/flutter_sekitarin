@@ -1,6 +1,5 @@
 // ignore_for_file: unused_element_parameter
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -180,7 +179,8 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -188,7 +188,7 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
         actions: [
           Tooltip(
             message: UiText.t(context, 'Buat saluran'),
-            child: IconButton(onPressed: _create, icon: const Icon(Icons.add)),
+            child: IconButton(onPressed: _create, icon: const Icon(FluentIcons.add)),
           ),
         ],
       ),
@@ -203,7 +203,7 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
                 _load();
               },
               placeholder: UiText.t(context, 'Cari saluran'),
-              prefixIcon: const Icon(Icons.search, size: 18),
+              prefixIcon: const Icon(FluentIcons.search, size: 18),
             ),
           ),
           Expanded(
@@ -241,6 +241,8 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
                           ),
                           title: Text(
                             '${channel['name'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
@@ -251,6 +253,8 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
                             children: [
                               Text(
                                 '${account['display_name'] ?? ''} · ${channel['followers_count'] ?? 0} ${UiText.t(context, 'pengikut')}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 11),
                               ),
                               if (latest != null &&
@@ -267,7 +271,7 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
                             ],
                           ),
                           trailing: channel['is_admin'] == true
-                              ? const Icon(Icons.edit_outlined, size: 18)
+                              ? const Icon(FluentIcons.edit, size: 18)
                               : Button(
                                   onPressed: () => _toggleFollow(channel),
                                   child: Text(
@@ -413,7 +417,8 @@ class _ChannelScreenState extends State<ChannelScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -422,12 +427,15 @@ class _ChannelScreenState extends State<ChannelScreen> {
           children: [
             Text(
               '${_channel['name'] ?? ''}',
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 16),
+              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
             ),
             Text(
               '${account['display_name'] ?? ''} · ${_channel['followers_count'] ?? 0} ${UiText.t(context, 'pengikut')}',
-              style: const TextStyle(fontSize: 11),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 10.5),
             ),
           ],
         ),
@@ -497,7 +505,7 @@ class _ChannelScreenState extends State<ChannelScreen> {
                                       GestureDetector(
                                         onTap: () => _delete(post),
                                         child: Icon(
-                                          Icons.delete_outline,
+                                          FluentIcons.delete,
                                           size: 17,
                                           color: scheme.error,
                                         ),
@@ -519,7 +527,7 @@ class _ChannelScreenState extends State<ChannelScreen> {
                                   Padding(
                                     padding: const EdgeInsets.only(top: 8),
                                     child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(8),
                                       child: AppNetworkImage(
                                         url: AppConfig.absoluteUrl(
                                           '/api/v1/media/${mediaId.toInt()}',
@@ -556,7 +564,7 @@ class _ChannelScreenState extends State<ChannelScreen> {
                     const SizedBox(width: 6),
                     IconButton(
                       onPressed: _busy ? null : _send,
-                      icon: const Icon(Icons.send, size: 19),
+                      icon: const Icon(FluentIcons.send, size: 19),
                       style: ButtonStyle(
                         backgroundColor: WidgetStatePropertyAll(
                           FluentTheme.of(

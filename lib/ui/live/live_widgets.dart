@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:apivideo_live_stream/apivideo_live_stream.dart';
 import 'package:flutter/services.dart';
 import 'package:native_device_orientation/native_device_orientation.dart';
@@ -16,7 +15,6 @@ import '../common.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
-import '../widgets/fluent/app_buttons.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 
@@ -649,7 +647,7 @@ class LiveProductThumb extends StatelessWidget {
       alignment: Alignment.center,
       child: Icon(
         product['kind'] == 'service'
-            ? Icons.handyman_outlined
+            ? FluentIcons.toolbox
             : FluentIcons.shopping_cart,
         size: size * 0.48,
         color: scheme.primary,
@@ -814,7 +812,7 @@ class LivePinnedProductCard extends StatelessWidget {
                         child: Row(
                           children: [
                             Icon(
-                              Icons.bolt_rounded,
+                              FluentIcons.lightning_bolt,
                               size: 12,
                               color: context.sekitar.danger,
                             ),
@@ -1105,7 +1103,7 @@ class _LiveProductPickerSheetState extends State<LiveProductPickerSheet> {
         height: height * 0.78,
         decoration: BoxDecoration(
           color: scheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
         ),
         padding:
             EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -1130,7 +1128,7 @@ class _LiveProductPickerSheetState extends State<LiveProductPickerSheet> {
                     child: Text(
                       '${UiText.t(context, 'Produk live')} (${widget.products.length})',
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -1153,7 +1151,7 @@ class _LiveProductPickerSheetState extends State<LiveProductPickerSheet> {
                 placeholder: UiText.t(context, 'Cari produk…'),
                 prefix: const Padding(
                   padding: EdgeInsetsDirectional.only(start: 8),
-                  child: Icon(Icons.search, size: 16),
+                  child: Icon(FluentIcons.search, size: 16),
                 ),
               ),
             ),
@@ -1220,9 +1218,9 @@ class _LiveProductPickerSheetState extends State<LiveProductPickerSheet> {
                                       '${p['currency'] ?? 'IDR'}',
                                       original,
                                     ),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 10.5,
-                                      color: Color(0x73000000),
+                                      color: scheme.onSurfaceVariant,
                                       decoration: TextDecoration.lineThrough,
                                     ),
                                   ),
@@ -1470,11 +1468,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
             ],
           ),
           actions: [
-            AppButton(
-              label: UiText.t(dialogContext, 'Batal'),
-              style: AppButtonStyle.subtle,
-              onPressed: () => Navigator.of(dialogContext).pop(),
-            ),
+            Button(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(UiText.t(dialogContext, 'Batal'))),
             FilledButton(
               onPressed: () {
                 final price = num.tryParse(priceCtrl.text.trim());
@@ -1620,11 +1614,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
             ),
           ),
           actions: [
-            AppButton(
-              label: UiText.t(dialogContext, 'Batal'),
-              style: AppButtonStyle.subtle,
-              onPressed: () => Navigator.of(dialogContext).pop(),
-            ),
+            Button(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(UiText.t(dialogContext, 'Batal'))),
             FilledButton(
               onPressed: () {
                 final value = num.tryParse(valueCtrl.text.trim());
@@ -1829,7 +1819,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
           child: _vouchers.isEmpty
               ? Center(
                   child: Icon(
-                    Icons.confirmation_number_outlined,
+                    FluentIcons.ticket,
                     size: 48,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -1863,7 +1853,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
-                              Icons.confirmation_number_outlined,
+                              FluentIcons.ticket,
                               color: scheme.primary,
                             ),
                           ),
@@ -1943,7 +1933,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
         height: MediaQuery.sizeOf(context).height * 0.82,
         decoration: BoxDecoration(
           color: scheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
         ),
         child: Column(
             children: [
@@ -1966,7 +1956,7 @@ class _LivePromotionsSheetState extends State<LivePromotionsSheet> {
                       child: Text(
                         UiText.t(context, 'Promo'),
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: 15,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -2067,7 +2057,7 @@ class _LiveVoucherClaimSheetState extends State<LiveVoucherClaimSheet> {
       child: Container(
         decoration: BoxDecoration(
           color: scheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2085,14 +2075,14 @@ class _LiveVoucherClaimSheetState extends State<LiveVoucherClaimSheet> {
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
               child: Row(
                 children: [
-                  Icon(Icons.confirmation_number_outlined,
+                  Icon(FluentIcons.ticket,
                       color: scheme.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       UiText.t(context, 'Voucher'),
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -2218,7 +2208,7 @@ class _LiveVoucherClaimSheetState extends State<LiveVoucherClaimSheet> {
                                   UiText.t(context, 'Kode voucher disalin.'),
                                 );
                               },
-                              icon: const Icon(Icons.copy_rounded, size: 18),
+                              icon: const Icon(FluentIcons.copy, size: 18),
                             ),
                           ),
                         ] else
@@ -2248,10 +2238,9 @@ class _LiveVoucherClaimSheetState extends State<LiveVoucherClaimSheet> {
   String _formatEnd(BuildContext context, String raw) {
     final dt = DateTime.tryParse(raw)?.toLocal();
     if (dt == null) return '';
-    final loc = MaterialLocalizations.of(context);
     final time =
         '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-    return '${loc.formatMediumDate(dt)} $time';
+    return '${formatMediumDate(context, dt)} $time';
   }
 }
 

@@ -5,7 +5,6 @@ import '../../state/auth_store.dart';
 import '../../l10n/ui_text.dart';
 import '../common.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../theme.dart';
@@ -135,9 +134,9 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
       if (id is int && seen.add(id)) contacts.add(account);
     }
     return AppScaffold(appBar: AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(context).backButtonTooltip,
+          message: backButtonTooltip(context),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ), title: Text(UiText.t(context, 'Buat grup')), actions: [
@@ -156,7 +155,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(context, 'Nama grup'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: _title, textCapitalization: TextCapitalization.sentences, prefix: const Icon(Icons.groups))]),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(context, 'Nama grup'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: _title, textCapitalization: TextCapitalization.sentences, prefix: const Icon(FluentIcons.group))]),
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -166,7 +165,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                     const SizedBox(width: 8),
                     _iconBtnFilled(
                       onPressed: _searchUsername,
-                      icon: const Icon(Icons.person_add_alt_1),
+                      icon: const Icon(FluentIcons.add_friend),
                     ),
                   ],
                 ),

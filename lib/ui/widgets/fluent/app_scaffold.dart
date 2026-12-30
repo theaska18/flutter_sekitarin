@@ -100,6 +100,16 @@ class AppBar extends StatelessWidget implements PreferredSizeWidget {
     final theme = FluentTheme.of(context);
     final fg = foregroundColor ?? theme.resources.textFillColorPrimary;
     final bg = backgroundColor ?? theme.micaBackgroundColor.withValues(alpha: 0.94);
+    final effectiveLeading = leading ??
+        (Navigator.of(context).canPop()
+            ? Tooltip(
+                message: FluentLocalizations.of(context).backButtonTooltip,
+                child: IconButton(
+                  icon: const Icon(FluentIcons.back, size: 18),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              )
+            : null);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: bg,
@@ -118,10 +128,10 @@ class AppBar extends StatelessWidget implements PreferredSizeWidget {
             height: kDefaultPageHeaderHeight,
             child: Row(
               children: [
-                if (leading != null)
+                if (effectiveLeading != null)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(start: 2, end: 2),
-                    child: leading!,
+                    child: effectiveLeading,
                   )
                 else
                   const SizedBox(width: 12),

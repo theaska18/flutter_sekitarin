@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
 
@@ -240,7 +239,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
           ? null
           : AppBar(
               leading: IconButton(
-                icon: const Icon(Icons.arrow_back),
+                iconButtonMode: IconButtonMode.small,
+                icon: const Icon(FluentIcons.back),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
 
@@ -250,6 +250,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                     : name.isEmpty
                     ? l10n.businessServices
                     : name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               actions: [
                 if (!widget.preview && _account['booking_enabled'] == true)
@@ -266,7 +268,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                           ),
                         ),
                       ),
-                      icon: const Icon(Icons.event_available_outlined),
+                      icon: const Icon(FluentIcons.event_accepted),
                     ),
                   ),
                 if (!widget.preview)
@@ -277,7 +279,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                       icon: Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          const Icon(Icons.shopping_cart_outlined),
+                          const Icon(FluentIcons.shopping_cart),
                           if (_cartCount > 0)
                             Positioned(
                               top: -5,
@@ -371,8 +373,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                                   children: [
                                     Icon(
                                       kind == 'service'
-                                          ? Icons.handyman_outlined
-                                          : Icons.inventory_2_outlined,
+                                          ? FluentIcons.repair
+                                          : FluentIcons.package,
                                       size: 15,
                                     ),
                                     const SizedBox(width: 4),
@@ -460,22 +462,27 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
             ),
       bottomNavigationBar: _cartCount == 0 || widget.preview
           ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-                child: FilledButton(
-                  onPressed: _openCart,
-                  child: Row(
-                    children: [
-                      const Icon(Icons.shopping_cart_checkout, size: 18),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(l10n.cart)),
-                      Text(
-                        '${_cartCount} · ${formatMoney(_currency, _cartTotal)}',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              child: FilledButton(
+                onPressed: _openCart,
+                child: Row(
+                  children: [
+                    const Icon(FluentIcons.shopping_cart_solid, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.cart,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                  ),
+                    ),
+                    Text(
+                      '$_cartCount · ${formatMoney(_currency, _cartTotal)}',
+                      maxLines: 1,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -502,11 +509,15 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
         : 0;
     final lowStock = stock != null && stock <= 5;
     final token = context.read<AuthStore>().api.accessToken;
-    final icon = isService ? Icons.handyman_outlined : _categoryIcon(category);
+    final icon = isService ? FluentIcons.repair : _categoryIcon(category);
     return Container(
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
+          width: 0.5,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: GestureDetector(
@@ -564,8 +575,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                         ),
                         child: Text(
                           '-$discount%',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: context.sekitar.accent.basedOnLuminance(),
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
                           ),
@@ -589,8 +600,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                         children: [
                           Icon(
                             isService
-                                ? Icons.handyman_outlined
-                                : Icons.inventory_2_outlined,
+                                ? FluentIcons.repair
+                                : FluentIcons.package,
                             size: 10,
                             color: scheme.onPrimary,
                           ),
@@ -633,7 +644,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   _qtyButton(
-                                    icon: Icons.remove,
+                                    icon: FluentIcons.remove,
                                     onTap: () {
                                       setState(() {
                                         if (qty <= 1) {
@@ -659,7 +670,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                                     ),
                                   ),
                                   _qtyButton(
-                                    icon: Icons.add,
+                                    icon: FluentIcons.add,
                                     onTap: canAdd
                                         ? () {
                                             setState(() => _qty[id] = qty + 1);
@@ -674,7 +685,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                   if (closed)
                     Positioned.fill(
                       child: ColoredBox(
-                        color: Colors.black.withValues(alpha: 0.45),
+                        color: const Color(0x73000000),
                         child: Center(
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -682,14 +693,14 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.7),
+                              color: const Color(0xB3000000),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               AppLocalizations.of(context).unavailableNow,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: Color(0xFFFFFFFF),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -722,7 +733,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                     Row(
                       children: [
                         Icon(
-                          Icons.star,
+                          FluentIcons.favorite_star_fill,
                           size: 13,
                           color: context.sekitar.warningBright,
                         ),
@@ -819,7 +830,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     return Opacity(
       opacity: enabled ? 1 : 0.45,
       child: Container(
-        color: Colors.transparent,
+        color: const Color(0x00000000),
         child: GestureDetector(
           onTap: enabled ? onTap : null,
           child: SizedBox(
@@ -834,7 +845,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.add,
+                  FluentIcons.add,
                   size: 18,
                   color: scheme.onSecondaryContainer,
                 ),
@@ -849,7 +860,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
   Widget _qtyButton({required IconData icon, VoidCallback? onTap}) {
     final scheme = _schemeOf(context);
     return Container(
-      color: Colors.transparent,
+      color: const Color(0x00000000),
       child: GestureDetector(
         onTap: onTap,
         child: SizedBox(
@@ -885,14 +896,14 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
     if (value.contains('minum') ||
         value.contains('kopi') ||
         value.contains('teh')) {
-      return Icons.local_cafe_outlined;
+      return FluentIcons.coffee;
     }
     if (value.contains('makan') ||
         value.contains('snack') ||
         value.contains('kue')) {
-      return Icons.restaurant_outlined;
+      return FluentIcons.eat_drink;
     }
-    return Icons.inventory_2_outlined;
+    return FluentIcons.package;
   }
 
   Future<void> _openReviews(Map<String, dynamic> service) async {
@@ -943,6 +954,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                       .toList()
                 : <Map<String, dynamic>>[];
             return SafeArea(
+              top: false,
+              bottom: false,
               child: SizedBox(
                 height: MediaQuery.sizeOf(sheetContext).height * 0.62,
                 child: Column(
@@ -967,7 +980,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.star,
+                                  FluentIcons.favorite_star_fill,
                                   size: 16,
                                   color: context.sekitar.warningBright,
                                 ),
@@ -1038,8 +1051,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                                               for (var i = 1; i <= 5; i++)
                                                 Icon(
                                                   i <= rating
-                                                      ? Icons.star
-                                                      : Icons.star_border,
+                                                      ? FluentIcons.favorite_star_fill
+                                                      : FluentIcons.favorite_star,
                                                   size: 13,
                                                   color: context
                                                       .sekitar
@@ -1102,6 +1115,8 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
+        top: false,
+        bottom: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
@@ -1110,7 +1125,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
             children: [
               if (imageId is int)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(8),
                   child: AspectRatio(
                     aspectRatio: 4 / 3,
                     child: AppNetworkImage(
@@ -1138,7 +1153,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.star,
+                      FluentIcons.favorite_star_fill,
                       size: 15,
                       color: context.sekitar.warningBright,
                     ),
@@ -1156,7 +1171,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                     ),
                     const SizedBox(width: 2),
                     Icon(
-                      Icons.chevron_right,
+                      FluentIcons.chevron_right,
                       size: 16,
                       color: scheme.onSurfaceVariant,
                     ),
@@ -1238,7 +1253,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.add_shopping_cart, size: 18),
+                      const Icon(FluentIcons.add_to_shopping_list, size: 18),
                       const SizedBox(width: 6),
                       Text(UiText.t(sheetContext, 'Tambah')),
                     ],

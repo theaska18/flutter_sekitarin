@@ -9,7 +9,6 @@ import '../widgets/account_type_avatar.dart';
 import '../widgets/highlight_text.dart';
 import '../widgets/inline_message.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../theme.dart';
@@ -203,7 +202,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.person_search_outlined,
+              FluentIcons.contact,
               size: 22,
               color: scheme.onSurfaceVariant,
             ),
@@ -269,15 +268,15 @@ class _AddContactScreenState extends State<AddContactScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(appBar: AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(context).backButtonTooltip,
+          message: backButtonTooltip(context),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ), title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.person_add_alt_1, size: 20),
+            const Icon(FluentIcons.add_friend, size: 20),
             const SizedBox(width: 8),
             Text(UiText.t(context, 'Tambah kontak')),
           ],
@@ -322,7 +321,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
                       height: 16,
                       child: ProgressRing(strokeWidth: 2),
                     )
-                  : const Icon(Icons.search), Text(UiText.t(context, 'Cari akun')))),
+                  : const Icon(FluentIcons.search), Text(UiText.t(context, 'Cari akun')))),
             ),
             if (_error != null) ...[
               const SizedBox(height: 14),
@@ -438,8 +437,8 @@ class _AddContactScreenState extends State<AddContactScreen> {
                                 .onSurfaceVariant,
                           ), child: _btnChild(Icon(
                             already
-                                ? Icons.check_circle_outline
-                                : Icons.person_add_alt_1,
+                                ? FluentIcons.completed
+                                : FluentIcons.add_friend,
                             size: 16,
                           ), Text(
                             UiText.t(

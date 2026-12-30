@@ -20,7 +20,6 @@ import '../widgets/theme_map_tile_layer.dart';
 import '../widgets/app_dialog.dart';
 import '../theme.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
@@ -874,6 +873,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   Future<void> _showRouteChoices() async {
     if (_routeChoices.length < 2) return;
     final selected = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
+        top: false,
         child: ListView(
           shrinkWrap: true,
           padding: EdgeInsets.zero,
@@ -881,8 +881,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             for (var i = 0; i < _routeChoices.length; i++)
               ListTile(leading: Icon(
                   i == _choiceIndex
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
+                      ? FluentIcons.radio_btn_on
+                      : FluentIcons.radio_btn_off,
                   color: i == _choiceIndex
                       ? _schemeOf(sheetContext).primary
                       : null,
@@ -1363,18 +1363,18 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   }
 
   IconData _stepIcon(String type, String modifier) {
-    if (type == 'arrive') return Icons.flag;
+    if (type == 'arrive') return FluentIcons.flag;
     // The depart modifier is only the road bearing, never a turn: showing a
     // turn arrow at the start was misleading.
-    if (type == 'depart') return Icons.navigation;
-    if (type == 'continue' || type == 'new name') return Icons.straight;
+    if (type == 'depart') return FluentIcons.navigation_flipper;
+    if (type == 'continue' || type == 'new name') return FluentIcons.up;
     if (type == 'roundabout' || type == 'rotary') {
-      return Icons.roundabout_left;
+      return FluentIcons.rotate90_counter_clockwise;
     }
-    if (modifier.contains('left')) return Icons.turn_left;
-    if (modifier.contains('right')) return Icons.turn_right;
-    if (modifier.contains('uturn')) return Icons.u_turn_left;
-    return Icons.straight;
+    if (modifier.contains('left')) return FluentIcons.chevron_left;
+    if (modifier.contains('right')) return FluentIcons.chevron_right;
+    if (modifier.contains('uturn')) return FluentIcons.undo;
+    return FluentIcons.up;
   }
 
   int _nearestIndex(List<LatLng> points, LatLng point) {
@@ -1547,7 +1547,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
           child: Transform.rotate(
             angle: bearing * math.pi / 180,
             child: const Icon(
-              Icons.navigation,
+              FluentIcons.navigation_flipper,
               size: 12,
               color: Color(0xFF0B3B36),
             ),
@@ -1579,12 +1579,12 @@ class _DirectionsScreenState extends State<DirectionsScreen>
 
   /// Places to stop on the way: quick categories searched along the route.
   static const List<(String, IconData, List<String>)> _poiCategories = [
-    ('SPBU', Icons.local_gas_station, ['SPBU', 'Pertamina']),
-    ('ATM', Icons.local_atm, ['ATM']),
-    ('Tempat ibadah', Icons.mosque, ['masjid', 'mushola', 'gereja']),
-    ('Restoran', Icons.restaurant, ['rumah makan', 'restoran', 'warung']),
-    ('Minimarket', Icons.storefront, ['minimarket', 'alfamart', 'indomaret']),
-    ('Apotek', Icons.local_pharmacy, ['apotek', 'farmasi']),
+    ('SPBU', FluentIcons.location, ['SPBU', 'Pertamina']),
+    ('ATM', FluentIcons.money, ['ATM']),
+    ('Tempat ibadah', FluentIcons.home, ['masjid', 'mushola', 'gereja']),
+    ('Restoran', FluentIcons.eat_drink, ['rumah makan', 'restoran', 'warung']),
+    ('Minimarket', FluentIcons.shop, ['minimarket', 'alfamart', 'indomaret']),
+    ('Apotek', FluentIcons.pill, ['apotek', 'farmasi']),
   ];
 
   final Map<String, List<_StopByPlace>> _stopByCache = {};
@@ -1713,10 +1713,11 @@ class _DirectionsScreenState extends State<DirectionsScreen>
 
   Future<void> _stopByActions(_StopByPlace place) async {
     final action = await showAppSheet(context: context, builder: (sheetContext) => SafeArea(
+        top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(leading: const Icon(Icons.place_outlined), title: Text(
+            ListTile(leading: const Icon(FluentIcons.location), title: Text(
                 place.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -1726,11 +1727,11 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                 '${UiText.t(sheetContext, 'dari rute')}',
               )),
             const Divider(size: 1),
-            ListTile(leading: Icon(Icons.add_road,
+            ListTile(leading: Icon(FluentIcons.map_directions,
                   color: _schemeOf(sheetContext).primary), title: Text(UiText.t(sheetContext, 'Tambah perhentian')), subtitle: Text(UiText.t(
                   sheetContext, 'Lewat tempat ini lalu lanjut ke tujuan.')), onPressed: () => Navigator.of(sheetContext).pop('stop')),
-            ListTile(leading: const Icon(Icons.flag_outlined), title: Text(UiText.t(sheetContext, 'Jadikan tujuan')), onPressed: () => Navigator.of(sheetContext).pop('destination')),
-            ListTile(leading: const Icon(Icons.close), title: Text(UiText.t(sheetContext, 'Batal')), onPressed: () => Navigator.of(sheetContext).pop()),
+            ListTile(leading: const Icon(FluentIcons.flag), title: Text(UiText.t(sheetContext, 'Jadikan tujuan')), onPressed: () => Navigator.of(sheetContext).pop('destination')),
+            ListTile(leading: const Icon(FluentIcons.cancel), title: Text(UiText.t(sheetContext, 'Batal')), onPressed: () => Navigator.of(sheetContext).pop()),
           ],
         ),
       ));
@@ -2025,7 +2026,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.traffic, size: 12, color: color),
+            Icon(FluentIcons.warning, size: 12, color: color),
             const SizedBox(width: 4),
             Text(
               '${UiText.t(context, 'Lalu lintas')}: $label${_liveTraffic ? ' · ${UiText.t(context, 'live')}' : ''}',
@@ -2069,6 +2070,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   void _showStepsSheet() {
     final scheme = _schemeOf(context);
     showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) => SafeArea(
+        top: false,
         child: SizedBox(
           height: MediaQuery.sizeOf(sheetContext).height * 0.75,
           child: Column(
@@ -2170,6 +2172,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
     final step = _nextStep;
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
     return AppScaffold(backgroundColor: scheme.surface, body: Stack(
         children: [
           FlutterMap(
@@ -2244,7 +2247,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                               ? Alignment.center
                               : Alignment.topCenter,
                           child: Icon(
-                            _navigating ? Icons.navigation : Icons.location_on,
+                            _navigating ? FluentIcons.navigation_flipper : FluentIcons.location,
                             size: _navigating ? 30 : 44,
                             color: context.sekitar.info,
                             shadows: const [
@@ -2259,7 +2262,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         height: 46,
                         alignment: Alignment.topCenter,
                         child: Icon(
-                          Icons.location_on,
+                          FluentIcons.location,
                           size: 46,
                           color: context.sekitar.accent,
                           shadows: [
@@ -2291,7 +2294,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                       Row(
                         children: [
                           _iconBtn(tooltip: UiText.t(context, 'Kembali'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back)),
+                                width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: () => Navigator.of(context).pop(), icon: const Icon(FluentIcons.back)),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2344,7 +2347,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           ),
                           if (_routeChoices.length > 1)
                             _iconBtn(tooltip: UiText.t(context, 'Rute alternatif'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                  width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: _showRouteChoices, icon: const Icon(Icons.alt_route)),
+                                  width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: _showRouteChoices, icon: const Icon(FluentIcons.branch_fork)),
                           if (_navigating)
                             _iconBtn(tooltip: UiText.t(context, 'Suara'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
                                   width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: () {
@@ -2352,8 +2355,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                 if (!_voiceOn) _tts.stop();
                               }, icon: Icon(
                                 _voiceOn
-                                    ? Icons.volume_up
-                                    : Icons.volume_off,
+                                    ? FluentIcons.volume3
+                                    : FluentIcons.volume_disabled,
                               )),
                           if (!_navigating)
                             Tooltip(
@@ -2375,14 +2378,14 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                     await _refetchRoute();
                                   }
                                 },
-                                child: const Icon(Icons.tune, size: 21),
+                                child: const Icon(FluentIcons.filter_settings, size: 21),
                               ),
                             ),
                           if (!_navigating && _steps.isNotEmpty)
                             _iconBtn(tooltip: UiText.t(context, 'Langkah rute'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                  width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: _showStepsSheet, icon: const Icon(Icons.list_alt)),
+                                  width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: _showStepsSheet, icon: const Icon(FluentIcons.list)),
                           _iconBtn(tooltip: UiText.t(context, 'Fokus rute'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: _recenter, icon: const Icon(Icons.center_focus_strong)),
+                                width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: _recenter, icon: const Icon(FluentIcons.focus)),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -2463,7 +2466,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                       '${i + 1}. ${_stops[i].name}',
                                       style: const TextStyle(fontSize: 10.5),
                                     ),
-                                          _iconBtn(icon: const Icon(Icons.close, size: 14), iconSize: 14, onPressed: () => _removeStop(i)),
+                                          _iconBtn(icon: const Icon(FluentIcons.cancel, size: 14), iconSize: 14, onPressed: () => _removeStop(i)),
                                         ],
                                       ),
                                     ),
@@ -2484,7 +2487,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         Row(
                           children: [
                             Icon(
-                              Icons.warning_amber_rounded,
+                              FluentIcons.warning,
                               size: 14,
                               color: context.sekitar.warningStrong,
                             ),
@@ -2514,7 +2517,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             Positioned(
               left: 12,
               right: 12,
-              bottom: 20,
+              bottom: 20 + bottomPad,
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
@@ -2584,7 +2587,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           child: GestureDetector(onTap: _stop, child: const Padding(
                               padding: EdgeInsets.all(11),
                               child: Icon(
-                                Icons.stop_rounded,
+                                FluentIcons.stop_solid,
                                 color: Colors.white,
                                 size: 28,
                               ),
@@ -2600,20 +2603,20 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             Positioned(
               left: 20,
               right: 20,
-              bottom: 20,
+              bottom: 20 + bottomPad,
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
                   child: FilledButton(onPressed: _loading ? null : _startNavigation, style: _buttonStyle(
                       minimumSize: const Size.fromHeight(52),
-                    ), child: _btnChild(const Icon(Icons.navigation), Text(UiText.t(context, 'Mulai')))),
+                    ), child: _btnChild(const Icon(FluentIcons.navigation_flipper), Text(UiText.t(context, 'Mulai')))),
                 ),
               ),
             ),
           if (!_pip)
             Positioned(
               left: 14,
-              bottom: (_navigating && step != null) ? 126 : 84,
+              bottom: ((_navigating && step != null) ? 126 : 84) + bottomPad,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: scheme.surface.withValues(alpha: 0.82),
@@ -2634,7 +2637,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             Positioned(
               left: 20,
               right: 20,
-              bottom: _navigating ? 150 : 82,
+              bottom: (_navigating ? 150 : 82) + bottomPad,
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
@@ -2646,14 +2649,15 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                       }, style: _buttonStyle(
                   minimumSize: const Size.fromHeight(44),
                   shape: const StadiumBorder(),
-                ), child: _btnChild(const Icon(Icons.flag_outlined, size: 18), Text(UiText.t(context, 'Lanjut antar ke tujuan')))),
+                ), child: _btnChild(const Icon(FluentIcons.flag, size: 18), Text(UiText.t(context, 'Lanjut antar ke tujuan')))),
                 ),
               ),
             ),
           if (!_pip)
             Positioned(
               right: 14,
-              bottom: (_navigating
+              bottom: bottomPad +
+                  (_navigating
                       ? (step != null ? 126 : 104)
                       : 86) +
                   ((widget.nextTarget != null && !_switchedToNext)
@@ -2667,7 +2671,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                   shape: const CircleBorder(),
                   clipBehavior: Clip.antiAlias,
                   child: IconButton(
-                    icon: const Icon(Icons.my_location),
+                    icon: const Icon(FluentIcons.location),
                     onPressed: _recenter,
                   ),
                 ),
@@ -2756,6 +2760,7 @@ class _StopBySheetState extends State<_StopBySheet> {
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
     return SafeArea(
+      top: false,
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.62,
         child: Column(
@@ -2773,7 +2778,7 @@ class _StopBySheetState extends State<_StopBySheet> {
                           fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                   ),
-                  _iconBtn(tooltip: UiText.t(context, 'Muat ulang'), onPressed: _retry, icon: const Icon(Icons.refresh, size: 20)),
+                  _iconBtn(tooltip: UiText.t(context, 'Muat ulang'), onPressed: _retry, icon: const Icon(FluentIcons.refresh, size: 20)),
                 ],
               ),
             ),
@@ -2790,7 +2795,7 @@ class _StopBySheetState extends State<_StopBySheet> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.cloud_off, size: 34, color: scheme.outline),
+                          Icon(FluentIcons.cloud_not_synced, size: 34, color: scheme.outline),
                           const SizedBox(height: 8),
                           Text(
                             UiText.t(
@@ -2850,7 +2855,7 @@ class _StopBySheetState extends State<_StopBySheet> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 11),
-                        ), trailing: const Icon(Icons.chevron_right, size: 18), onPressed: () => widget.onPick(place));
+                        ), trailing: const Icon(FluentIcons.chevron_right, size: 18), onPressed: () => widget.onPick(place));
                     },
                   );
                 },

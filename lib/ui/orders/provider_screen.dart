@@ -1,6 +1,5 @@
 // ignore_for_file: unused_element_parameter
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -192,7 +191,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                     IconButton(
                       onPressed: () => setDialogState(() => rating = star),
                       icon: Icon(
-                        star <= rating ? Icons.star : Icons.star_border,
+                        star <= rating ? FluentIcons.favorite_star_fill : FluentIcons.favorite_star,
                         color: context.sekitar.warningBright,
                       ),
                     ),
@@ -245,7 +244,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
       children: [
         for (var i = 1; i <= 5; i++)
           Icon(
-            i <= rating.round() ? Icons.star : Icons.star_border,
+            i <= rating.round() ? FluentIcons.favorite_star_fill : FluentIcons.favorite_star,
             size: size,
             color: context.sekitar.warningBright,
           ),
@@ -369,7 +368,8 @@ class _ProviderScreenState extends State<ProviderScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 
@@ -377,6 +377,8 @@ class _ProviderScreenState extends State<ProviderScreen> {
           account?['display_name'] as String? ??
               widget.initialName ??
               UiText.t(context, 'Akun'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
       body: _loading
@@ -428,7 +430,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                         if (verified) ...[
                                           const SizedBox(width: 4),
                                           Icon(
-                                            Icons.verified,
+                                            FluentIcons.verified_brand,
                                             size: 18,
                                             color: context.sekitar.success,
                                           ),
@@ -489,7 +491,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                             const SizedBox(height: 10),
                             Row(
                               children: [
-                                const Icon(Icons.place_outlined, size: 15),
+                                const Icon(FluentIcons.map_pin, size: 15),
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
@@ -544,15 +546,15 @@ class _ProviderScreenState extends State<ProviderScreen> {
                   Row(
                     children: [
                       _compactAction(
-                        icon: Icons.chat_bubble_outline,
+                        icon: FluentIcons.chat,
                         label: UiText.t(context, 'Chat'),
                         onTap: _chat,
                       ),
                       const SizedBox(width: 6),
                       _compactAction(
                         icon: isDriver
-                            ? Icons.local_taxi_outlined
-                            : Icons.shopping_bag_outlined,
+                            ? FluentIcons.taxi
+                            : FluentIcons.shopping_cart,
                         label: orderLabel,
                         onTap: isDriver || orderServices.isNotEmpty
                             ? _order
@@ -562,7 +564,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                       if (account['location'] is Map) ...[
                         const SizedBox(width: 6),
                         _compactAction(
-                          icon: Icons.directions,
+                          icon: FluentIcons.map_directions,
                           label: UiText.t(context, 'Rute'),
                           onTap: () => _openRoute(account),
                         ),
@@ -587,13 +589,17 @@ class _ProviderScreenState extends State<ProviderScreen> {
                             ListTile(
                               leading: Icon(
                                 service['kind'] == 'ride'
-                                    ? Icons.two_wheeler
+                                    ? FluentIcons.car
                                     : service['kind'] == 'product'
-                                    ? Icons.fastfood
-                                    : Icons.handyman,
+                                    ? FluentIcons.eat_drink
+                                    : FluentIcons.repair,
                                 size: 20,
                               ),
-                              title: Text('${service['name'] ?? ''}'),
+                              title: Text(
+                                '${service['name'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                               subtitle: service['description'] == null
                                   ? null
                                   : Text(
@@ -606,6 +612,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                   currency,
                                   (service['price'] as num?) ?? 0,
                                 ),
+                                maxLines: 1,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -626,7 +633,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               const Icon(
-                                Icons.photo_library_outlined,
+                                FluentIcons.picture_library,
                                 size: 17,
                               ),
                               const SizedBox(width: 5),
@@ -643,7 +650,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.star_border, size: 17),
+                              const Icon(FluentIcons.favorite_star, size: 17),
                               const SizedBox(width: 5),
                               Text(UiText.t(context, 'Rating')),
                             ],
@@ -712,7 +719,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
                                       context,
                                     ).surfaceContainerHighest,
                                     alignment: Alignment.center,
-                                    child: const Icon(Icons.article_outlined),
+                                    child: const Icon(FluentIcons.document),
                                   ),
                           );
                         },

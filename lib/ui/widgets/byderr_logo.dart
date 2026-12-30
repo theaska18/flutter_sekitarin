@@ -1,5 +1,3 @@
-import 'dart:ui' show FontVariation;
-
 import 'package:fluent_ui/fluent_ui.dart';
 
 import '../theme.dart';

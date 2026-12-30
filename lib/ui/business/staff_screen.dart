@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -10,6 +9,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Owner-facing staff management for a business account: add members by
 /// email, change their role (manager/staff), or remove them.
@@ -425,6 +425,7 @@ class _StaffScreenState extends State<StaffScreen> {
     final others = _members.where((m) => m['role'] != 'owner').toList();
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Text(
           widget.accountName.isEmpty
               ? UiText.t(context, 'Anggota & staf')
@@ -436,7 +437,7 @@ class _StaffScreenState extends State<StaffScreen> {
             message: UiText.t(context, 'Tambah anggota'),
             child: IconButton(
               onPressed: _busy ? null : _add,
-              icon: const Icon(Icons.person_add_alt_1),
+              icon: const Icon(FluentIcons.add_friend),
             ),
           ),
         ],
@@ -501,7 +502,7 @@ class _StaffScreenState extends State<StaffScreen> {
                       : Tooltip(
                           message: UiText.t(context, 'Lainnya'),
                           child: IconButton(
-                            icon: const Icon(Icons.more_vert),
+                            icon: const Icon(FluentIcons.more_vertical),
                             onPressed: _busy
                                 ? null
                                 : () async {

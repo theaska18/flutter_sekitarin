@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -8,6 +7,7 @@ import '../../state/last_location.dart';
 import '../common.dart';
 import '../fluent/theme.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 import 'offer_route_screen.dart';
 
 /// Optimal stop sequence for a courier carrying several active jobs at once.
@@ -95,13 +95,14 @@ class _CourierRoutePlanScreenState extends State<CourierRoutePlanScreen> {
     final scheme = _Scheme(context);
     return AppScaffold(
       appBar: AppBar(
-        title: Text(UiText.t(context, 'Rencana rute multi-order')),
+        leading: businessBackButton(context),
+        title: Text(UiText.t(context, 'Rencana rute multi-order'), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           Tooltip(
             message: UiText.t(context, 'Muat ulang'),
             child: IconButton(
               onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(FluentIcons.refresh),
             ),
           ),
         ],
@@ -130,7 +131,7 @@ class _CourierRoutePlanScreenState extends State<CourierRoutePlanScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.route_outlined,
+                              FluentIcons.map_directions,
                               size: 44,
                               color: scheme.onSurfaceVariant,
                             ),
@@ -181,7 +182,7 @@ class _CourierRoutePlanScreenState extends State<CourierRoutePlanScreen> {
                                   ),
                                 ),
                                 Icon(
-                                  Icons.alt_route,
+                                  FluentIcons.map_layers,
                                   color: scheme.primary,
                                   size: 24,
                                 ),
@@ -233,7 +234,7 @@ class _CourierRoutePlanScreenState extends State<CourierRoutePlanScreen> {
                                             : context.sekitar.success
                                                 .withValues(alpha: 0.18),
                                         borderRadius:
-                                            BorderRadius.circular(6),
+                                            BorderRadius.circular(4),
                                       ),
                                       child: Text(
                                         UiText.t(
@@ -272,7 +273,7 @@ class _CourierRoutePlanScreenState extends State<CourierRoutePlanScreen> {
                                   style: const TextStyle(fontSize: 11),
                                 ),
                                 trailing: const Icon(
-                                  Icons.map_outlined,
+                                  FluentIcons.map_pin,
                                   size: 18,
                                 ),
                               ),

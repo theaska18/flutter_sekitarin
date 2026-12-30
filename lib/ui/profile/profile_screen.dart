@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
@@ -187,7 +186,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           style: const TextStyle(fontSize: 11.5),
                         ),
                         trailing: account['account_id'] == auth.activeAccountId
-                            ? const Icon(Icons.check, size: 20)
+                            ? const Icon(FluentIcons.check_mark, size: 20)
                             : null,
                         onPressed: () => Navigator.of(
                           sheetContext,
@@ -299,7 +298,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Tooltip(
                 message: UiText.t(context, 'Notifikasi'),
                 child: IconButton(
-                  icon: const Icon(Icons.notifications_none),
+                  icon: const Icon(FluentIcons.ringer),
                   onPressed: () async {
                     await Navigator.of(context).push(
                       FluentPageRoute<void>(
@@ -322,15 +321,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
-                      color: _schemeOf(context).error,
+                      color: context.sekitar.danger,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       auth.unreadNotifications > 9
                           ? '9+'
                           : '${auth.unreadNotifications}',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.sekitar.danger.basedOnLuminance(),
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                       ),
@@ -344,60 +343,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
             entries: [
               _ProfileMenuEntry(
                 value: 'history',
-                icon: Icons.history,
+                icon: FluentIcons.history,
                 label: UiText.t(context, 'Riwayat order'),
               ),
               _ProfileMenuEntry(
                 value: 'saved',
-                icon: Icons.bookmark_border,
+                icon: FluentIcons.single_bookmark,
                 label: UiText.t(context, 'Post disimpan'),
               ),
               _ProfileMenuEntry(
                 value: 'channels',
-                icon: Icons.campaign_outlined,
+                icon: FluentIcons.megaphone,
                 label: UiText.t(context, 'Saluran'),
               ),
               _ProfileMenuEntry(
                 value: 'referral',
-                icon: Icons.card_giftcard_outlined,
+                icon: FluentIcons.gift_card,
                 label: UiText.t(context, 'Undang teman'),
               ),
               _ProfileMenuEntry(
                 value: 'affiliate',
-                icon: Icons.campaign_outlined,
+                icon: FluentIcons.megaphone,
                 label: UiText.t(context, 'Program affiliate'),
               ),
               _ProfileMenuEntry(
                 value: 'events',
-                icon: Icons.event_outlined,
+                icon: FluentIcons.event,
                 label: UiText.t(context, 'Event sekitar'),
               ),
               if (!isDesktopClient)
                 _ProfileMenuEntry(
                   value: 'qrlogin',
-                  icon: Icons.qr_code_scanner,
+                  icon: FluentIcons.generic_scan,
                   label: UiText.t(context, 'Pindai QR Login'),
                 ),
               _ProfileMenuEntry(
                 value: 'switch',
-                icon: Icons.switch_account_outlined,
+                icon: FluentIcons.switch_user,
                 label: UiText.t(context, 'Ganti akun'),
               ),
               if (type == 'personal')
                 _ProfileMenuEntry(
                   value: 'edit',
-                  icon: Icons.edit_outlined,
+                  icon: FluentIcons.edit,
                   label: UiText.t(context, 'Edit profil'),
                 ),
               if (type != 'personal')
                 _ProfileMenuEntry(
                   value: 'business',
-                  icon: Icons.storefront_outlined,
+                  icon: FluentIcons.shop,
                   label: UiText.t(context, 'Pengaturan usaha'),
                 ),
               _ProfileMenuEntry(
                 value: 'settings',
-                icon: Icons.settings_outlined,
+                icon: FluentIcons.settings,
                 label: UiText.t(context, 'Setelan'),
               ),
             ],
@@ -463,7 +462,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       builder: (innerContext) => AppScaffold(
                         appBar: AppBar(
                           leading: IconButton(
-                            icon: const Icon(Icons.arrow_back),
+                            iconButtonMode: IconButtonMode.small,
+                            icon: const Icon(FluentIcons.back),
                             onPressed: () =>
                                 Navigator.of(innerContext).maybePop(),
                           ),
@@ -515,8 +515,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Card(
                   margin: EdgeInsets.zero,
+                  padding: EdgeInsets.zero,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -636,7 +637,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               if (account?['verified'] == true) ...[
                                 const SizedBox(width: 4),
                                 Icon(
-                                  Icons.verified,
+                                  FluentIcons.verified_brand,
                                   size: 15,
                                   color: context.sekitar.success,
                                 ),
@@ -653,7 +654,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
-                              color: _schemeOf(context).onSurfaceVariant,
+                              color: FluentTheme.of(context).resources.textFillColorSecondary,
                             ),
                           ),
                         ),
@@ -693,7 +694,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.tune, size: 16),
+                                    const Icon(FluentIcons.filter, size: 16),
                                     const SizedBox(width: 6),
                                     Text(
                                       UiText.t(context, 'Kelola live'),
@@ -717,66 +718,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           spacing: 6,
                           runSpacing: 6,
                           children: [
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 44),
-                              child: Button(
-                                onPressed: () async {
-                                  await Navigator.of(context).push(
-                                    FluentPageRoute<void>(
-                                      builder: (_) => const CreatePostScreen(),
-                                    ),
+                            FilledButton(
+                              onPressed: () async {
+                                await Navigator.of(context).push(
+                                  FluentPageRoute<void>(
+                                    builder: (_) => const CreatePostScreen(),
+                                  ),
+                                );
+                                if (mounted) {
+                                  await auth.refresh();
+                                  await _load(
+                                    auth.activeAccount?['account_id'] as int?,
                                   );
-                                  if (mounted) {
-                                    await auth.refresh();
-                                    await _load(
-                                      auth.activeAccount?['account_id'] as int?,
-                                    );
-                                  }
-                                },
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.add, size: 15),
-                                    const SizedBox(width: 6),
-                                    Text(UiText.t(context, 'Buat post')),
-                                  ],
-                                ),
+                                }
+                              },
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(FluentIcons.add, size: 15),
+                                  const SizedBox(width: 6),
+                                  Text(UiText.t(context, 'Buat post')),
+                                ],
                               ),
                             ),
                             if (auth.accounts.length > 1)
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  minHeight: 44,
-                                ),
-                                child: Button(
-                                  onPressed: _switchAccount,
-                                  style: const ButtonStyle(
-                                    padding: WidgetStatePropertyAll(
-                                      EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
+                              Button(
+                                onPressed: _switchAccount,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      FluentIcons.switch_user,
+                                      size: 15,
                                     ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.switch_account_outlined,
-                                        size: 15,
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        otherBusiness
-                                            ? UiText.t(
-                                                context,
-                                                'Ganti ke bisnis',
-                                              )
-                                            : UiText.t(context, 'Ganti akun'),
-                                        style: const TextStyle(fontSize: 11.5),
-                                      ),
-                                    ],
-                                  ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      otherBusiness
+                                          ? UiText.t(
+                                              context,
+                                              'Ganti ke bisnis',
+                                            )
+                                          : UiText.t(context, 'Ganti akun'),
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ],
                                 ),
                               ),
                           ],
@@ -802,9 +787,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Column(
                             children: [
                               Icon(
-                                Icons.photo_library_outlined,
+                                FluentIcons.picture_library,
                                 size: 40,
-                                color: _schemeOf(context).onSurfaceVariant,
+                                color: FluentTheme.of(context)
+                                    .resources
+                                    .textFillColorSecondary,
                               ),
                               const SizedBox(height: 8),
                               Text(
@@ -823,7 +810,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: _schemeOf(context).onSurfaceVariant,
+                                  color: FluentTheme.of(context)
+                                      .resources
+                                      .textFillColorSecondary,
                                 ),
                               ),
                             ],
@@ -836,8 +825,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           gridDelegate:
                               SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: columns,
-                                crossAxisSpacing: 2,
-                                mainAxisSpacing: 2,
+                                crossAxisSpacing: 4,
+                                mainAxisSpacing: 4,
                               ),
                           itemCount: _posts.length,
                           itemBuilder: (context, index) {
@@ -855,7 +844,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: GestureDetector(
                                 onTap: () => _openPost(post),
                                 child: ClipRRect(
-                                  borderRadius: BorderRadius.zero,
+                                  borderRadius: BorderRadius.circular(6),
                                   child: first is Map
                                       ? AppNetworkImage(
                                           url: AppConfig.absoluteUrl(
@@ -865,15 +854,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           fit: BoxFit.cover,
                                           lowQuality: true,
                                           thumbnailWidth: 240,
-                                          errorWidget: const ColoredBox(
-                                            color: const Color(0x1F000000),
-                                            child: Icon(
-                                              Icons.image_not_supported,
+                                          errorWidget: ColoredBox(
+                                            color: FluentTheme.of(context)
+                                                .resources
+                                                .controlFillColorSecondary,
+                                            child: const Icon(
+                                              FluentIcons.photo_error,
                                             ),
                                           ),
                                         )
                                       : Container(
-                                          color: const Color(0x1F000000),
+                                          color: FluentTheme.of(context)
+                                              .resources
+                                              .controlFillColorSecondary,
                                           padding: const EdgeInsets.all(6),
                                           child: Text(
                                             '${post['caption'] ?? ''}',
@@ -944,7 +937,7 @@ class _ProfileMenuButtonState extends State<_ProfileMenuButton> {
         controller: _controller,
         child: IconButton(
           iconButtonMode: IconButtonMode.small,
-          icon: const Icon(Icons.more_vert, size: 20),
+          icon: const Icon(FluentIcons.more_vertical, size: 20),
           onPressed: () => _controller.showFlyout<void>(
             placementMode: FlyoutPlacementMode.bottomRight,
             builder: (context) => MenuFlyout(
@@ -966,36 +959,6 @@ class _ProfileMenuButtonState extends State<_ProfileMenuButton> {
     );
   }
 }
-
-class _LocalScheme {
-  _LocalScheme(this.context);
-  final BuildContext context;
-  FluentThemeData get _t => FluentTheme.of(context);
-
-  Color get primary => _t.accentColor.normal;
-  Color get onPrimary => _t.accentColor.basedOnLuminance();
-  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
-  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
-  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
-  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
-  Color get tertiary => context.sekitar.accent;
-  Color get onSurface => _t.resources.textFillColorPrimary;
-  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
-  Color get surface => _t.micaBackgroundColor;
-  Color get surfaceContainer => _t.cardColor;
-  Color get surfaceContainerLow =>
-      _t.resources.cardBackgroundFillColorSecondary;
-  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
-  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
-  Color get outline => _t.resources.controlStrokeColorDefault;
-  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
-  Color get error => context.sekitar.danger;
-  Color get errorContainer => context.sekitar.dangerContainer;
-  Color get onErrorContainer => context.sekitar.onDangerContainer;
-  Color get shadow => _t.shadowColor;
-}
-
-_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
 
 class _Refreshable extends StatefulWidget {
   const _Refreshable({required this.onRefresh, required this.child});

@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 
 /// Side-view vehicle glyph for moving order status indicators.
 /// Car uses a small custom side silhouette because Material's directions_car
@@ -20,10 +19,14 @@ class SideVehicleIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = type.toLowerCase();
     if (value.contains('motor')) {
-      return Icon(Icons.two_wheeler, size: size, color: color);
+      return SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(painter: _SideBikePainter(color)),
+      );
     }
     if (value.contains('kurir') || value.contains('courier')) {
-      return Icon(Icons.delivery_dining, size: size, color: color);
+      return Icon(FluentIcons.delivery_truck, size: size, color: color);
     }
     return SizedBox(
       width: size,
@@ -31,6 +34,49 @@ class SideVehicleIcon extends StatelessWidget {
       child: CustomPaint(painter: _SideCarPainter(color)),
     );
   }
+}
+
+class _SideBikePainter extends CustomPainter {
+  const _SideBikePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 24.0;
+    canvas.save();
+    canvas.scale(scale);
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+    final fill = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+    canvas.drawCircle(const Offset(6.2, 16.8), 3.0, stroke);
+    canvas.drawCircle(const Offset(17.8, 16.8), 3.0, stroke);
+    final body = Path()
+      ..moveTo(6.2, 16.8)
+      ..lineTo(9.6, 11.6)
+      ..lineTo(14.4, 11.6)
+      ..lineTo(17.8, 16.8)
+      ..moveTo(9.6, 11.6)
+      ..lineTo(12.2, 16.2)
+      ..lineTo(15.0, 11.6);
+    canvas.drawPath(body, stroke);
+    canvas.drawRRect(
+      RRect.fromLTRBR(12.4, 8.0, 17.4, 11.6, const Radius.circular(1.2)),
+      fill,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SideBikePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _SideCarPainter extends CustomPainter {

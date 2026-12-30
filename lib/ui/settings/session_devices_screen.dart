@@ -1,11 +1,9 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../common.dart';
-import '../widgets/fluent/app_buttons.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
 
@@ -101,15 +99,22 @@ class _SessionDevicesScreenState extends State<SessionDevicesScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(UiText.t(context, 'Perangkat & sesi')),
+        title: Text(
+          UiText.t(context, 'Perangkat & sesi'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
-      body: _loading
+      body: SafeArea(
+        top: false,
+        child: _loading
           ? const Center(child: ProgressRing())
           : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
+                  padding:
+                      const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 28),
                   children: [
                     if (_devices.isEmpty)
                       Padding(
@@ -126,8 +131,8 @@ class _SessionDevicesScreenState extends State<SessionDevicesScreen> {
                         child: ListTile(
                           leading: Icon(
                             '${device['platform']}' == 'ios'
-                                ? Icons.phone_iphone
-                                : Icons.phone_android,
+                                ? FluentIcons.cell_phone
+                                : FluentIcons.devices2,
                             color: device['current'] == true
                                 ? accent
                                 : muted,
@@ -186,18 +191,14 @@ class _SessionDevicesScreenState extends State<SessionDevicesScreen> {
                       ),
                     if (others > 0) ...[
                       const SizedBox(height: 8),
-                      AppButton(
-                        style: AppButtonStyle.outlined,
-                        onPressed: _busy ? null : _revokeOthers,
-                        icon: const Icon(Icons.logout, size: 18),
-                        label: UiText.t(
-                            context, 'Keluarkan semua perangkat lain'),
-                      ),
+                      OutlinedButton(onPressed: _busy ? null : _revokeOthers, child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(FluentIcons.sign_out, size: 18), const SizedBox(width: 6), Flexible(child: Text(UiText.t(
+                            context, 'Keluarkan semua perangkat lain'), overflow: TextOverflow.ellipsis))])),
                     ],
                   ],
                 ),
               ),
             ),
+      ),
     );
   }
 }

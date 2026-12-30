@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:provider/provider.dart';
@@ -256,7 +255,7 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
               color: Color(0xFF1F2937),
               alignment: Alignment.center,
               child: Icon(
-                showTrack ? FluentIcons.people : Icons.videocam_off_outlined,
+                showTrack ? FluentIcons.people : FluentIcons.video_off,
                 color: Color(0x8AFFFFFF),
                 size: (width * 0.28).clamp(22.0, 34.0),
               ),
@@ -317,9 +316,15 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
         : const <String, dynamic>{};
     final hostName = '${host['display_name'] ?? ''}'.trim();
     final title = '${live['title'] ?? ''}'.trim();
-    final topPad = MediaQuery.paddingOf(context).top;
+    final mediaPad = MediaQuery.paddingOf(context);
+    final topPad = mediaPad.top;
     return Container(
-      padding: EdgeInsets.fromLTRB(4, topPad + 4, 12, 16),
+      padding: EdgeInsets.fromLTRB(
+        4 + mediaPad.left,
+        topPad + 4,
+        12 + mediaPad.right,
+        16,
+      ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -377,8 +382,14 @@ class _LiveGuestScreenState extends State<LiveGuestScreen> {
   Widget _controlsArea(BuildContext context, LiveGuestRoom room) {
     final micOn = room.micOn;
     final camOn = room.cameraOn;
+    final mediaPad = MediaQuery.paddingOf(context);
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 22, 12, 12),
+      padding: EdgeInsets.fromLTRB(
+        12 + mediaPad.left,
+        22,
+        12 + mediaPad.right,
+        12,
+      ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,

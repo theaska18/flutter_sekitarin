@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,6 +13,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Monthly business finance: P&L summary, expenses, tax estimate, CSV export.
 class FinanceScreen extends StatefulWidget {
@@ -238,7 +238,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.event_outlined, size: 17),
+                      const Icon(FluentIcons.event, size: 17),
                       const SizedBox(width: 6),
                       Text(
                         '${UiText.t(dialogContext, 'Tanggal')}: '
@@ -384,7 +384,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,6 +427,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
     final net = summary['net_profit'] as num? ?? 0;
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Text(
           widget.accountName.isEmpty
               ? UiText.t(context, 'Keuangan')
@@ -438,14 +439,14 @@ class _FinanceScreenState extends State<FinanceScreen> {
             message: UiText.t(context, 'Muat ulang'),
             child: IconButton(
               onPressed: _load,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(FluentIcons.refresh),
             ),
           ),
           Tooltip(
             message: UiText.t(context, 'Ekspor CSV'),
             child: IconButton(
               onPressed: data == null ? null : _exportCsv,
-              icon: const Icon(Icons.download_outlined),
+              icon: const Icon(FluentIcons.download),
             ),
           ),
         ],
@@ -470,7 +471,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                                   DateTime(_month.year, _month.month - 1));
                               _load();
                             },
-                            icon: const Icon(Icons.chevron_left),
+                            icon: const Icon(FluentIcons.chevron_left),
                           ),
                           Expanded(
                             child: Center(
@@ -489,7 +490,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                                   DateTime(_month.year, _month.month + 1));
                               _load();
                             },
-                            icon: const Icon(Icons.chevron_right),
+                            icon: const Icon(FluentIcons.chevron_right),
                           ),
                         ],
                       ),
@@ -570,7 +571,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.percent, size: 16),
+                                const Icon(FluentIcons.calculator_percentage, size: 16),
                                 const SizedBox(width: 6),
                                 Text(UiText.t(context, 'Atur pajak (%)')),
                               ],
@@ -581,7 +582,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.receipt_long_outlined, size: 16),
+                                const Icon(FluentIcons.receipt_check, size: 16),
                                 const SizedBox(width: 6),
                                 Text(
                                   UiText.t(context, 'Pengaturan faktur pajak'),
@@ -608,7 +609,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.add, size: 17),
+                                const Icon(FluentIcons.add, size: 17),
                                 const SizedBox(width: 6),
                                 Text(UiText.t(context, 'Tambah pengeluaran')),
                               ],
@@ -663,7 +664,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                                         ),
                                         IconButton(
                                           icon: Icon(
-                                            Icons.delete_outline,
+                                            FluentIcons.delete,
                                             size: 18,
                                             color: scheme.error,
                                           ),

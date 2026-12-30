@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -170,7 +169,11 @@ class _SupportScreenState extends State<SupportScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(UiText.t(context, 'Bantuan & dukungan')),
+        title: Text(
+          UiText.t(context, 'Bantuan & dukungan'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           Tooltip(
             message: UiText.t(context, 'Hubungi lewat email'),
@@ -189,13 +192,14 @@ class _SupportScreenState extends State<SupportScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.add_comment_outlined, size: 18),
+            const Icon(FluentIcons.comment_add, size: 18),
             const SizedBox(width: 6),
             Text(_t('Buat tiket')),
           ],
         ),
       ),
       body: SafeArea(
+        top: false,
         child: _loading
             ? const Center(child: ProgressRing())
             : _error != null
@@ -246,8 +250,8 @@ class _SupportScreenState extends State<SupportScreen> {
                               ),
                               trailing: Icon(
                                 open
-                                    ? Icons.mark_chat_unread_outlined
-                                    : Icons.check_circle_outline,
+                                    ? FluentIcons.comment
+                                    : FluentIcons.completed,
                                 size: 18,
                                 color: open ? accent : muted,
                               ),
@@ -377,19 +381,24 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text('${_ticket['subject'] ?? UiText.t(context, 'Tiket bantuan')}'),
+        title: Text(
+          '${_ticket['subject'] ?? UiText.t(context, 'Tiket bantuan')}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           if (!closed)
             Tooltip(
               message: UiText.t(context, 'Tutup tiket'),
               child: IconButton(
-                icon: const Icon(Icons.done_all),
+                icon: const Icon(FluentIcons.completed),
                 onPressed: _closeTicket,
               ),
             ),
         ],
       ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             Container(

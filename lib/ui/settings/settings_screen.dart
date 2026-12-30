@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../services/update_service.dart';
@@ -323,10 +322,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showAppSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 20),
+        child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -347,7 +345,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const Divider(),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.privacy_tip_outlined),
+                leading: const Icon(FluentIcons.shield),
                 title: Text(UiText.t(sheetContext, 'Kebijakan privasi')),
                 onPressed: () => launchUrl(
                   Uri.parse(AppConfig.privacyUrl),
@@ -356,7 +354,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.description_outlined),
+                leading: const Icon(FluentIcons.document),
                 title: Text(UiText.t(sheetContext, 'Syarat & Ketentuan')),
                 onPressed: () => launchUrl(
                   Uri.parse(AppConfig.termsUrl),
@@ -365,14 +363,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.support_agent),
+                leading: const Icon(FluentIcons.help),
                 title: Text(UiText.t(sheetContext, 'Bantuan')),
                 subtitle: const Text('support@byderr.com'),
                 onPressed: _contactSupport,
               ),
             ],
           ),
-        ),
       ),
     );
   }
@@ -410,9 +407,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Text(UiText.t(dialogContext, 'Password'),
                   style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 4),
-              TextBox(
+              PasswordBox(
                 controller: password,
-                obscureText: true,
+                placeholder: UiText.t(dialogContext, 'Password'),
               ),
               const SizedBox(height: 8),
               Text(UiText.t(dialogContext, 'Email'),
@@ -484,7 +481,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           padding: EdgeInsets.zero,
           child: ListTile(
             leading: Icon(
-              identityVerified ? Icons.verified : Icons.verified_user_outlined,
+              identityVerified
+                  ? FluentIcons.verified_brand
+                  : FluentIcons.shield,
               color: identityVerified ? palette.success : null,
             ),
             title: Text(UiText.t(context, 'Verifikasi identitas')),
@@ -548,7 +547,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           if (auth.user?['email_verified'] == true) ...[
                             const SizedBox(width: 4),
                             Icon(
-                              Icons.verified,
+                              FluentIcons.verified_brand,
                               size: 13,
                               color: palette.success,
                             ),
@@ -596,7 +595,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             return Card(
               padding: EdgeInsets.zero,
               child: ListTile(
-                leading: const Icon(Icons.palette_outlined),
+                leading: const Icon(FluentIcons.personalize),
                 title: Text(l10n.sectionDisplay),
                 subtitle: Text('$themeLabel · $languageLabel'),
                 trailing: const Icon(FluentIcons.chevron_right),
@@ -643,7 +642,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (account['verified'] == true) ...[
                         const SizedBox(width: 4),
                         Icon(
-                          Icons.verified,
+                          FluentIcons.verified_brand,
                           size: 14,
                           color: palette.success,
                         ),
@@ -682,7 +681,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: Tooltip(
                             message: UiText.t(context, 'Live GPS'),
                             child: Icon(
-                              Icons.gps_fixed,
+                              FluentIcons.location,
                               size: 16,
                               color: palette.successText,
                             ),
@@ -694,7 +693,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           items: [
                             if (account['is_active'] == false)
                               _MenuEntry(
-                                icon: const Icon(Icons.play_circle_outline,
+                                icon: const Icon(FluentIcons.play,
                                     size: 18),
                                 label: UiText.t(context, 'Aktifkan'),
                                 onPressed: () => _activateAccount(account),
@@ -715,7 +714,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       if (account['account_id'] == auth.activeAccountId)
                         Icon(
-                          Icons.check_circle,
+                          FluentIcons.completed,
                           size: 19,
                           color: accent,
                         ),
@@ -740,7 +739,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const Divider(),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                leading: const Icon(Icons.add_business_outlined, size: 20),
+                leading: const Icon(FluentIcons.shop, size: 20),
                 title: Text(l10n.addBusiness,
                     style: const TextStyle(fontSize: 13)),
                 onPressed: () async {
@@ -772,7 +771,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: (_consents['location'] ?? false) &&
                       auth.backgroundLocation,
                   onChanged: _setRealtimeLocation,
-                  icon: const Icon(Icons.my_location_outlined, size: 20),
+                  icon: const Icon(FluentIcons.location, size: 20),
                   title: l10n.backgroundLocation,
                   subtitle: UiText.t(context,
                       'Perbarui lokasi tiap 5 menit saat aplikasi di belakang.'),
@@ -781,7 +780,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _SwitchRow(
                 value: _consents['notifications'] ?? false,
                 onChanged: (value) => _setConsent('notifications', value),
-                icon: const Icon(Icons.notifications_outlined, size: 20),
+                icon: const Icon(FluentIcons.ringer, size: 20),
                 title: UiText.t(context, 'Notifikasi'),
                 subtitle: UiText.t(context,
                     'Terima notifikasi chat, order, dan promo.'),
@@ -790,7 +789,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ListTile(
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 12),
-                  leading: const Icon(Icons.lock_outline, size: 20),
+                  leading: const Icon(FluentIcons.lock, size: 20),
                   title: Text(l10n.changePin,
                       style: const TextStyle(fontSize: 13)),
                   trailing: const Icon(FluentIcons.chevron_right, size: 20),
@@ -802,7 +801,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                leading: const Icon(Icons.password_outlined, size: 20),
+                leading: const Icon(FluentIcons.password_field, size: 20),
                 title: Text(l10n.changePassword,
                     style: const TextStyle(fontSize: 13)),
                 trailing: const Icon(FluentIcons.chevron_right, size: 20),
@@ -814,7 +813,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                leading: const Icon(Icons.devices_outlined, size: 20),
+                leading: const Icon(FluentIcons.devices2, size: 20),
                 title: Text(
                   UiText.t(context, 'Perangkat & sesi'),
                   style: const TextStyle(fontSize: 13),
@@ -828,7 +827,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                leading: const Icon(Icons.verified_user_outlined, size: 20),
+                leading: const Icon(FluentIcons.shield, size: 20),
                 title: Text(
                   UiText.t(context, 'Autentikasi dua faktor (2FA)'),
                   style: const TextStyle(fontSize: 13),
@@ -842,7 +841,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                leading: const Icon(Icons.health_and_safety_outlined, size: 20),
+                leading: const Icon(FluentIcons.health, size: 20),
                 title: Text(
                   UiText.t(context, 'Keselamatan & darurat'),
                   style: const TextStyle(fontSize: 13),
@@ -856,7 +855,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                leading: const Icon(Icons.privacy_tip_outlined, size: 20),
+                leading: const Icon(FluentIcons.shield, size: 20),
                 title: Text(
                   UiText.t(context, 'Kebijakan privasi'),
                   style: const TextStyle(fontSize: 13),
@@ -868,7 +867,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                leading: const Icon(Icons.description_outlined, size: 20),
+                leading: const Icon(FluentIcons.document, size: 20),
                 title: Text(
                   UiText.t(context, 'Syarat & Ketentuan'),
                   style: const TextStyle(fontSize: 13),
@@ -889,7 +888,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                leading: const Icon(Icons.info_outline, size: 20),
+                leading: const Icon(FluentIcons.info, size: 20),
                 title: Text(
                   UiText.t(context, 'Tentang aplikasi'),
                   style: const TextStyle(fontSize: 13),
@@ -899,7 +898,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                leading: const Icon(Icons.support_agent, size: 20),
+                leading: const Icon(FluentIcons.help, size: 20),
                 title: Text(
                   UiText.t(context, 'Bantuan'),
                   style: const TextStyle(fontSize: 13),
@@ -908,7 +907,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                leading: const Icon(Icons.android, size: 20),
+                leading: const Icon(FluentIcons.cell_phone, size: 20),
                 title:
                     Text(l10n.appVersion, style: const TextStyle(fontSize: 13)),
                 subtitle: Text(
@@ -949,7 +948,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         )
                       else
-                        const Icon(Icons.system_update_alt, size: 20),
+                        const Icon(FluentIcons.download, size: 20),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
@@ -999,7 +998,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 leading: Icon(
-                  Icons.delete_forever_outlined,
+                  FluentIcons.delete,
                   size: 20,
                   color: palette.danger,
                 ),
@@ -1016,7 +1015,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 leading: Icon(
-                  Icons.logout,
+                  FluentIcons.sign_out,
                   size: 20,
                   color: palette.danger,
                 ),
@@ -1163,16 +1162,16 @@ bool _isDriverAccount(Map<String, dynamic> account) {
 Widget _businessVerifyIcon(BuildContext context, Map<String, dynamic> account) {
   final palette = context.sekitar;
   if (account['verified'] == true) {
-    return Icon(Icons.verified, size: 20, color: palette.success);
+    return Icon(FluentIcons.verified_brand, size: 20, color: palette.success);
   }
   final status = '${account['business_verify_status'] ?? 'none'}';
   if (status == 'pending') {
-    return Icon(Icons.hourglass_top, size: 20, color: palette.warning);
+    return Icon(FluentIcons.clock, size: 20, color: palette.warning);
   }
   if (status == 'rejected') {
-    return Icon(Icons.error_outline, size: 20, color: palette.danger);
+    return Icon(FluentIcons.error_badge, size: 20, color: palette.danger);
   }
-  return Icon(Icons.shield_outlined, size: 20, color: palette.info);
+  return Icon(FluentIcons.shield, size: 20, color: palette.info);
 }
 
 class _ActiveBadge extends StatelessWidget {

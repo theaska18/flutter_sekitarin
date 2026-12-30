@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -95,7 +94,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.person_outline, size: 18),
+                        const Icon(FluentIcons.contact, size: 18),
                         const SizedBox(width: 6),
                         Flexible(child: Text(UiText.t(context, 'Saya pesan'))),
                       ],
@@ -113,7 +112,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.storefront, size: 18),
+                        const Icon(FluentIcons.shop, size: 18),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(UiText.t(context, 'Pesanan masuk')),
@@ -141,12 +140,24 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         : _orders.isEmpty
                         ? ListView(
                             children: [
-                              const SizedBox(height: 140),
-                              const Icon(Icons.receipt_long_outlined, size: 48),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 120),
+                              Icon(
+                                FluentIcons.bill,
+                                size: 44,
+                                color: FluentTheme.of(context)
+                                    .resources
+                                    .textFillColorSecondary,
+                              ),
+                              const SizedBox(height: 10),
                               Center(
                                 child: Text(
                                   UiText.t(context, 'Belum ada pesanan'),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: FluentTheme.of(context)
+                                        .resources
+                                        .textFillColorSecondary,
+                                  ),
                                 ),
                               ),
                             ],
@@ -154,7 +165,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         : ListView.separated(
                             padding: widget.embedded
                                 ? EdgeInsets.zero
-                                : const EdgeInsets.all(12),
+                                : const EdgeInsets.fromLTRB(12, 8, 12, 24),
                             itemCount: _orders.length,
                             separatorBuilder: (_, __) => widget.embedded
                                 ? const Divider()
@@ -189,16 +200,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     ),
                                     child: Icon(
                                       order['type'] == 'ride'
-                                          ? Icons.two_wheeler
+                                          ? FluentIcons.car
                                           : order['type'] == 'food'
-                                          ? Icons.fastfood
-                                          : Icons.handyman,
+                                          ? FluentIcons.eat_drink
+                                          : FluentIcons.repair,
                                       color: orderStatusColor(context, status),
                                     ),
                                   ),
                                   title: Text(
                                     '${order['code'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -232,6 +246,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                           '${order['currency'] ?? 'IDR'}',
                                           (order['total'] as num?) ?? 0,
                                         ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
@@ -259,7 +279,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          iconButtonMode: IconButtonMode.small,
+          icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
 

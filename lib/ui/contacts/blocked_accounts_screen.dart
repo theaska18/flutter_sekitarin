@@ -7,7 +7,6 @@ import '../common.dart';
 import '../widgets/account_type_avatar.dart';
 import '../widgets/app_dialog.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
@@ -86,12 +85,12 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+            child: Text(UiText.t(dialogContext, 'Batal')),
           ),
           FilledButton(style: _buttonStyle(
               minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 14),
-            ), onPressed: () => Navigator.of(dialogContext).pop(true), child: _btnChild(const Icon(Icons.lock_open, size: 18), Text(UiText.t(dialogContext, 'Buka blokir')))),
+            ), onPressed: () => Navigator.of(dialogContext).pop(true), child: _btnChild(const Icon(FluentIcons.unlock, size: 18), Text(UiText.t(dialogContext, 'Buka blokir')))),
         ],
       ));
     if (confirmed != true || !mounted) return;
@@ -113,15 +112,15 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
     final scheme = _schemeOf(context);
     final token = context.read<AuthStore>().api.accessToken;
     return AppScaffold(appBar: AppBar(leading: Tooltip(
-          message: MaterialLocalizations.of(context).backButtonTooltip,
+          message: backButtonTooltip(context),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ), title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.block, size: 20),
+            const Icon(FluentIcons.blocked, size: 20),
             const SizedBox(width: 8),
             Text('${UiText.t(context, 'Kontak diblokir')} (${_rows.length})'),
           ],
@@ -139,7 +138,7 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
                         children: [
                           const SizedBox(height: 120),
                           Icon(
-                            Icons.block,
+                            FluentIcons.blocked,
                             size: 48,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -196,7 +195,7 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
                                 minimumSize: const Size(0, 44),
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 10),
-                              ), onPressed: () => _unblock(account), child: _btnChild(const Icon(Icons.lock_open, size: 18), Text(UiText.t(context, 'Buka blokir')))));
+                              ), onPressed: () => _unblock(account), child: _btnChild(const Icon(FluentIcons.unlock, size: 18), Text(UiText.t(context, 'Buka blokir')))));
                         },
                       )));
   }

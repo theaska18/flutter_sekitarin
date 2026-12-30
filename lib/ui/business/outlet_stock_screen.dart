@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' show Icons;
 import 'package:provider/provider.dart';
 
 import '../../l10n/ui_text.dart';
@@ -10,6 +9,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import 'business_ui.dart';
 
 /// Per-outlet price/discount/stock overrides and stock transfers.
 class OutletStockScreen extends StatefulWidget {
@@ -358,6 +358,7 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
     final scheme = _Scheme(context);
     return AppScaffold(
       appBar: AppBar(
+        leading: businessBackButton(context),
         title: Text(
           '${UiText.t(context, 'Stok outlet')} · ${widget.outletName}',
           overflow: TextOverflow.ellipsis,
@@ -367,14 +368,14 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
             message: UiText.t(context, 'Muat ulang'),
             child: IconButton(
               onPressed: _busy || _loading ? null : _load,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(FluentIcons.refresh),
             ),
           ),
           Tooltip(
             message: UiText.t(context, 'Transfer stok'),
             child: IconButton(
               onPressed: _busy || _loading ? null : _transfer,
-              icon: const Icon(Icons.swap_horiz),
+              icon: const Icon(FluentIcons.sync),
             ),
           ),
         ],
@@ -429,7 +430,7 @@ class _OutletStockScreenState extends State<OutletStockScreen> {
                                   end: 4,
                                 ),
                                 child: Icon(
-                                  Icons.tune,
+                                  FluentIcons.settings,
                                   size: 15,
                                   color: scheme.primary,
                                 ),
