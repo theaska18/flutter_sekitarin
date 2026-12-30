@@ -125,6 +125,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
                 child: SizedBox(
                   height: 44,
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
                         child: _tabButton(
