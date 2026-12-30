@@ -3194,7 +3194,10 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
   Widget _buildTabletBroadcast(BuildContext context, Widget preview) {
     final live = _live!;
     final topPad = MediaQuery.paddingOf(context).top;
-    final sideWidth = MediaQuery.sizeOf(context).width >= 1100 ? 400.0 : 360.0;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final sideWidth = screenWidth >= 1100
+        ? 400.0
+        : (screenWidth >= 900 ? 350.0 : 300.0);
     return Row(
       children: [
         Expanded(
@@ -3284,32 +3287,28 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                   child: _topBar(showVideoControls: false),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
-                  child: Row(
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       _connectionPill(),
-                      const SizedBox(width: 6),
                       _joinToggleChip(),
-                      if (_joinedGuests().isNotEmpty) ...[
-                        const SizedBox(width: 6),
-                        _participantsPill(),
-                      ],
-                      const Spacer(),
-                      Text(
-                        liveViewerLabel(context, _viewerCount),
-                        style: const TextStyle(
-                          color: Color(0xB3FFFFFF),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      _roundControl(
+                        icon: FluentIcons.share,
+                        tooltip: UiText.t(context, 'Bagikan'),
+                        onPressed: _shareLive,
                       ),
+                      if (_joinedGuests().isNotEmpty) _participantsPill(),
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-                  child: _statsRow(wrap: true),
-                ),
+                if (!_isPersonal || _peakViewerCount > 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+                    child: _statsRow(wrap: true),
+                  ),
                 const Divider(style: DividerThemeData(thickness: 1, decoration: BoxDecoration(color: Color(0x1FFFFFFF)))),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
@@ -3344,13 +3343,13 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
 
   Widget _broadcastBody(BuildContext context, Widget preview) {
     final size = MediaQuery.sizeOf(context);
-    final tabletLandscape = size.width >= 840 && size.width > size.height;
+    final wideBroadcast = size.width >= 640 && size.width > size.height;
     return Stack(
       fit: StackFit.expand,
       children: [
         ColoredBox(
           color: Colors.black,
-          child: tabletLandscape
+          child: wideBroadcast
               ? _buildTabletBroadcast(context, preview)
               : _buildPhoneBroadcast(context, preview),
         ),
