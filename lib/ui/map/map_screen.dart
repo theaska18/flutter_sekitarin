@@ -511,45 +511,210 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     if (point == null) return;
     final name = (_pickedName ?? '').trim();
     final address = (_pickedAddress ?? '').trim();
-    final action = await showAppSheet(context: context, builder: (sheetContext) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        child: Column(
+    final action = await showAppSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final scheme = _schemeOf(sheetContext);
+        final media = MediaQuery.sizeOf(sheetContext);
+        final wide = media.width >= 700 || media.height < 500;
+        final title = name.isNotEmpty
+            ? name
+            : UiText.t(sheetContext, 'Tujuan');
+        final coords = '${point.latitude.toStringAsFixed(6)}, '
+            '${point.longitude.toStringAsFixed(6)}';
+        final info = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              name.isNotEmpty ? name : UiText.t(sheetContext, 'Tujuan'),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
-            if (address.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(address,
-                    style: FluentTheme.of(sheetContext).typography.caption),
+            if (address.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                address,
+                maxLines: wide ? 1 : 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.25,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                '${point.latitude.toStringAsFixed(6)}, '
-                '${point.longitude.toStringAsFixed(6)}',
-                style: FluentTheme.of(sheetContext).typography.caption,
+            ],
+            const SizedBox(height: 2),
+            Text(
+              coords,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: () => Navigator.of(sheetContext).pop('route'), child: _btnChild(const Icon(FluentIcons.map_directions), Text(UiText.t(sheetContext, 'Rute ke sini')))),
-            const SizedBox(height: 8),
-            OutlinedButton(onPressed: () => Navigator.of(sheetContext).pop('save'), child: _btnChild(const Icon(FluentIcons.single_bookmark), Text(UiText.t(sheetContext, 'Simpan favorit')))),
-            const SizedBox(height: 4),
-            Button(onPressed: () => Navigator.of(sheetContext).pop('copy'), child: _btnChild(const Icon(FluentIcons.copy, size: 18), Text(UiText.t(sheetContext, 'Salin koordinat')))),
-            Button(onPressed: () => Navigator.of(sheetContext).pop('clear'), child: _btnChild(const Icon(FluentIcons.delete), Text(UiText.t(sheetContext, 'Hapus titik')))),
           ],
-        ),
+        );
+        final badge = Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: scheme.primary.withValues(alpha: 0.12),
+            shape: BoxShape.circle,
           ),
-        ),
-      ));
+          alignment: Alignment.center,
+          child: Icon(FluentIcons.location, size: 17, color: scheme.primary),
+        );
+        final routeButton = SizedBox(
+          height: 44,
+          child: FilledButton(
+            onPressed: () => Navigator.of(sheetContext).pop('route'),
+            child: _btnChild(
+              const Icon(FluentIcons.map_directions, size: 17),
+              Text(UiText.t(sheetContext, 'Rute ke sini')),
+            ),
+          ),
+        );
+        final saveButton = SizedBox(
+          height: 44,
+          child: OutlinedButton(
+            onPressed: () => Navigator.of(sheetContext).pop('save'),
+            child: _btnChild(
+              const Icon(FluentIcons.single_bookmark, size: 16),
+              Text(UiText.t(sheetContext, 'Simpan favorit')),
+            ),
+          ),
+        );
+        final copyButton = SizedBox(
+          height: 44,
+          child: OutlinedButton(
+            onPressed: () => Navigator.of(sheetContext).pop('copy'),
+            child: _btnChild(
+              const Icon(FluentIcons.copy, size: 16),
+              Text(UiText.t(sheetContext, 'Salin koordinat')),
+            ),
+          ),
+        );
+        final deleteButton = SizedBox(
+          height: 44,
+          child: Button(
+            onPressed: () => Navigator.of(sheetContext).pop('clear'),
+            style: _buttonStyle(foregroundColor: scheme.error),
+            child: _btnChild(
+              const Icon(FluentIcons.delete, size: 16),
+              Text(UiText.t(sheetContext, 'Hapus titik')),
+            ),
+          ),
+        );
+        Widget circleAction({
+          required IconData icon,
+          required String tooltip,
+          required VoidCallback onPressed,
+          Color? color,
+        }) {
+          return SizedBox(
+            width: 44,
+            height: 44,
+            child: Tooltip(
+              message: tooltip,
+              child: Button(
+                onPressed: onPressed,
+                style: _buttonStyle(
+                  backgroundColor: Colors.transparent,
+                  padding: EdgeInsets.zero,
+                  shape: const CircleBorder(),
+                  side: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.8),
+                  ),
+                  foregroundColor: color ?? scheme.onSurfaceVariant,
+                ),
+                child: Icon(icon, size: 18),
+              ),
+            ),
+          );
+        }
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: 34,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: scheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (wide)
+                Row(
+                  children: [
+                    badge,
+                    const SizedBox(width: 10),
+                    Expanded(child: info),
+                    const SizedBox(width: 10),
+                    routeButton,
+                    const SizedBox(width: 6),
+                    circleAction(
+                      icon: FluentIcons.single_bookmark,
+                      tooltip: UiText.t(sheetContext, 'Simpan favorit'),
+                      onPressed: () => Navigator.of(sheetContext).pop('save'),
+                    ),
+                    const SizedBox(width: 6),
+                    circleAction(
+                      icon: FluentIcons.copy,
+                      tooltip: UiText.t(sheetContext, 'Salin koordinat'),
+                      onPressed: () => Navigator.of(sheetContext).pop('copy'),
+                    ),
+                    const SizedBox(width: 6),
+                    circleAction(
+                      icon: FluentIcons.delete,
+                      tooltip: UiText.t(sheetContext, 'Hapus titik'),
+                      color: scheme.error,
+                      onPressed: () => Navigator.of(sheetContext).pop('clear'),
+                    ),
+                  ],
+                )
+              else ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    badge,
+                    const SizedBox(width: 10),
+                    Expanded(child: info),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                routeButton,
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(child: saveButton),
+                    const SizedBox(width: 8),
+                    Expanded(child: copyButton),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                deleteButton,
+              ],
+            ],
+          ),
+        );
+      },
+    );
     if (!mounted) return;
     if (action == 'route') {
       await _startDirection({
@@ -2443,7 +2608,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         ),
         Positioned(
           left: 12,
-          bottom: 6 + navInset,
+          top: _pickingPoint ? 64 : null,
+          bottom: _pickingPoint ? null : 6 + navInset,
           child: Builder(
             builder: (context) {
               final dark = FluentTheme.of(context).brightness == Brightness.dark;
@@ -2483,7 +2649,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           )
                         else
                           Icon(
-                            FluentIcons.location,
+                            FluentIcons.focus,
                             size: 18,
                             color: _schemeOf(context).error,
                           ),
@@ -2698,114 +2864,256 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ),
           ),
           Positioned(
-            left: 12,
+            left: (mediaSize.width >= 700 || mediaSize.height < 500) &&
+                    _pickingPoint
+                ? 60
+                : 12,
             right: 12,
-            bottom: 90 + navInset,
+            bottom: 12 + navInset,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: _Surface(elevation: 4, borderRadius: BorderRadius.circular(16), child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                    child: Column(
+                constraints: BoxConstraints(
+                  maxWidth: mediaSize.width >= 700 || mediaSize.height < 500
+                      ? 760
+                      : 560,
+                ),
+                child: Builder(
+                  builder: (panelContext) {
+                    final scheme = _schemeOf(panelContext);
+                    final wide =
+                        mediaSize.width >= 700 || mediaSize.height < 500;
+                    final name = (_pickedName ?? '').trim();
+                    final address = (_pickedAddress ?? '').trim();
+                    final resolving = name.isEmpty && address.isEmpty;
+                    final dist = _userLocation == null
+                        ? null
+                        : formatDistance(
+                            const Distance().as(
+                              LengthUnit.Meter,
+                              _userLocation!,
+                              _center,
+                            ),
+                          );
+
+                    final info = Column(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           UiText.t(context, 'Geser peta untuk memilih titik'),
-                          textAlign: TextAlign.center,
                           style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 12.5),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            (_pickedName ?? '').isNotEmpty ||
-                                    (_pickedAddress ?? '').isNotEmpty
-                                ? [
-                                    if ((_pickedName ?? '').isNotEmpty)
-                                      _pickedName!.trim(),
-                                    if ((_pickedAddress ?? '').isNotEmpty)
-                                      _pickedAddress!.trim(),
-                                  ].join(' · ')
-                                : _pickResolving
-                                    ? UiText.t(context, 'Mencari…')
-                                    : '${_center.latitude.toStringAsFixed(6)}, '
-                                        '${_center.longitude.toStringAsFixed(6)}',
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: _schemeOf(context)
-                                  .onSurfaceVariant,
-                            ),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (_userLocation != null) ...[
-                          const Padding(
-                            padding: EdgeInsets.only(top: 2),
-                            child: SizedBox(height: 0),
-                          ),
-                          Text(
-                            formatDistance(
-                              const Distance().as(
-                                LengthUnit.Meter,
-                                _userLocation!,
-                                _center,
+                        const SizedBox(height: 2),
+                        if (resolving)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_pickResolving) ...[
+                                const SizedBox(
+                                  width: 12,
+                                  height: 12,
+                                  child: ProgressRing(strokeWidth: 2),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  _pickResolving
+                                      ? UiText.t(context, 'Mencari…')
+                                      : '${_center.latitude.toStringAsFixed(6)}, '
+                                          '${_center.longitude.toStringAsFixed(6)}',
+                                  maxLines: wide ? 1 : 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        else ...[
+                          if (name.isNotEmpty)
+                            Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                            textAlign: TextAlign.center,
+                          if (address.isNotEmpty)
+                            Text(
+                              address,
+                              maxLines: wide ? 1 : 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                height: 1.25,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                        if (dist != null) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            dist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 10.5,
-                              color: _schemeOf(context).primary,
+                              fontSize: 11,
+                              color: scheme.primary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
-                        const SizedBox(height: 4),
-                        Align(
-                          alignment: Alignment.center,
-                          child: Button(onPressed: _locating ? null : _pickMyLocation, style: _buttonStyle(
-                              visualDensity: VisualDensity.compact,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
-                              minimumSize: const Size(0, 44),
-                            ), child: _btnChild(const Icon(FluentIcons.location, size: 16), Text(
-                              UiText.t(context, 'Gunakan lokasi saya'),
-                              style: const TextStyle(fontSize: 11.5),
-                            ))),
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: () => setState(() {
-                                  _pickingPoint = false;
-                                  _pickResolving = false;
-                                }),
-                                child: Text(UiText.t(context, 'Batal')),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: FilledButton(
-                                onPressed:
-                                    _locating ? null : _pickCenterPoint,
-                                child: _locating
-                                    ? const SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: ProgressRing(strokeWidth: 2, activeColor: Colors.white),
-                                      )
-                                    : Text(UiText.t(context, 'Rute ke sini')),
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
-                    ),
-                  )),
+                    );
+
+                    final locateButton = SizedBox(
+                      width: wide ? 44 : double.infinity,
+                      height: 44,
+                      child: Button(
+                        onPressed: _locating ? null : _pickMyLocation,
+                        style: _buttonStyle(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: wide ? 0 : 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: wide
+                            ? Tooltip(
+                                message: UiText.t(
+                                    context, 'Gunakan lokasi saya'),
+                                child: const Icon(FluentIcons.focus,
+                                    size: 17),
+                              )
+                            : _btnChild(
+                                const Icon(FluentIcons.focus, size: 16),
+                                Text(
+                                  UiText.t(context, 'Gunakan lokasi saya'),
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ),
+                      ),
+                    );
+
+                    final cancelButton = SizedBox(
+                      height: 44,
+                      child: OutlinedButton(
+                        onPressed: () => setState(() {
+                          _pickingPoint = false;
+                          _pickResolving = false;
+                        }),
+                        child: Text(UiText.t(context, 'Batal')),
+                      ),
+                    );
+
+                    final confirmButton = SizedBox(
+                      height: 44,
+                      child: FilledButton(
+                        onPressed: _locating ? null : _pickCenterPoint,
+                        child: _locating
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: ProgressRing(
+                                  strokeWidth: 2,
+                                  activeColor: Colors.white,
+                                ),
+                              )
+                            : _btnChild(
+                                const Icon(FluentIcons.map_directions,
+                                    size: 16),
+                                Text(UiText.t(context, 'Rute ke sini')),
+                              ),
+                      ),
+                    );
+
+                    final badge = Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        FluentIcons.location,
+                        size: 17,
+                        color: scheme.primary,
+                      ),
+                    );
+
+                    return Container(
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: scheme.outlineVariant.withValues(alpha: 0.6),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.18),
+                            blurRadius: 16,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      padding: EdgeInsets.fromLTRB(
+                        14,
+                        wide ? 10 : 14,
+                        14,
+                        wide ? 10 : 14,
+                      ),
+                      child: wide
+                          ? Row(
+                              children: [
+                                badge,
+                                const SizedBox(width: 10),
+                                Expanded(child: info),
+                                const SizedBox(width: 10),
+                                locateButton,
+                                const SizedBox(width: 6),
+                                cancelButton,
+                                const SizedBox(width: 8),
+                                confirmButton,
+                              ],
+                            )
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    badge,
+                                    const SizedBox(width: 10),
+                                    Expanded(child: info),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                locateButton,
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(child: cancelButton),
+                                    const SizedBox(width: 8),
+                                    Expanded(child: confirmButton),
+                                  ],
+                                ),
+                              ],
+                            ),
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -2866,7 +3174,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       context,
                       tooltip: UiText.t(context, 'Fokus ke lokasi saya'),
                       onPressed: _focusLocation,
-                      icon: FluentIcons.location,
+                      icon: FluentIcons.focus,
                       size: 36,
                       iconSize: 18,
                     ),
