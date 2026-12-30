@@ -55,23 +55,43 @@ class _FollowListScreenState extends State<FollowListScreen> {
 
   Widget _tabButton(int index, String label) {
     final selected = _tabIndex == index;
+    final theme = FluentTheme.of(context);
+    final foreground = selected
+        ? theme.accentColor.basedOnLuminance()
+        : theme.resources.textFillColorPrimary;
     final style = ButtonStyle(
       padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 8),
+        EdgeInsets.symmetric(horizontal: 10),
       ),
       shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
+      foregroundColor: WidgetStatePropertyAll(foreground),
     );
-    final child = Text(
-      label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: 12.5,
-        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-      ),
+    final child = Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          index == 0 ? FluentIcons.people : FluentIcons.add_friend,
+          size: 15,
+          color: foreground,
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: foreground,
+            ),
+          ),
+        ),
+      ],
     );
     final onPressed = () => setState(() => _tabIndex = index);
     return selected
@@ -96,14 +116,14 @@ class _FollowListScreenState extends State<FollowListScreen> {
         ),
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(42),
+          preferredSize: const Size.fromHeight(52),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
+                constraints: const BoxConstraints(maxWidth: 380),
                 child: SizedBox(
-                  height: 34,
+                  height: 44,
                   child: Row(
                     children: [
                       Expanded(
@@ -483,7 +503,8 @@ class _FollowListState extends State<_FollowList> {
     final theme = FluentTheme.of(context);
     final id = account['account_id'] as int? ?? 0;
     final type = account['type_code'] as String?;
-    final name = accountName(account);
+    final isSelf = account['is_self'] == true;
+    final name = isSelf ? UiText.t(context, 'Kamu') : accountName(account);
     final handle = '${account['handle'] ?? ''}';
     final typeLabel = businessTypeName(
       context,
