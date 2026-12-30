@@ -277,6 +277,8 @@ class _AttachmentSheetState extends State<AttachmentSheet>
           UiText.t(context, 'File')),
       ('poll', FluentIcons.bar_chart_vertical, context.sekitar.warningStrong,
           UiText.t(context, 'Poll')),
+      ('code', FluentIcons.code, context.sekitar.accent,
+          UiText.t(context, 'Kode')),
       ('sticker', FluentIcons.emoji, context.sekitar.accent,
           UiText.t(context, 'Stiker')),
       ('gif', FluentIcons.gif, context.sekitar.accent, 'GIF'),

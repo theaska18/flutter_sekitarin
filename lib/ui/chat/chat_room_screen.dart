@@ -32,6 +32,8 @@ import '../../services/location_service.dart';
 import '../../services/media_opener.dart';
 import '../../services/message_sound.dart';
 import '../../services/custom_gif_store.dart';
+import '../../services/link_preview_service.dart';
+import '../../services/code_block_parser.dart';
 import '../../state/auth_store.dart';
 import '../../state/chat_cache.dart';
 import 'attachment_sheet.dart';
@@ -53,6 +55,9 @@ import '../widgets/countdown_text.dart';
 import '../widgets/price_offer_dialog.dart';
 import '../widgets/message_ticks.dart';
 import '../widgets/highlight_text.dart';
+import '../widgets/link_preview_card.dart';
+import '../widgets/code_block_card.dart';
+import 'code_composer_sheet.dart';
 import '../widgets/block_account_action.dart';
 import '../widgets/report_account_dialog.dart';
 import '../business/chat_order_screen.dart';
@@ -3395,6 +3400,20 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
+  Future<void> _sendCodeBlock() async {
+    final data = await showAppSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const CodeComposerSheet(),
+    );
+    if (data == null || !mounted) return;
+    final language = '${data['language'] ?? ''}'.trim();
+    final code = '${data['code'] ?? ''}'.trim();
+    if (code.isEmpty) return;
+    _message.text = '```' '$language\n$code\n' '```';
+    await _send();
+  }
+
   Future<void> _sendGif() async {
     final selected = await showAppSheet<_GifPickResult>(
       context: context,
@@ -4380,6 +4399,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       await _sendContactCard();
     } else if (action == 'poll') {
       await _createPoll();
+    } else if (action == 'code') {
+      await _sendCodeBlock();
     } else if (action == 'sticker') {
       await _sendSticker();
     } else if (action == 'gif') {
@@ -8922,21 +8943,81 @@ class _MessageBubble extends StatelessWidget {
                 : () => onAddContact!(handleKey, account),
           );
         } else {
-          content = HighlightText(
-            effective,
-            query: searchQuery ?? '',
-            style: TextStyle(
-              color: bubbleTextColor,
-              fontSize: 14.5,
-              height: 1.35,
-            ),
-            highlightStyle: TextStyle(
-              fontWeight: FontWeight.w800,
-              color: mine ? bubbleTextColor : scheme.primary,
-              backgroundColor: (mine ? bubbleTextColor : scheme.primary)
-                  .withValues(alpha: mine ? 0.22 : 0.14),
-            ),
-          );
+          final segments = parseCodeSegments(effective);
+          final hasCode = segments.any((segment) => segment.isCode);
+          if (hasCode) {
+            metaBelow = true;
+            content = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final segment in segments)
+                  if (segment.isCode)
+                    CodeBlockCard(
+                      code: segment.text,
+                      language: segment.language,
+                      color: bubbleTextColor,
+                      dark: dark,
+                    )
+                  else if (segment.text.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: HighlightText(
+                        segment.text.trim(),
+                        query: searchQuery ?? '',
+                        style: TextStyle(
+                          color: bubbleTextColor,
+                          fontSize: 14.5,
+                          height: 1.35,
+                        ),
+                        highlightStyle: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: mine ? bubbleTextColor : scheme.primary,
+                          backgroundColor:
+                              (mine ? bubbleTextColor : scheme.primary)
+                                  .withValues(alpha: mine ? 0.22 : 0.14),
+                        ),
+                      ),
+                    ),
+              ],
+            );
+          } else {
+            final textContent = HighlightText(
+              effective,
+              query: searchQuery ?? '',
+              style: TextStyle(
+                color: bubbleTextColor,
+                fontSize: 14.5,
+                height: 1.35,
+              ),
+              highlightStyle: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: mine ? bubbleTextColor : scheme.primary,
+                backgroundColor: (mine ? bubbleTextColor : scheme.primary)
+                    .withValues(alpha: mine ? 0.22 : 0.14),
+              ),
+            );
+            final link = E2eeService.isEncrypted(rawBody)
+                ? null
+                : firstLinkInText(effective);
+            if (link != null) {
+              metaBelow = true;
+              content = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  textContent,
+                  LinkPreviewCard(
+                    url: link,
+                    color: bubbleTextColor,
+                    dark: dark,
+                  ),
+                ],
+              );
+            } else {
+              content = textContent;
+            }
+          }
         }
       }
     }
