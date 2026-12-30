@@ -141,6 +141,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   int _nextLocalId = -1;
   bool _peerIsContact = true;
   bool _contactBusy = false;
+  final Map<String, Map<String, dynamic>> _contactAccountsByHandle = {};
+  final Map<String, Map<String, dynamic>> _resolvedAccountsByHandle = {};
+  final Set<String> _lookupContactPending = {};
+  final Set<String> _addingContactHandles = {};
   bool _paused = false;
   bool _pinned = false;
   bool _muted = false;
@@ -4351,22 +4355,94 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   Future<void> _loadContactState() async {
     final peer = widget.conversation['peer'];
-    if (peer is! Map) return;
-    final accountId = peer['account_id'];
-    if (accountId is! int) return;
+    final accountId = peer is Map ? peer['account_id'] : null;
     try {
       final data = await context.read<AuthStore>().api.get('contacts');
       final contacts = data is Map && data['data'] is List
           ? (data['data'] as List).whereType<Map>()
           : const <Map>[];
-      final isContact = contacts.any((item) => item['account_id'] == accountId);
+      final byHandle = <String, Map<String, dynamic>>{};
+      for (final item in contacts) {
+        final raw = item['account'] is Map
+            ? Map<String, dynamic>.from(item['account'] as Map)
+            : Map<String, dynamic>.from(item);
+        final handle = '${raw['handle'] ?? ''}'.trim().toLowerCase();
+        if (handle.isEmpty) continue;
+        byHandle[handle] = raw;
+      }
+      final isContact = accountId is int &&
+          contacts.any((item) => item['account_id'] == accountId);
       if (!mounted) return;
       setState(() {
-        _peerAccountId = accountId;
-        _peerIsContact = isContact;
+        _contactAccountsByHandle
+          ..clear()
+          ..addAll(byHandle);
+        if (accountId is int) {
+          _peerAccountId = accountId;
+          _peerIsContact = isContact;
+        }
       });
     } catch (_) {
       // Contact state is best-effort.
+    }
+  }
+
+  Future<void> _resolveContactHandle(String handle) async {
+    final key = handle.trim().toLowerCase();
+    if (key.isEmpty) return;
+    if (_contactAccountsByHandle.containsKey(key) ||
+        _resolvedAccountsByHandle.containsKey(key) ||
+        _lookupContactPending.contains(key)) {
+      return;
+    }
+    _lookupContactPending.add(key);
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'accounts/lookup',
+            query: {'handle': key},
+          );
+      final account = data is Map && data['account'] is Map
+          ? Map<String, dynamic>.from(data['account'] as Map)
+          : null;
+      if (!mounted) return;
+      if (account != null) {
+        setState(() => _resolvedAccountsByHandle[key] = account);
+      }
+    } catch (_) {
+      // Unknown/deleted accounts keep the fallback initials card.
+    } finally {
+      _lookupContactPending.remove(key);
+    }
+  }
+
+  Future<void> _addContactByHandle(
+    String handle,
+    Map<String, dynamic> account,
+  ) async {
+    final key = handle.trim().toLowerCase();
+    final accountId = account['account_id'];
+    if (key.isEmpty ||
+        accountId is! int ||
+        _addingContactHandles.contains(key)) {
+      return;
+    }
+    setState(() => _addingContactHandles.add(key));
+    try {
+      await context.read<AuthStore>().api.post('contacts', {
+        'account_id': accountId,
+      });
+      if (!mounted) return;
+      setState(() {
+        _contactAccountsByHandle[key] = account;
+        _addingContactHandles.remove(key);
+        if (_peerAccountId == accountId) _peerIsContact = true;
+      });
+      showAppToast(context, UiText.t(context, 'Kontak ditambahkan.'));
+    } catch (error) {
+      if (mounted) {
+        setState(() => _addingContactHandles.remove(key));
+        showErrorSnack(context, error);
+      }
     }
   }
 
@@ -5751,6 +5827,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   onLocationTap: _showLocationPreview,
                   onLocationDirections: _directionsFromLocation,
                   onPollVote: _votePoll,
+                  contactAccounts: _contactAccountsByHandle,
+                  resolvedContacts: _resolvedAccountsByHandle,
+                  addingContacts: _addingContactHandles,
+                  onLookupContact: _resolveContactHandle,
+                  onAddContact: _addContactByHandle,
                   senderName: mine
                       ? null
                       : _memberNames[message['sender_user_id'] as int?],
@@ -8017,6 +8098,11 @@ class _MessageBubble extends StatelessWidget {
     this.onLocationTap,
     this.onLocationDirections,
     this.onPollVote,
+    this.contactAccounts = const {},
+    this.resolvedContacts = const {},
+    this.addingContacts = const {},
+    this.onLookupContact,
+    this.onAddContact,
   });
 
   final Map<String, dynamic> message;
@@ -8032,6 +8118,11 @@ class _MessageBubble extends StatelessWidget {
   final ValueChanged<Map>? onLocationDirections;
   final void Function(Map<String, dynamic> message, int optionIndex)?
       onPollVote;
+  final Map<String, Map<String, dynamic>> contactAccounts;
+  final Map<String, Map<String, dynamic>> resolvedContacts;
+  final Set<String> addingContacts;
+  final ValueChanged<String>? onLookupContact;
+  final Future<void> Function(String, Map<String, dynamic>)? onAddContact;
 
   @override
   Widget build(BuildContext context) {
@@ -8348,11 +8439,28 @@ class _MessageBubble extends StatelessWidget {
       } else {
         final contactCard = parseContactCardBody(effective);
         if (contactCard != null) {
+          metaBelow = true;
+          final handleKey = contactCard['handle']!.toLowerCase();
+          final savedAccount = contactAccounts[handleKey];
+          final account = savedAccount ?? resolvedContacts[handleKey];
+          if (account == null && onLookupContact != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              onLookupContact!(handleKey);
+            });
+          }
           content = _ContactCardContent(
             name: contactCard['name']!,
             handle: '@${contactCard['handle']!}',
             color: bubbleTextColor,
             dark: dark,
+            token: token,
+            account: account,
+            isContact: savedAccount != null,
+            showAdd: !mine && savedAccount == null && account != null,
+            adding: addingContacts.contains(handleKey),
+            onAddContact: onAddContact == null || account == null
+                ? null
+                : () => onAddContact!(handleKey, account),
           );
         } else {
           content = Text(
@@ -8896,12 +9004,24 @@ class _ContactCardContent extends StatelessWidget {
     required this.handle,
     required this.color,
     required this.dark,
+    this.token,
+    this.account,
+    this.isContact = false,
+    this.showAdd = false,
+    this.adding = false,
+    this.onAddContact,
   });
 
   final String name;
   final String handle;
   final Color color;
   final bool dark;
+  final String? token;
+  final Map<String, dynamic>? account;
+  final bool isContact;
+  final bool showAdd;
+  final bool adding;
+  final VoidCallback? onAddContact;
 
   String _initials() {
     final parts = name
@@ -8923,13 +9043,33 @@ class _ContactCardContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final initials = _initials();
+    final fallbackAvatar = Container(
+      width: 32,
+      height: 32,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: dark ? 0.20 : 0.16),
+        shape: BoxShape.circle,
+      ),
+      child: initials.isEmpty
+          ? Icon(FluentIcons.contact, size: 17, color: color)
+          : Text(
+              initials,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                height: 1.1,
+                color: color,
+              ),
+            ),
+    );
     return Semantics(
       label: '${UiText.t(context, 'Kontak')}: $name $handle',
       child: ExcludeSemantics(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 205),
+          constraints: BoxConstraints(maxWidth: showAdd ? 236 : 205),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(8, 7, 10, 7),
+            padding: const EdgeInsets.fromLTRB(8, 6, 9, 6),
             decoration: BoxDecoration(
               color: color.withValues(alpha: dark ? 0.13 : 0.10),
               borderRadius: BorderRadius.circular(10),
@@ -8941,27 +9081,17 @@ class _ContactCardContent extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: dark ? 0.20 : 0.16),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: initials.isEmpty
-                      ? Icon(FluentIcons.contact, size: 18, color: color)
-                      : Text(
-                          initials,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            height: 1.1,
-                            color: color,
-                          ),
-                        ),
-                ),
-                const SizedBox(width: 8),
+                if (account != null)
+                  AccountTypeAvatar(
+                    account: account,
+                    radius: 16,
+                    token: token,
+                    showBadge: false,
+                    showStatusDot: true,
+                  )
+                else
+                  fallbackAvatar,
+                const SizedBox(width: 7),
                 Flexible(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -8972,7 +9102,7 @@ class _ContactCardContent extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           height: 1.2,
                           color: color,
@@ -8984,7 +9114,7 @@ class _ContactCardContent extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 11,
                           height: 1.2,
                           color: color.withValues(alpha: 0.76),
                         ),
@@ -8992,6 +9122,45 @@ class _ContactCardContent extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (showAdd && onAddContact != null) ...[
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    height: 28,
+                    child: FilledButton(
+                      style: ButtonStyle(
+                        padding: const WidgetStatePropertyAll(
+                          EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        shape: WidgetStatePropertyAll(
+                          RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                      onPressed: adding ? null : onAddContact,
+                      child: adding
+                          ? SizedBox(
+                              width: 12,
+                              height: 12,
+                              child: ProgressRing(strokeWidth: 2),
+                            )
+                          : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(FluentIcons.add, size: 12),
+                                const SizedBox(width: 3),
+                                Text(
+                                  UiText.t(context, 'Tambah'),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
