@@ -18,7 +18,6 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:record/record.dart';
-import 'package:just_audio/just_audio.dart';
 
 import '../../config.dart';
 import '../../core/api_exception.dart';
@@ -39,6 +38,9 @@ import '../../state/chat_cache.dart';
 import 'attachment_sheet.dart';
 import 'create_poll_screen.dart';
 import 'voice_waveform_bar.dart';
+import 'voice_note_bubble.dart';
+import 'e2ee_image.dart';
+import 'pinned_messages_sheet.dart';
 import 'message_reaction_bar.dart';
 import '../../services/e2ee_service.dart';
 import '../../state/chat_presence.dart';
@@ -2897,108 +2899,122 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
-  Future<void> _unpinMessage(int id) async {
+  Future<bool> _unpinMessage(int id) async {
     try {
       final data = await context.read<AuthStore>().api.post(
             'conversations/$_conversationId/pin-message',
             {'message_id': id, 'pinned': false},
             _sendAccountId?.toString(),
           );
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _applyPinnedResponse(data));
+      return true;
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
+      return false;
     }
   }
 
-  Future<void> _unpinAllMessages() async {
+  Future<bool> _unpinAllMessages() async {
     try {
       final data = await context.read<AuthStore>().api.post(
             'conversations/$_conversationId/pin-message',
             {'message_id': null},
             _sendAccountId?.toString(),
           );
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _applyPinnedResponse(data));
+      return true;
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
+      return false;
     }
   }
 
+  Future<Map<String, dynamic>?> _votePinnedPoll(
+    int messageId,
+    List<int> options,
+  ) async {
+    try {
+      final response = await context.read<AuthStore>().api.post(
+            'messages/$messageId/vote',
+            {'options': options},
+          );
+      final updated = response['poll'];
+      if (updated is Map) {
+        final poll = Map<String, dynamic>.from(updated);
+        if (mounted) {
+          setState(() {
+            for (final item in _pinnedMessages) {
+              if (item['message_id'] == messageId) {
+                item['poll'] = poll;
+              }
+            }
+            for (final message in _messages) {
+              if (message['message_id'] == messageId) {
+                message['poll'] = poll;
+              }
+            }
+          });
+        }
+        return poll;
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
+    return null;
+  }
+
   Future<void> _showPinnedList() async {
-    final scheme = _schemeOf(context);
-    await showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) => SafeArea(
-        top: false,
-        child: StatefulBuilder(
-          builder: (sheetContext, setSheetState) => SizedBox(
-            height: MediaQuery.sizeOf(sheetContext).height * 0.5,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${UiText.t(sheetContext, 'Pesan disematkan')} '
-                          '(${_pinnedMessages.length})',
-                          style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                      Button(
-                        onPressed: () async {
-                          Navigator.of(sheetContext).pop();
-                          await _unpinAllMessages();
-                        },
-                        child: Text(UiText.t(sheetContext, 'Lepas sematan')),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(size: 1),
-                Expanded(
-                  child: _pinnedMessages.isEmpty
-                      ? const SizedBox.shrink()
-                      : ListView.separated(
-                          itemCount: _pinnedMessages.length,
-                          separatorBuilder: (_, __) =>
-                              const Divider(size: 1),
-                          itemBuilder: (context, index) {
-                            final item = _pinnedMessages[index];
-                            final sender = '${item['sender_name'] ?? ''}';
-                            final preview = messagePreview(item);
-                            return ListTile(leading:
-                                  Icon(FluentIcons.pinned, color: scheme.primary), title: Text(
-                                sender.isNotEmpty
-                                    ? '$sender: $preview'
-                                    : preview,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 13),
-                              ), trailing: _iconBtn(tooltip: UiText.t(sheetContext, 'Lepas sematan'), icon: const Icon(FluentIcons.cancel, size: 18), onPressed: () async {
-                                  final id = item['message_id'];
-                                  if (id is! int) return;
-                                  await _unpinMessage(id);
-                                  if (sheetContext.mounted) {
-                                    setSheetState(() {});
-                                  }
-                                }));
-                          },
-                        ),
-                ),
-              ],
-            ),
-          ),
+    final size = MediaQuery.sizeOf(context);
+    final landscape = size.width > size.height;
+    final auth = context.read<AuthStore>();
+    final user = auth.user;
+    final peerRaw = widget.conversation['peer'];
+    final peer = peerRaw is Map ? peerRaw : null;
+    await showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      maxWidth: landscape ? 860 : 620,
+      builder: (sheetContext) => PinnedMessagesSheet(
+        messages: List<Map<String, dynamic>>.from(_pinnedMessages),
+        token: auth.api.accessToken,
+        currentUserId: (user?['user_id'] as num?)?.toInt(),
+        currentUserAvatarMediaId:
+            (user?['avatar_media_id'] as num?)?.toInt(),
+        peerAccountId: (peer?['account_id'] as num?)?.toInt(),
+        peerAvatarMediaId: (peer?['avatar_media_id'] as num?)?.toInt(),
+        onUnpin: _unpinMessage,
+        onUnpinAll: _unpinAllMessages,
+        onVotePoll: _votePinnedPoll,
+        contactAccounts: Map<String, Map<String, dynamic>>.from(
+          _contactAccountsByHandle,
         ),
-      ));
+        resolvedContacts: Map<String, Map<String, dynamic>>.from(
+          _resolvedAccountsByHandle,
+        ),
+        onLookupContact: _lookupContactForPinned,
+        onAddContact: _addContactForPinned,
+        onOpenLocation: (location) {
+          Navigator.of(sheetContext).pop();
+          Future<void>.delayed(const Duration(milliseconds: 180), () {
+            if (mounted) _showLocationPreview(location, false);
+          });
+        },
+      ),
+    );
   }
 
   Widget _pinnedBanner(BuildContext context) {
     if (_pinnedMessages.isEmpty) return const SizedBox.shrink();
     final scheme = _schemeOf(context);
     final m = _pinnedMessages.first;
-    final sender = '${m['sender_name'] ?? ''}';
+    final currentUserId =
+        (context.read<AuthStore>().user?['user_id'] as num?)?.toInt();
+    final senderIsMine = currentUserId != null &&
+        (m['sender_user_id'] as num?)?.toInt() == currentUserId;
+    final sender =
+        senderIsMine ? UiText.t(context, 'Kamu') : '${m['sender_name'] ?? ''}';
     final preview = messagePreview(m);
     final count = _pinnedMessages.length;
     return _Surface(color: scheme.surfaceContainerHigh, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _showPinnedList, child: Padding(
@@ -3032,7 +3048,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   ],
                 ),
               ),
-              _iconBtn(tooltip: UiText.t(context, 'Lepas sematan'), visualDensity: VisualDensity.compact, onPressed: _unpinAllMessages, icon: const Icon(FluentIcons.cancel, size: 18)),
+              _iconBtn(tooltip: UiText.t(context, 'Lepas sematan'), visualDensity: VisualDensity.compact, onPressed: () { _unpinAllMessages(); }, icon: const Icon(FluentIcons.cancel, size: 18)),
             ],
           ),
         )));
@@ -4913,6 +4929,38 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
+  Future<Map<String, dynamic>?> _lookupContactForPinned(String handle) async {
+    final key = handle.trim().toLowerCase();
+    if (key.isEmpty) return null;
+    final cached =
+        _contactAccountsByHandle[key] ?? _resolvedAccountsByHandle[key];
+    if (cached != null) return cached;
+    try {
+      final data = await context.read<AuthStore>().api.get(
+            'accounts/lookup',
+            query: {'handle': key},
+          );
+      final account = data is Map && data['account'] is Map
+          ? Map<String, dynamic>.from(data['account'] as Map)
+          : null;
+      if (account != null && mounted) {
+        setState(() => _resolvedAccountsByHandle[key] = account);
+      }
+      return account;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> _addContactForPinned(
+    String handle,
+    Map<String, dynamic> account,
+  ) async {
+    final key = handle.trim().toLowerCase();
+    await _addContactByHandle(handle, account);
+    return mounted && _contactAccountsByHandle.containsKey(key);
+  }
+
   Future<void> _addPeerContact() async {
     final accountId = _peerAccountId;
     if (accountId == null || _contactBusy) return;
@@ -5326,7 +5374,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                _VoiceNoteBubble(
+                                VoiceNoteBubble(
                                   mediaId: audio['media_id'] as int,
                                   token: token,
                                   color: scheme.primary,
@@ -6002,8 +6050,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
+                  color: FluentTheme.of(context)
+                      .resources
+                      .solidBackgroundFillColorBase,
                   borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.7),
+                    width: 0.6,
+                  ),
                 ),
                 child: Text(
                   label,
@@ -7982,10 +8036,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 10, vertical: 3),
                                         decoration: BoxDecoration(
-                                          color: _schemeOf(context)
-                                              .surfaceContainerHighest,
+                                          color: FluentTheme.of(context)
+                                              .resources
+                                              .solidBackgroundFillColorBase,
                                           borderRadius:
                                               BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: _schemeOf(context)
+                                                .outlineVariant
+                                                .withValues(alpha: 0.7),
+                                            width: 0.6,
+                                          ),
                                         ),
                                         child: Text(
                                           _stickyDayLabel!,
@@ -8689,7 +8750,7 @@ class _MessageBubble extends StatelessWidget {
       final rawAudioBody = '${message['body'] ?? ''}';
       final encryptedAudio = E2eeService.isEncryptedMedia(rawAudioBody);
       content = mediaId is int
-          ? _VoiceNoteBubble(
+          ? VoiceNoteBubble(
               mediaId: mediaId,
               token: token,
               color: bubbleTextColor,
@@ -9339,7 +9400,7 @@ class _ImageMessageBubble extends StatelessWidget {
           child: Stack(
             children: [
               E2eeService.isEncryptedMedia('${message['body'] ?? ''}')
-                  ? _E2eeImage(
+                  ? E2eeImage(
                       mediaId: mediaId,
                       headers: headers,
                       conversationId: conversationId,
@@ -9455,7 +9516,7 @@ class _ImageGridBubble extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               E2eeService.isEncryptedMedia('${message['body'] ?? ''}')
-                  ? _E2eeImage(
+                  ? E2eeImage(
                       mediaId: mediaId,
                       headers: headers,
                       conversationId: conversationId,
@@ -10278,360 +10339,6 @@ class _GroupCallBanner extends StatelessWidget {
 /// account, mirroring the driver broadcast order card.
 /// Chat order card for an automatic driver job; refreshes its status while the
 /// conversation stays open so it does not show the status at creation time.
-const List<double> _fallbackVoiceBars = [
-  0.35, 0.55, 0.42, 0.68, 0.5, 0.3, 0.62, 0.48,
-  0.7, 0.38, 0.56, 0.44, 0.64, 0.33, 0.58, 0.46,
-  0.72, 0.4, 0.52, 0.36, 0.6, 0.45, 0.66, 0.34,
-  0.5, 0.42, 0.58, 0.38,
-];
-
-final ValueNotifier<int?> _activeVoiceMediaId = ValueNotifier<int?>(null);
-
-class _VoiceNoteBubble extends StatefulWidget {
-  const _VoiceNoteBubble({
-    required this.mediaId,
-    required this.token,
-    required this.color,
-    this.waveform = const [],
-    this.e2eeConversationId,
-  });
-
-  final int mediaId;
-  final String? token;
-  final Color color;
-  final List<int> waveform;
-  final int? e2eeConversationId;
-
-  @override
-  State<_VoiceNoteBubble> createState() => _VoiceNoteBubbleState();
-}
-
-class _VoiceNoteBubbleState extends State<_VoiceNoteBubble> {
-  final AudioPlayer _player = AudioPlayer();
-  StreamSubscription<PlayerState>? _stateSub;
-  bool _loading = false;
-  bool _playing = false;
-  Duration _position = Duration.zero;
-  Duration _duration = Duration.zero;
-  StreamSubscription<Duration>? _posSub;
-
-  @override
-  void initState() {
-    super.initState();
-    _activeVoiceMediaId.addListener(_onActiveChanged);
-  }
-
-  void _onActiveChanged() {
-    if (!mounted) return;
-    if (_activeVoiceMediaId.value != widget.mediaId && _playing) {
-      _player.pause();
-      setState(() => _playing = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    _activeVoiceMediaId.removeListener(_onActiveChanged);
-    if (_activeVoiceMediaId.value == widget.mediaId) {
-      _activeVoiceMediaId.value = null;
-    }
-    _stateSub?.cancel();
-    _posSub?.cancel();
-    _player.dispose();
-    super.dispose();
-  }
-
-  Future<void> _toggle() async {
-    if (_loading) return;
-    try {
-      if (_playing) {
-        await _player.pause();
-        if (_activeVoiceMediaId.value == widget.mediaId) {
-          _activeVoiceMediaId.value = null;
-        }
-        if (mounted) setState(() => _playing = false);
-        return;
-      }
-      if (_activeVoiceMediaId.value != widget.mediaId) {
-        _activeVoiceMediaId.value = widget.mediaId;
-      }
-      if (_duration <= Duration.zero) {
-        setState(() => _loading = true);
-        final token = widget.token;
-        if (widget.e2eeConversationId != null) {
-          final request = http.Request(
-            'GET',
-            Uri.parse(AppConfig.absoluteUrl('/api/v1/media/${widget.mediaId}')),
-          );
-          if (token != null && token.isNotEmpty) {
-            request.headers['Authorization'] = 'Bearer $token';
-          }
-          final response = await request.send();
-          if (response.statusCode != 200) {
-            throw Exception('Media tidak dapat diputar.');
-          }
-          final encrypted = await response.stream.toBytes();
-          final decrypted = E2eeService.decryptBytes(
-              widget.e2eeConversationId!, encrypted);
-          if (decrypted == null) {
-            throw Exception('Kunci rahasia diperlukan untuk membuka media ini.');
-          }
-          final dir = await getTemporaryDirectory();
-          final file = File('${dir.path}/voice_${widget.mediaId}.m4a');
-          await file.writeAsBytes(decrypted, flush: true);
-          await _player.setFilePath(file.path);
-        } else {
-          await _player.setUrl(
-            AppConfig.absoluteUrl('/api/v1/media/${widget.mediaId}'),
-            headers: token == null || token.isEmpty
-                ? null
-                : {'Authorization': 'Bearer $token'},
-          );
-        }
-        _posSub?.cancel();
-        _posSub = _player.positionStream.listen((pos) {
-          if (mounted) setState(() => _position = pos);
-        });
-        _stateSub?.cancel();
-        _stateSub = _player.playerStateStream.listen((state) {
-          if (!mounted) return;
-          if (state.processingState == ProcessingState.completed) {
-            if (_activeVoiceMediaId.value == widget.mediaId) {
-              _activeVoiceMediaId.value = null;
-            }
-            setState(() {
-              _playing = false;
-              _position = Duration.zero;
-            });
-            _player.seek(Duration.zero).then((_) => _player.pause());
-          }
-        });
-        if (mounted) {
-          setState(() {
-            _loading = false;
-            _duration = _player.duration ?? Duration.zero;
-          });
-        }
-      }
-      if (_player.processingState == ProcessingState.completed) {
-        await _player.seek(Duration.zero);
-      }
-      if (mounted) setState(() => _playing = true);
-      // play() completes only when playback ends; do not block the UI state.
-      unawaited(_player.play());
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          _playing = false;
-        });
-        showErrorSnack(
-            context, UiText.t(context, 'Media tidak dapat diputar.'));
-      }
-    }
-  }
-
-  void _seekTo(double ratio) {
-    final total = _duration.inMilliseconds;
-    if (total <= 0) return;
-    final clamped = ratio.clamp(0.0, 1.0);
-    final target = Duration(milliseconds: (total * clamped).round());
-    setState(() => _position = target);
-    _player.seek(target);
-  }
-
-  String _fmt(Duration value) {
-    final minutes = value.inMinutes;
-    final seconds = value.inSeconds % 60;
-    return '$minutes:${seconds.toString().padLeft(2, '0')}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final color = widget.color;
-    final dark = FluentTheme.of(context).brightness == Brightness.dark;
-    final size = MediaQuery.sizeOf(context);
-    final wide = size.width > size.height;
-    final waveWidth = wide ? 168.0 : 120.0;
-    final total = _duration.inMilliseconds;
-    final progress = total > 0
-        ? (_position.inMilliseconds / total).clamp(0.0, 1.0)
-        : 0.0;
-    final bars = widget.waveform.isEmpty
-        ? _fallbackVoiceBars
-        : widget.waveform.map((value) => value / 9.0).toList();
-    final timeLabel = () {
-      if (total > 0) return '${_fmt(_position)} / ${_fmt(_duration)}';
-      if (_duration > Duration.zero) return _fmt(_duration);
-      return UiText.t(context, 'Pesan suara');
-    }();
-    final playTooltip = _playing
-        ? UiText.t(context, 'Jeda')
-        : UiText.t(context, 'Putar');
-    final interactive = color.withValues(alpha: dark ? 0.16 : 0.14);
-
-    Widget playControl = _loading
-        ? SizedBox(
-            width: 34,
-            height: 34,
-            child: Center(
-              child: ProgressRing(strokeWidth: 2, activeColor: color),
-            ),
-          )
-        : Tooltip(
-            message: playTooltip,
-            child: IconButton(
-              iconButtonMode: IconButtonMode.small,
-              onPressed: _toggle,
-              style: ButtonStyle(
-                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-                backgroundColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.isPressed) {
-                    return color.withValues(alpha: dark ? 0.26 : 0.22);
-                  }
-                  if (states.isHovered || states.isFocused) {
-                    return interactive;
-                  }
-                  return Colors.transparent;
-                }),
-                foregroundColor: WidgetStatePropertyAll(color),
-                shape: WidgetStatePropertyAll(
-                  RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-              icon: Icon(
-                _playing ? FluentIcons.pause : FluentIcons.play_solid,
-                size: 22,
-              ),
-            ),
-          );
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(width: 34, height: 34, child: Center(child: playControl)),
-          const SizedBox(width: 4),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                timeLabel,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  height: 1.15,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Semantics(
-                slider: true,
-                label: UiText.t(context, 'Pesan suara'),
-                value: total > 0 ? timeLabel : null,
-                child: SizedBox(
-                  width: waveWidth,
-                  child: VoiceWaveformBar(
-                    values: bars,
-                    activeColor: color,
-                    inactiveColor: color.withValues(
-                      alpha: dark ? 0.34 : 0.3,
-                    ),
-                    progress: progress,
-                    height: 26,
-                    showPlayhead: _playing || _position > Duration.zero,
-                    onSeek: _seekTo,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Downloads and decrypts an E2EE image message in memory.
-class _E2eeImage extends StatefulWidget {
-  const _E2eeImage({
-    required this.mediaId,
-    required this.headers,
-    required this.conversationId,
-    this.width,
-    this.height,
-  });
-
-  final int mediaId;
-  final Map<String, String>? headers;
-  final int conversationId;
-  final double? width;
-  final double? height;
-
-  @override
-  State<_E2eeImage> createState() => _E2eeImageState();
-}
-
-class _E2eeImageState extends State<_E2eeImage> {
-  late Future<Uint8List?> _future = _load();
-
-  Future<Uint8List?> _load() async {
-    try {
-      final response = await http.get(
-        Uri.parse(AppConfig.absoluteUrl('/api/v1/media/${widget.mediaId}')),
-        headers: widget.headers,
-      ).timeout(const Duration(seconds: 30));
-      if (response.statusCode != 200) return null;
-      return E2eeService.decryptBytes(widget.conversationId, response.bodyBytes);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: widget.width,
-      height: widget.height,
-      child: FutureBuilder<Uint8List?>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: ProgressRing(strokeWidth: 2),
-              ),
-            );
-          }
-          final bytes = snapshot.data;
-          if (bytes == null) {
-            return Container(
-              color: const Color(0x1F000000),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.all(8),
-              child: const Icon(FluentIcons.lock, size: 22),
-            );
-          }
-          return Image.memory(
-            bytes,
-            width: widget.width,
-            height: widget.height,
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-          );
-        },
-      ),
-    );
-  }
-}
-
-
 class _ContactPickerSheet extends StatefulWidget {
   const _ContactPickerSheet({required this.contacts});
 

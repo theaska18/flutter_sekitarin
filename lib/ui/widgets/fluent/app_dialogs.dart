@@ -136,6 +136,7 @@ Future<T?> showAppSheet<T>({
   required WidgetBuilder builder,
   bool isScrollControlled = false,
   bool safeArea = true,
+  double? maxWidth,
 }) {
   return Navigator.of(context, rootNavigator: true).push<T>(
     _AppSheetRoute<T>(
@@ -153,7 +154,7 @@ Future<T?> showAppSheet<T>({
             ),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: 620,
+                maxWidth: maxWidth ?? 620,
                 maxHeight: size.height * 0.92,
               ),
               child: Container(

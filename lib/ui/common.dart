@@ -630,6 +630,7 @@ String messagePreview(Map<String, dynamic>? message) {
       }
       if (body.startsWith('sticker:')) return body.substring(8);
       if (body.startsWith('gif:')) return 'GIF';
+      if (body.trimLeft().startsWith('```')) return UiText.global('Kode');
       final contact = parseContactCardBody(body);
       if (contact != null) {
         return '${UiText.global('Kontak')}: ${contact['name']}';
