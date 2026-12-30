@@ -1399,15 +1399,90 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             final controller = TextEditingController();
             final now = DateTime.now();
             var when = now.add(const Duration(hours: 1));
-            final saved = await showAppDialog(context: context, builder: (dialogContext) {
-                return StatefulBuilder(
-                  builder: (dialogContext, setDialogState) => AppAlertDialog(title: Text(UiText.t(dialogContext, 'Jadwalkan pesan')), content: SingleChildScrollView(
+            String? dialogError;
+            final saved = await showAppDialog<bool>(
+              context: context,
+              builder: (dialogContext) => StatefulBuilder(
+                builder: (dialogContext, setDialogState) {
+                  final scheme = _schemeOf(dialogContext);
+                  final timeText =
+                      '${formatMediumDate(dialogContext, when)} · '
+                      '${_TimeValue.fromDateTime(when).format(dialogContext)}';
+                  final future = when.isAfter(DateTime.now());
+                  return AppAlertDialog(
+                    title: Row(
+                      children: [
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: scheme.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            FluentIcons.clock,
+                            size: 16,
+                            color: scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            UiText.t(dialogContext, 'Jadwalkan pesan'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    content: SingleChildScrollView(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(UiText.t(dialogContext, 'Pesan'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: controller, maxLines: 3)]),
+                          Text(
+                            UiText.t(dialogContext, 'Isi pesan'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          TextBox(
+                            controller: controller,
+                            maxLines: 3,
+                            minLines: 2,
+                            style: const TextStyle(fontSize: 13.5),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            onChanged: (_) {
+                              if (dialogError != null) {
+                                setDialogState(() => dialogError = null);
+                              } else {
+                                setDialogState(() {});
+                              }
+                            },
+                          ),
                           const SizedBox(height: 10),
-                          OutlinedButton(onPressed: () async {
+                          Text(
+                            UiText.t(dialogContext, 'Kirim pada'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          HoverButton(
+                            onPressed: () async {
                               final date = await _showFluentDatePicker(
                                 context: context,
                                 initialDate: when,
@@ -1421,28 +1496,143 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                               );
                               if (time == null) return;
                               setDialogState(() {
-                                when = DateTime(date.year, date.month, date.day,
-                                    time.hour, time.minute);
+                                when = DateTime(
+                                  date.year,
+                                  date.month,
+                                  date.day,
+                                  time.hour,
+                                  time.minute,
+                                );
+                                dialogError = null;
                               });
-                            }, child: _btnChild(const Icon(FluentIcons.calendar, size: 18), Text(
-                              '${UiText.t(dialogContext, 'Kirim pada')}: '
-                              '${formatMediumDate(dialogContext, when)} '
-                              '${_TimeValue.fromDateTime(when).format(dialogContext)}',
-                            ))),
+                            },
+                            builder: (context, states) {
+                              final hovered =
+                                  states.isHovered || states.isFocused;
+                              final pressed = states.isPressed;
+                              return AnimatedContainer(
+                                duration: const Duration(milliseconds: 120),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 9,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: pressed
+                                      ? scheme.surfaceContainerHighest
+                                      : hovered
+                                          ? scheme.surfaceContainerHighest
+                                          : scheme.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: hovered
+                                        ? scheme.primary.withValues(alpha: 0.35)
+                                        : scheme.outlineVariant,
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      FluentIcons.calendar,
+                                      size: 16,
+                                      color: scheme.primary,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        timeText,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: scheme.onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                    Icon(
+                                      FluentIcons.chevron_right,
+                                      size: 14,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                          if (!future || dialogError != null) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Icon(
+                                  FluentIcons.error_badge,
+                                  size: 14,
+                                  color: scheme.error,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    !future
+                                        ? UiText.t(
+                                            dialogContext,
+                                            'Waktu kirim harus di masa depan.',
+                                          )
+                                        : dialogError!,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: scheme.error,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
-                    ), actions: [
-                      Button(
-                        onPressed: () => Navigator.of(dialogContext).pop(false),
-                        child: Text(UiText.t(dialogContext, 'Batal')),
+                    ),
+                    actions: [
+                      SizedBox(
+                        height: 34,
+                        child: Button(
+                          style: _buttonStyle(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                            ),
+                          ),
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(false),
+                          child: Text(
+                            UiText.t(dialogContext, 'Batal'),
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ),
                       ),
-                      FilledButton(
-                        onPressed: () => Navigator.of(dialogContext).pop(true),
-                        child: Text(UiText.t(dialogContext, 'Jadwalkan')),
+                      SizedBox(
+                        height: 34,
+                        child: FilledButton(
+                          style: _buttonStyle(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                            ),
+                          ),
+                          onPressed:
+                              future && controller.text.trim().isNotEmpty
+                                  ? () => Navigator.of(dialogContext).pop(true)
+                                  : null,
+                          child: Text(
+                            UiText.t(dialogContext, 'Jadwalkan'),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ),
-                    ]),
-                );
-              });
+                    ],
+                  );
+                },
+              ),
+            );
             final text = controller.text.trim();
             controller.dispose();
             if (saved != true || text.isEmpty || !mounted) return;
@@ -1472,76 +1662,331 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           }
 
           final items = _scheduled;
-          return SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          final media = MediaQuery.sizeOf(sheetContext);
+          final landscape = media.width > media.height;
+          final scheme = _schemeOf(sheetContext);
+
+          Widget scheduleCard(Map<String, dynamic> item) {
+            final at = DateTime.tryParse('${item['send_at'] ?? ''}')?.toLocal();
+            final timeText = at == null
+                ? '${item['send_at'] ?? ''}'
+                : '${formatMediumDate(sheetContext, at)} '
+                    '${_TimeValue.fromDateTime(at).format(sheetContext)}';
+            return Container(
+              padding: const EdgeInsets.fromLTRB(9, 7, 4, 7),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: scheme.outlineVariant,
+                  width: 0.7,
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 12, 6),
-                    child: Row(
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      FluentIcons.clock,
+                      size: 15,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: Text(
-                            UiText.t(sheetContext, 'Pesan terjadwal'),
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        Text(
+                          '${item['body'] ?? ''}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            height: 1.2,
+                            color: scheme.onSurface,
                           ),
                         ),
-                        Button(onPressed: create, child: _btnChild(const Icon(FluentIcons.add, size: 18), Text(UiText.t(sheetContext, 'Buat jadwal')))),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Icon(
+                              FluentIcons.calendar,
+                              size: 11,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                timeText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
-                  const Divider(size: 1),
-                  if (items.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        UiText.t(sheetContext, 'Belum ada pesan terjadwal.'),
-                        textAlign: TextAlign.center,
-                      ),
-                    )
-                  else
-                    Flexible(
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: items.length,
-                        separatorBuilder: (_, __) => const Divider(size: 1),
-                        itemBuilder: (context, index) {
-                          final item = items[index];
-                          final at = DateTime.tryParse('${item['send_at'] ?? ''}')
-                              ?.toLocal();
-                          return ListTile(title: Text(
-                              '${item['body'] ?? ''}',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13),
-                            ), subtitle: Text(
-                              at == null
-                                  ? '${item['send_at'] ?? ''}'
-                                  : '${formatMediumDate(context, at)} ${_TimeValue.fromDateTime(at).format(context)}',
-                              style: const TextStyle(fontSize: 11),
-                            ), trailing: _iconBtn(tooltip: UiText.t(context, 'Batalkan'), icon: const Icon(FluentIcons.delete, size: 19), onPressed: () async {
-                                try {
-                                  await context.read<AuthStore>().api.delete(
-                                        'messages/scheduled/${item['scheduled_id']}',
-                                        accountId: _sendAccountId?.toString(),
-                                      );
-                                  await refresh();
-                                } catch (error) {
-                                  if (mounted) showErrorSnack(context, error);
-                                }
-                              }));
+                  const SizedBox(width: 2),
+                  SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: Tooltip(
+                      message: UiText.t(sheetContext, 'Batalkan'),
+                      child: IconButton(
+                        onPressed: () async {
+                          try {
+                            await context.read<AuthStore>().api.delete(
+                                  'messages/scheduled/${item['scheduled_id']}',
+                                  accountId: _sendAccountId?.toString(),
+                                );
+                            await refresh();
+                          } catch (error) {
+                            if (mounted) showErrorSnack(context, error);
+                          }
                         },
+                        style: ButtonStyle(
+                          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                          foregroundColor: WidgetStatePropertyAll(
+                            scheme.error,
+                          ),
+                          backgroundColor: WidgetStateProperty.resolveWith(
+                            (states) => states.isHovered || states.isPressed
+                                ? scheme.error.withValues(alpha: 0.10)
+                                : Colors.transparent,
+                          ),
+                          shape: WidgetStatePropertyAll(
+                            RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(FluentIcons.delete, size: 16),
                       ),
                     ),
-                  const SizedBox(height: 6),
+                  ),
                 ],
+              ),
+            );
+          }
+
+          return SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: media.height * (landscape ? 0.84 : 0.72),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 8, 7),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: scheme.primary.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              FluentIcons.clock,
+                              size: 16,
+                              color: scheme.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Text(
+                              UiText.t(sheetContext, 'Pesan terjadwal'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          if (items.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: scheme.primary.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${items.length}',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: scheme.primary,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(width: 6),
+                          SizedBox(
+                            height: 32,
+                            child: FilledButton(
+                              style: _buttonStyle(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                              ),
+                              onPressed: create,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(FluentIcons.add, size: 14),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    UiText.t(sheetContext, 'Buat jadwal'),
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          SizedBox(
+                            width: 34,
+                            height: 34,
+                            child: Tooltip(
+                              message: UiText.t(sheetContext, 'Tutup'),
+                              child: IconButton(
+                                onPressed: () =>
+                                    Navigator.of(sheetContext).pop(),
+                                style: const ButtonStyle(
+                                  padding:
+                                      WidgetStatePropertyAll(EdgeInsets.zero),
+                                ),
+                                icon: Icon(
+                                  FluentIcons.chrome_close,
+                                  size: 17,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(height: 0.5, color: scheme.outlineVariant),
+                    if (items.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 18, 24, 20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: scheme.primary.withValues(alpha: 0.10),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                FluentIcons.clock,
+                                size: 24,
+                                color: scheme.primary,
+                              ),
+                            ),
+                            const SizedBox(height: 9),
+                            Text(
+                              UiText.t(
+                                sheetContext,
+                                'Belum ada pesan terjadwal.',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              UiText.t(
+                                sheetContext,
+                                'Jadwalkan pesan agar terkirim otomatis nanti.',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final twoColumns = constraints.maxWidth >= 480 &&
+                                items.length >= 2;
+                            if (twoColumns) {
+                              return SingleChildScrollView(
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  8,
+                                  10,
+                                  4,
+                                ),
+                                child: GridView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  padding: EdgeInsets.zero,
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    mainAxisSpacing: 6,
+                                    crossAxisSpacing: 6,
+                                    mainAxisExtent: 74,
+                                  ),
+                                  itemCount: items.length,
+                                  itemBuilder: (context, index) =>
+                                      scheduleCard(items[index]),
+                                ),
+                              );
+                            }
+                            return ListView.separated(
+                              shrinkWrap: true,
+                              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                              itemCount: items.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 6),
+                              itemBuilder: (context, index) =>
+                                  scheduleCard(items[index]),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           );
