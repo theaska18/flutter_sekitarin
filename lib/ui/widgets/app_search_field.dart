@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/services.dart' show TextInputAction;
+
+import '../../l10n/ui_text.dart';
 
 /// Shared search field used by the chat list, call log and map so the filter
 /// text has exactly the same height, radius and typography everywhere.
@@ -60,52 +63,40 @@ class _AppSearchFieldState extends State<AppSearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(22),
-      borderSide: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.8)),
-    );
-    return TextField(
-      controller: widget.controller,
-      focusNode: _focus,
-      autofocus: widget.autofocus,
-      onChanged: widget.onChanged,
-      textInputAction: TextInputAction.search,
-      style: const TextStyle(fontSize: 13),
-      decoration: InputDecoration(
-        isDense: true,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        hintText: widget.hint,
-        hintStyle: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-        prefixIcon: _focused
+    final l10n = FluentLocalizations.of(context);
+    return SizedBox(
+      height: 38,
+      child: TextBox(
+        controller: widget.controller,
+        focusNode: _focus,
+        autofocus: widget.autofocus,
+        onChanged: widget.onChanged,
+        textInputAction: TextInputAction.search,
+        style: const TextStyle(fontSize: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        placeholder: widget.hint,
+        placeholderStyle: TextStyle(
+          fontSize: 13,
+          color: FluentTheme.of(context).resources.textFillColorSecondary,
+        ),
+        prefix: _focused
             ? IconButton(
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.arrow_back, size: 19),
                 onPressed: () => _focus.unfocus(),
+                icon: Tooltip(
+                  message: l10n.backButtonTooltip,
+                  child: const Icon(FluentIcons.back, size: 17),
+                ),
               )
-            : const Icon(Icons.search, size: 18),
-        prefixIconConstraints:
-            const BoxConstraints(minWidth: 38, minHeight: 36),
-        suffixIcon: widget.showClear
+            : const Icon(FluentIcons.search, size: 16),
+        suffix: widget.showClear
             ? IconButton(
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.close, size: 17),
-                tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
                 onPressed: widget.onClear,
+                icon: Tooltip(
+                  message: UiText.t(context, 'Hapus'),
+                  child: Icon(FluentIcons.clear, size: 15),
+                ),
               )
             : null,
-        border: border,
-        enabledBorder: border,
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
-          borderSide: BorderSide(color: scheme.primary, width: 1.5),
-        ),
-        filled: true,
-        fillColor: scheme.surface,
       ),
     );
   }

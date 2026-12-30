@@ -1,7 +1,7 @@
 import 'dart:io';
 
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 
 /// Shows a local image path on mobile and a blob URL on Flutter web.
 class LocalImage extends StatelessWidget {

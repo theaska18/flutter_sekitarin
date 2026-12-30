@@ -1,6 +1,7 @@
 import 'dart:ui' show FontVariation;
 
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
+
 import '../theme.dart';
 
 /// ByDerr wordmark: the blue app icon next to the app name.
@@ -17,7 +18,7 @@ class ByderrLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = FluentTheme.of(context);
     final radius = height * 0.24;
     final mark = Container(
       width: height,
@@ -52,13 +53,13 @@ class ByderrLogo extends StatelessWidget {
         SizedBox(width: height * 0.3),
         Text(
           'ByDerr',
-          style: theme.textTheme.titleLarge?.copyWith(
+          style: TextStyle(
             fontSize: height * 0.72,
             fontWeight: FontWeight.w800,
             fontFamily: 'ByDerrBrand',
             fontVariations: const [FontVariation('wght', 800)],
             letterSpacing: -0.6,
-            color: theme.colorScheme.onSurface,
+            color: theme.resources.textFillColorPrimary,
           ),
         ),
         SizedBox(width: height * 0.16),

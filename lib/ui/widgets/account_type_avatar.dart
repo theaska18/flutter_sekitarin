@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 
 import '../common.dart';
-import 'account_avatar.dart';
 import '../theme.dart';
+import 'account_avatar.dart';
 
 /// Account avatar with a small badge for non-personal accounts showing the
 /// account type (driver car, warung, restaurant, etc.) and an optional
@@ -38,6 +38,8 @@ class AccountTypeAvatar extends StatelessWidget {
         : account?['is_online'] == true;
     final verified = account?['verified'] == true;
     final busy = account?['order_busy'] == true;
+    final palette = context.sekitar;
+    final borderColor = FluentTheme.of(context).micaBackgroundColor;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -45,7 +47,7 @@ class AccountTypeAvatar extends StatelessWidget {
           decoration: busy
               ? BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: context.sekitar.danger, width: 2),
+                  border: Border.all(color: palette.danger, width: 2),
                 )
               : null,
           child: AccountAvatar(
@@ -66,15 +68,12 @@ class AccountTypeAvatar extends StatelessWidget {
               padding: EdgeInsets.all(radius * 0.1 + 0.8),
               decoration: BoxDecoration(
                 color: busy
-                    ? context.sekitar.danger
+                    ? palette.danger
                     : verified
-                        ? context.sekitar.success
-                        : context.sekitar.info,
+                        ? palette.success
+                        : palette.info,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.surface,
-                  width: 1.5,
-                ),
+                border: Border.all(color: borderColor, width: 1.5),
               ),
               child: Icon(
                 typeIcon(type),
@@ -92,15 +91,12 @@ class AccountTypeAvatar extends StatelessWidget {
               height: radius * 0.6,
               decoration: BoxDecoration(
                 color: busy
-                    ? context.sekitar.danger
+                    ? palette.danger
                     : active
-                        ? context.sekitar.success
-                        : context.sekitar.muted,
+                        ? palette.success
+                        : palette.muted,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.surface,
-                  width: 1.5,
-                ),
+                border: Border.all(color: borderColor, width: 1.5),
               ),
             ),
           ),

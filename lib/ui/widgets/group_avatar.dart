@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 
+import '../theme.dart';
 import 'account_avatar.dart';
 
 /// Group avatar with a small group badge so group chats are visually marked,
@@ -20,7 +21,8 @@ class GroupAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.sekitar;
+    final surface = FluentTheme.of(context).micaBackgroundColor;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -28,9 +30,9 @@ class GroupAvatar extends StatelessWidget {
           account: {'avatar_media_id': mediaId},
           radius: radius,
           token: token,
-          fallbackIcon: Icons.groups,
-          backgroundColor: scheme.tertiaryContainer,
-          foregroundColor: scheme.onTertiaryContainer,
+          fallbackIcon: FluentIcons.people,
+          backgroundColor: palette.accent.withValues(alpha: 0.18),
+          foregroundColor: palette.accent,
         ),
         if (showBadge)
           Positioned(
@@ -39,17 +41,17 @@ class GroupAvatar extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.all(radius * 0.12),
               decoration: BoxDecoration(
-                color: scheme.primary,
+                color: palette.info,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: scheme.surface,
+                  color: surface,
                   width: radius * 0.08,
                 ),
               ),
               child: Icon(
-                Icons.groups,
+                FluentIcons.people,
                 size: radius * 0.44,
-                color: scheme.onPrimary,
+                color: palette.info.basedOnLuminance(),
               ),
             ),
           ),

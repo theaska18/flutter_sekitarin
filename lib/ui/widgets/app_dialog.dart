@@ -1,61 +1,20 @@
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 
-/// Scopes compact, pill-shaped action buttons to dialog prompts.
+import '../theme.dart';
+import 'fluent/app_dialogs.dart';
+
+/// Legacy wrapper kept for call sites; Fluent dialogs already carry their own
+/// compact button styling.
 class AppDialogTheme extends StatelessWidget {
   const AppDialogTheme({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final base = Theme.of(context);
-    return Theme(
-      data: base.copyWith(
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            shape: const StadiumBorder(),
-            textStyle: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            shape: const StadiumBorder(),
-            textStyle: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        textButtonTheme: TextButtonThemeData(
-          style: TextButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            shape: const StadiumBorder(),
-            textStyle: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        inputDecorationTheme: base.inputDecorationTheme.copyWith(
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          constraints: const BoxConstraints(minHeight: 40),
-        ),
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => child;
 }
 
-/// App-wide [AlertDialog] wrapper with consistent prompt styling and actions.
+/// App-wide dialog wrapper with consistent Fluent prompt styling and actions.
 class AppAlertDialog extends StatelessWidget {
   const AppAlertDialog({
     super.key,
@@ -74,21 +33,31 @@ class AppAlertDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppDialogTheme(
-      child: AlertDialog(
-        title: title,
-        content: content,
-        actions: actions,
-        actionsPadding:
-            actionsPadding ?? const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        contentPadding:
-            contentPadding ?? const EdgeInsets.fromLTRB(18, 0, 18, 8),
-      ),
+    return AppDialog(
+      title: title,
+      content: content == null
+          ? null
+          : Padding(
+              padding: contentPadding ?? const EdgeInsets.only(bottom: 4),
+              child: content,
+            ),
+      actions: [
+        if (actions != null)
+          Padding(
+            padding: actionsPadding ?? EdgeInsets.zero,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 6,
+              children: actions!,
+            ),
+          ),
+      ],
     );
   }
 }
 
-/// Destructive primary action for confirmation prompts (error-toned pill).
+/// Destructive primary action for confirmation prompts (error-toned button).
 class AppDangerButton extends StatelessWidget {
   const AppDangerButton({
     super.key,
@@ -101,12 +70,17 @@ class AppDangerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.sekitar;
     return FilledButton(
-      style: FilledButton.styleFrom(
-        backgroundColor: scheme.error,
-        foregroundColor: scheme.onError,
-        shape: const StadiumBorder(),
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.isDisabled
+              ? palette.danger.withValues(alpha: 0.4)
+              : palette.danger,
+        ),
+        foregroundColor: WidgetStatePropertyAll(
+          palette.danger.basedOnLuminance(),
+        ),
       ),
       onPressed: onPressed,
       child: child,
