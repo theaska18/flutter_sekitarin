@@ -297,7 +297,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       padding: landscape
           ? const EdgeInsets.fromLTRB(10, 6, 8, 6)
-          : const EdgeInsets.fromLTRB(12, 10, 8, 8),
+          : const EdgeInsets.fromLTRB(10, 8, 8, 6),
       decoration: BoxDecoration(
         color: tone.bg,
         borderRadius: BorderRadius.circular(5),
@@ -515,7 +515,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                     : null,
               ),
               clipBehavior: Clip.antiAlias,
-              padding: const EdgeInsets.all(3),
+              padding: const EdgeInsets.all(2),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final tabs = <Widget>[
@@ -1135,7 +1135,7 @@ class _BusinessTab extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: SizedBox(
-            height: 40,
+            height: 36,
             child: Stack(
               fit: StackFit.expand,
               clipBehavior: Clip.none,
@@ -4746,13 +4746,14 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
       selected: _filter,
       elevated: _filterElevated,
       fontSize: 12,
+      compact: true,
       onChanged: (value) => setState(() => _filter = value),
     );
   }
 
   Widget _floatingFilters() {
     return Positioned(
-      top: 56,
+      top: 50,
       left: 12,
       right: 12,
       child: Align(
@@ -4768,7 +4769,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   double _topInset(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
     final extra = ((scale - 1).clamp(0.0, 1.5)) * 28.0;
-    return 112.0 + extra;
+    return 96.0 + extra;
   }
 
   Widget _searchActionButton({
@@ -4816,7 +4817,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   Widget _searchRow(BuildContext context) {
     final businesses = _businessAccounts(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
       child: Row(
         children: [
           Expanded(
@@ -5954,7 +5955,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   : (businessName.isNotEmpty ? businessName : code),
               subtitle: customerHandle.isNotEmpty
                   ? '@$customerHandle'
-                  : '$code · ${orderTypeLabel(type)}',
+                  : orderTypeLabel(type),
               price: formatMoney('${order['currency'] ?? 'IDR'}', total),
               priceColor: cancelled ? scheme.error : scheme.primary,
               strike: cancelled,

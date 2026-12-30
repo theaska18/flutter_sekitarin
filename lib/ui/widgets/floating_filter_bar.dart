@@ -13,6 +13,7 @@ class FloatingFilterBar extends StatelessWidget {
     this.fontSize = 11,
     this.fitWidth = false,
     this.icons,
+    this.compact = false,
   });
 
   final Map<String, String> items;
@@ -28,6 +29,9 @@ class FloatingFilterBar extends StatelessWidget {
   /// When true the bar hugs its labels (with a minimum comfortable width)
   /// instead of stretching across the whole available width.
   final bool fitWidth;
+
+  /// Slightly shorter rows (36 dp) for dense screens; default keeps 44 dp.
+  final bool compact;
 
   Widget _item(
     BuildContext context,
@@ -60,17 +64,17 @@ class FloatingFilterBar extends StatelessWidget {
       child: HoverButton(
         onPressed: () => onChanged(key),
         builder: (context, states) => ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: BoxConstraints(minHeight: compact ? 36 : 44),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOut,
             padding: EdgeInsets.symmetric(
-              vertical: 11,
+              vertical: compact ? 7 : 11,
               horizontal: fitWidth ? 12 : 0,
             ),
             decoration: BoxDecoration(
               color: selectedItem ? selectedBg : Colors.transparent,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(compact ? 10 : 18),
             ),
             child: Center(
               widthFactor: 1,
@@ -140,7 +144,7 @@ class FloatingFilterBar extends StatelessWidget {
         return Container(
           decoration: BoxDecoration(
             color: surface.withValues(alpha: 0.66),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(compact ? 12 : 20),
             border: Border.all(color: border.withValues(alpha: 0.6)),
             boxShadow: elevated
                 ? [
