@@ -21,6 +21,12 @@ Termasuk:
   bottom sheet, toast/snackbar, ikon, tombol, input, kartu, navigasi utama,
   layar auth, chat, peta/rute, feed, profil, setelan, bisnis, order, live,
   panggilan, dan layar pendukung.
+- **UI native di luar Flutter** yang termasuk dalam lingkup: CallKit incoming
+  call (plugin vendored `packages/flutter_callkit_incoming`), notifikasi
+  Android/channel/ikon, tray/menu/notifier/window chrome desktop
+  (`lib/services/desktop_shell*`, `desktop_notifier*`), serta permukaan
+  splash/launcher (ikon launcher tetap aset brand ByDerr; background/theme
+  splash/window mengikuti Fluent).
 - Migrasi import dari `package:flutter/material.dart` ke
   `package:fluent_ui/fluent_ui.dart` (dan `material_ui` hanya bila diperlukan
   oleh `dynamic_color` 2.x).
@@ -32,6 +38,9 @@ Tidak termasuk:
 - Migrasi state management/navigasi ke Riverpod/Bloc/GoRouter; tetap
   Provider + StatefulWidget + Navigator.
 - Mengganti font/aset brand **ByDerr** atau ikon 3D floating order/rute.
+- Pengujian visual penuh di semua platform desktop/Web; platform selain
+  Android hanya wajib tetap terkompilasi/kompatibel (Android adalah target
+  verifikasi utama).
 
 ## Keputusan yang sudah diambil
 
@@ -49,11 +58,20 @@ Tidak termasuk:
   lewat InheritedWidget/scope `SekitarPaletteScope` dengan getter
   `context.sekitar` yang kompatibel dengan pemakaian sekarang.
 - **Navigasi akar**: `Navigator` tetap; route memakai `FluentPageRoute`.
+- **Pola interaksi**: pola Material tanpa padanan Fluent boleh diganti pola
+  Fluent yang setara, bukan dipertahankan 1:1. Contoh: swipe-to-delete ->
+  mode pilih + `CommandBar`; pull-to-refresh -> tombol/CommandBar refresh;
+  FAB geser -> tombol aksi Fluent; `MaterialBanner` -> `InfoBar`; action sheet
+  -> `ContentDialog`/`MenuFlyout`; filter chip -> `ToggleButton`/`ComboBox`/
+  `MenuFlyout`; date/time picker -> `DatePicker`/`TimePicker` Fluent.
+- **Geometri**: default Fluent 2/WinUI menang saat bertabrakan dengan aturan
+  compact lama. Ukuran kontrol, `PageHeader`/`CommandBar`, dialog, dan layout
+  mengikuti standar Fluent; adaptor tidak memaksa geometri material lama.
 - **Shell utama**:
   - Tablet/desktop (>=700 dp): `NavigationView`/`NavigationPane` Fluent.
   - HP: bottom command bar Fluent kustom (5 tujuan yang sama: Chat, Peta,
-    Bisnis kondisional, Post, Profil) dengan target sentuh >=44 dp, badge tetap
-    ada; bukan `NavigationBar` Material.
+    Bisnis kondisional, Post, Profil) dengan ukuran/target sentuh mengikuti
+    standar Fluent; badge tetap ada; bukan `NavigationBar` Material.
   - Layout dua panel chat tablet >=980 dp dipertahankan.
 - **Komponen bersama**: dibuat lapisan adaptor di `lib/ui/widgets/fluent/` agar
   layar tidak menulis API Fluent berulang dan tetap konsisten:
@@ -76,7 +94,8 @@ Tidak termasuk:
 - **Bentuk & tipografi Fluent 2**: radius tombol 4, input 4, kartu/dialog 8,
   surface mengikuti `FluentThemeData`; tipografi default Fluent (Segoe UI
   Variable dengan fallback sistem), `ByDerrBrand` tetap untuk wordmark.
-  Layout tetap compact (target sentuh >=44 dp, tidak ada padding berlebihan).
+  Ukuran/padding mengikuti default Fluent; tetap menjaga tidak ada overflow di
+  layar sempit dan dukungan keyboard/safe-area.
 - **Layar khusus tetap mempertahankan warna fixed** yang sudah disepakati:
   overlay gelap panggilan/live, struk thermal monokrom, label/marker peta,
   viewer foto hitam. Kontrol di atasnya memakai ikon/tombol Fluent.
@@ -152,3 +171,18 @@ Tidak termasuk:
 - Semua layar utama berfungsi dengan kontrol Fluent, 16 bahasa tetap utuh,
   RTL tetap benar, target sentuh >=44 dp, dan build debug Android berhasil.
 - Dokumentasi perilaku tema Material You/Fluent diperbarui.
+
+
+## Jawaban atas pertanyaan builder check (2026-12-30)
+
+1. **Pola interaksi**: pola Fluent yang setara dipakai bila Material tidak
+   punya padanan Fluent; tidak perlu mempertahankan gesture 1:1. Perubahan
+   perilaku didokumentasikan di changelog/help bila relevan.
+2. **UI native**: termasuk lingkup. CallKit incoming call, notifikasi Android,
+   tray/window/notifier desktop, dan splash/launcher ikut diselaraskan ke
+   Fluent (ikon launcher tetap brand ByDerr).
+3. **Platform**: Android adalah target verifikasi utama (build debug + HP bila
+   terdeteksi); iOS/Linux/Windows/macOS/Web wajib tetap terkompilasi dan tidak
+   regresi, tanpa QA visual penuh per platform.
+4. **Geometri**: default Fluent 2/WinUI menang saat berbenturan dengan aturan
+   compact lama; layout dan ukuran kontrol mengikuti Fluent.
