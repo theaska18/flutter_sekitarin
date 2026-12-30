@@ -31,6 +31,7 @@ import '../../services/direction_service.dart';
 import '../../services/location_service.dart';
 import '../../services/media_opener.dart';
 import '../../services/message_sound.dart';
+import '../../services/custom_gif_store.dart';
 import '../../state/auth_store.dart';
 import '../../state/chat_cache.dart';
 import 'attachment_sheet.dart';
@@ -2945,9 +2946,31 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _sendGif() async {
-    final selected = await showAppSheet(context: context, isScrollControlled: true, builder: (_) => const _GifPickerSheet());
-    if (selected == null || selected.isEmpty || !mounted) return;
-    _message.text = 'gif:$selected';
+    final selected = await showAppSheet<_GifPickResult>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _GifPickerSheet(),
+    );
+    if (selected == null || !mounted) return;
+    final local = selected.local;
+    if (local != null) {
+      Uint8List? bytes;
+      if (local.bytesBase64 != null) {
+        try {
+          bytes = base64Decode(local.bytesBase64!);
+        } catch (_) {}
+      }
+      await _sendAttachment(
+        path: local.path ?? '',
+        name: local.name,
+        type: 'image',
+        bytes: bytes,
+      );
+      return;
+    }
+    final url = selected.url;
+    if (url == null || url.isEmpty) return;
+    _message.text = 'gif:$url';
     await _send();
   }
 
@@ -4090,11 +4113,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     required String path,
     required String name,
     required String type,
+    Uint8List? bytes,
   }) async {
     List<int>? webBytes;
     if (kIsWeb) {
       try {
-        webBytes = await XFile(path).readAsBytes();
+        webBytes = bytes ?? await XFile(path).readAsBytes();
       } catch (_) {}
     }
     Uint8List? localImageBytes;
@@ -9758,6 +9782,14 @@ class _E2eeImageState extends State<_E2eeImage> {
 }
 
 
+class _GifPickResult {
+  const _GifPickResult.giphy(this.url) : local = null;
+  const _GifPickResult.local(this.local) : url = null;
+
+  final String? url;
+  final LocalGif? local;
+}
+
 class _GifPickerSheet extends StatefulWidget {
   const _GifPickerSheet();
 
@@ -9772,12 +9804,18 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
   bool _loading = true;
   bool _failed = false;
   String _query = '';
+  String _tab = 'search';
   List<Map<String, String>> _gifs = [];
+  List<LocalGif> _customGifs = [];
+  bool _customLoading = true;
+  bool _customFailed = false;
+  bool _adding = false;
 
   @override
   void initState() {
     super.initState();
     _load('');
+    _loadCustom();
   }
 
   @override
@@ -9826,6 +9864,65 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
       _failed = failed;
       _loading = false;
     });
+  }
+
+  Future<void> _loadCustom() async {
+    try {
+      final items = await CustomGifStore.load();
+      if (!mounted) return;
+      setState(() {
+        _customGifs = items;
+        _customLoading = false;
+        _customFailed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _customLoading = false;
+        _customFailed = true;
+      });
+    }
+  }
+
+  Future<void> _addCustomGif() async {
+    if (_adding) return;
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['gif'],
+      withData: kIsWeb,
+    );
+    final file = result?.files.single;
+    if (file == null || !mounted) return;
+    setState(() => _adding = true);
+    try {
+      Uint8List? bytes = file.bytes;
+      if (kIsWeb && bytes == null && file.path != null) {
+        bytes = await XFile(file.path!).readAsBytes();
+      }
+      await CustomGifStore.add(
+        sourcePath: kIsWeb ? null : file.path,
+        bytes: bytes,
+        name: file.name,
+      );
+      if (!mounted) return;
+      showAppToast(context, UiText.t(context, 'GIF ditambahkan.'));
+      await _loadCustom();
+    } catch (_) {
+      if (mounted) {
+        showAppToast(
+          context,
+          UiText.t(context, 'Gagal menambahkan GIF.'),
+          error: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
+  }
+
+  Future<void> _removeCustomGif(LocalGif gif) async {
+    await CustomGifStore.remove(gif);
+    if (mounted) await _loadCustom();
   }
 
   void _onQueryChanged(String value) {
@@ -9899,6 +9996,311 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
     return 3;
   }
 
+  Widget _tabButton(
+    BuildContext context,
+    String value,
+    IconData icon,
+    String label,
+  ) {
+    final scheme = _schemeOf(context);
+    final selected = _tab == value;
+    return SizedBox(
+      height: 32,
+      child: ToggleButton(
+        checked: selected,
+        onChanged: (_) => setState(() => _tab = value),
+        style: ToggleButtonThemeData(
+          checkedButtonStyle: _buttonStyle(
+            backgroundColor: scheme.primary,
+            foregroundColor: scheme.onPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+              side: BorderSide(color: scheme.primary),
+            ),
+          ),
+          uncheckedButtonStyle: _buttonStyle(
+            backgroundColor: scheme.surfaceContainerLow,
+            foregroundColor: scheme.onSurfaceVariant,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _gridTile({
+    required BuildContext context,
+    required Widget child,
+    required VoidCallback onTap,
+    Widget? overlay,
+  }) {
+    final scheme = _schemeOf(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Semantics(
+          button: true,
+          label: 'GIF',
+          child: ExcludeSemantics(
+            child: HoverButton(
+              onPressed: onTap,
+              builder: (context, states) {
+                final hovered = states.isHovered || states.isFocused;
+                return AnimatedScale(
+                  scale: states.isPressed ? 0.97 : 1,
+                  duration: const Duration(milliseconds: 100),
+                  curve: Curves.easeOut,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: hovered
+                            ? scheme.primary.withValues(alpha: 0.55)
+                            : Colors.transparent,
+                        width: 1.2,
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(1),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: child,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        if (overlay != null) overlay,
+      ],
+    );
+  }
+
+  Widget _skeletonGrid(_Cs scheme, int columns) {
+    return Stack(
+      children: [
+        GridView.builder(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 6,
+          ),
+          itemCount: columns * 3,
+          itemBuilder: (_, __) => Container(
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+        const Center(child: ProgressRing()),
+      ],
+    );
+  }
+
+  Widget _errorPlaceholder(BuildContext context, VoidCallback onRetry) {
+    return _stateMessage(
+      context,
+      icon: FluentIcons.error_badge,
+      title: UiText.t(context, 'Gagal memuat GIF.'),
+      accent: _schemeOf(context).error,
+      action: SizedBox(
+        height: 34,
+        child: Button(
+          style: _buttonStyle(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+          ),
+          onPressed: onRetry,
+          child: Text(
+            UiText.t(context, 'Coba lagi'),
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _addButton(BuildContext context, {bool compact = false}) {
+    final scheme = _schemeOf(context);
+    final busy = _adding;
+    return SizedBox(
+      height: compact ? 34 : 32,
+      child: FilledButton(
+        style: _buttonStyle(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 10),
+        ),
+        onPressed: busy ? null : _addCustomGif,
+        child: busy
+            ? SizedBox(
+                width: 14,
+                height: 14,
+                child: ProgressRing(strokeWidth: 2, activeColor: scheme.onPrimary),
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.add, size: 14),
+                  const SizedBox(width: 4),
+                  Text(
+                    UiText.t(context, 'Tambah GIF'),
+                    style: TextStyle(
+                      fontSize: compact ? 12 : 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _searchGrid(
+    BuildContext context,
+    _Cs scheme,
+    int columns,
+  ) {
+    return GridView.builder(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisSpacing: 6,
+        crossAxisSpacing: 6,
+      ),
+      itemCount: _gifs.length,
+      itemBuilder: (context, index) {
+        final gif = _gifs[index];
+        return _gridTile(
+          context: context,
+          onTap: () => Navigator.of(context).pop(
+            _GifPickResult.giphy(gif['url'] ?? ''),
+          ),
+          child: AppNetworkImage(
+            url: gif['preview'] ?? '',
+            fit: BoxFit.cover,
+            lowQuality: true,
+            thumbnailWidth: 300,
+            errorWidget: ColoredBox(
+              color: scheme.surfaceContainerHigh,
+              child: Center(
+                child: Icon(
+                  FluentIcons.gif,
+                  size: 26,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _customGrid(BuildContext context, _Cs scheme, int columns) {
+    Widget errorPlaceholder() => ColoredBox(
+          color: scheme.surfaceContainerHigh,
+          child: Center(
+            child: Icon(
+              FluentIcons.gif,
+              size: 26,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        );
+    return GridView.builder(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisSpacing: 6,
+        crossAxisSpacing: 6,
+      ),
+      itemCount: _customGifs.length,
+      itemBuilder: (context, index) {
+        final gif = _customGifs[index];
+        Widget image;
+        if (gif.bytesBase64 != null) {
+          try {
+            image = Image.memory(
+              base64Decode(gif.bytesBase64!),
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, __, ___) => errorPlaceholder(),
+            );
+          } catch (_) {
+            image = errorPlaceholder();
+          }
+        } else {
+          image = Image.file(
+            File(gif.path!),
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            errorBuilder: (_, __, ___) => errorPlaceholder(),
+          );
+        }
+        return _gridTile(
+          context: context,
+          onTap: () => Navigator.of(context).pop(
+            _GifPickResult.local(gif),
+          ),
+          child: image,
+          overlay: PositionedDirectional(
+            top: 4,
+            end: 4,
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: Tooltip(
+                message: UiText.t(context, 'Hapus'),
+                child: IconButton(
+                  onPressed: () => _removeCustomGif(gif),
+                  style: ButtonStyle(
+                    padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                    backgroundColor: WidgetStatePropertyAll(
+                      Colors.black.withValues(alpha: 0.5),
+                    ),
+                    foregroundColor: const WidgetStatePropertyAll(Colors.white),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(FluentIcons.delete, size: 13),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
@@ -9911,57 +10313,39 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
         width: double.infinity,
         height: sheetHeight,
         child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
-                  child: Row(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
+              child: Column(
+                children: [
+                  Row(
                     children: [
                       Expanded(
-                        child: SizedBox(
-                          height: 38,
-                          child: TextBox(
-                            controller: _controller,
-                            textInputAction: TextInputAction.search,
-                            style: const TextStyle(fontSize: 13),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
-                            placeholder: UiText.t(context, 'Cari GIF'),
-                            placeholderStyle: TextStyle(
-                              fontSize: 13,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            prefix: const Padding(
-                              padding: EdgeInsetsDirectional.only(start: 10),
-                              child: Icon(FluentIcons.search, size: 16),
-                            ),
-                            suffix: _query.isEmpty
-                                ? null
-                                : IconButton(
-                                    onPressed: () {
-                                      _controller.clear();
-                                      _debounce?.cancel();
-                                      setState(() => _query = '');
-                                      _load('');
-                                    },
-                                    icon: Tooltip(
-                                      message: UiText.t(context, 'Hapus'),
-                                      child: Icon(
-                                        FluentIcons.clear,
-                                        size: 15,
-                                        color: scheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ),
-                            onChanged: _onQueryChanged,
-                            onSubmitted: (value) {
-                              _debounce?.cancel();
-                              _load(value);
-                            },
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _tabButton(
+                                context,
+                                'search',
+                                FluentIcons.search,
+                                UiText.t(context, 'GIF'),
+                              ),
+                              const SizedBox(width: 6),
+                              _tabButton(
+                                context,
+                                'custom',
+                                FluentIcons.gif,
+                                UiText.t(context, 'GIF Saya'),
+                              ),
+                            ],
                           ),
                         ),
                       ),
+                      if (_tab == 'custom') ...[
+                        const SizedBox(width: 6),
+                        _addButton(context),
+                      ],
                       const SizedBox(width: 4),
                       SizedBox(
                         width: 36,
@@ -9983,137 +10367,93 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
                       ),
                     ],
                   ),
-                ),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final columns = _columnsFor(constraints.maxWidth);
-                      if (_loading) {
-                        return Stack(
-                          children: [
-                            GridView.builder(
-                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                              physics: const NeverScrollableScrollPhysics(),
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: columns,
-                                mainAxisSpacing: 6,
-                                crossAxisSpacing: 6,
-                              ),
-                              itemCount: columns * 3,
-                              itemBuilder: (_, __) => Container(
-                                decoration: BoxDecoration(
-                                  color: scheme.primary.withValues(alpha: 0.06),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                            ),
-                            const Center(child: ProgressRing()),
-                          ],
-                        );
-                      }
-                      if (_failed) {
-                        return _stateMessage(
-                          context,
-                          icon: FluentIcons.error_badge,
-                          title: UiText.t(context, 'Gagal memuat GIF.'),
-                          accent: scheme.error,
-                          action: SizedBox(
-                            height: 34,
-                            child: Button(
-                              style: _buttonStyle(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                              ),
-                              onPressed: () => _load(_query),
-                              child: Text(
-                                UiText.t(context, 'Coba lagi'),
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                      if (_gifs.isEmpty) {
-                        return _stateMessage(
-                          context,
-                          icon: FluentIcons.gif,
-                          title: UiText.t(context, 'Belum ada GIF.'),
-                          subtitle: UiText.t(context, 'Coba kata kunci lain.'),
-                        );
-                      }
-                      return GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                        gridDelegate:
-                            SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: columns,
-                          mainAxisSpacing: 6,
-                          crossAxisSpacing: 6,
+                  if (_tab == 'search') ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 38,
+                      child: TextBox(
+                        controller: _controller,
+                        textInputAction: TextInputAction.search,
+                        style: const TextStyle(fontSize: 13),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
                         ),
-                        itemCount: _gifs.length,
-                        itemBuilder: (context, index) {
-                          final gif = _gifs[index];
-                          return Semantics(
-                            button: true,
-                            label: 'GIF',
-                            child: ExcludeSemantics(
-                              child: HoverButton(
-                                onPressed: () =>
-                                    Navigator.of(context).pop(gif['url']),
-                                builder: (context, states) {
-                                  final hovered =
-                                      states.isHovered || states.isFocused;
-                                  return AnimatedScale(
-                                    scale: states.isPressed ? 0.97 : 1,
-                                    duration: const Duration(milliseconds: 100),
-                                    curve: Curves.easeOut,
-                                    child: AnimatedContainer(
-                                      duration:
-                                          const Duration(milliseconds: 120),
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: hovered
-                                              ? scheme.primary
-                                                  .withValues(alpha: 0.55)
-                                              : Colors.transparent,
-                                          width: 1.2,
-                                        ),
-                                      ),
-                                      padding: const EdgeInsets.all(1),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: AppNetworkImage(
-                                          url: gif['preview'] ?? '',
-                                          fit: BoxFit.cover,
-                                          lowQuality: true,
-                                          thumbnailWidth: 300,
-                                          errorWidget: ColoredBox(
-                                            color: scheme.surfaceContainerHigh,
-                                            child: Center(
-                                              child: Icon(
-                                                FluentIcons.gif,
-                                                size: 26,
-                                                color: scheme.onSurfaceVariant,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
+                        placeholder: UiText.t(context, 'Cari GIF'),
+                        placeholderStyle: TextStyle(
+                          fontSize: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        prefix: const Padding(
+                          padding: EdgeInsetsDirectional.only(start: 10),
+                          child: Icon(FluentIcons.search, size: 16),
+                        ),
+                        suffix: _query.isEmpty
+                            ? null
+                            : IconButton(
+                                onPressed: () {
+                                  _controller.clear();
+                                  _debounce?.cancel();
+                                  setState(() => _query = '');
+                                  _load('');
                                 },
+                                icon: Tooltip(
+                                  message: UiText.t(context, 'Hapus'),
+                                  child: Icon(
+                                    FluentIcons.clear,
+                                    size: 15,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
                               ),
-                            ),
-                          );
+                        onChanged: _onQueryChanged,
+                        onSubmitted: (value) {
+                          _debounce?.cancel();
+                          _load(value);
                         },
-                      );
-                    },
-                  ),
-                ),
-              ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = _columnsFor(constraints.maxWidth);
+                  if (_tab == 'custom') {
+                    if (_customLoading) return _skeletonGrid(scheme, columns);
+                    if (_customFailed) {
+                      return _errorPlaceholder(context, _loadCustom);
+                    }
+                    if (_customGifs.isEmpty) {
+                      return _stateMessage(
+                        context,
+                        icon: FluentIcons.gif,
+                        title: UiText.t(context, 'Belum ada GIF kustom.'),
+                        action: _addButton(context, compact: true),
+                      );
+                    }
+                    return _customGrid(context, scheme, columns);
+                  }
+                  if (_loading) return _skeletonGrid(scheme, columns);
+                  if (_failed) {
+                    return _errorPlaceholder(context, () => _load(_query));
+                  }
+                  if (_gifs.isEmpty) {
+                    return _stateMessage(
+                      context,
+                      icon: FluentIcons.gif,
+                      title: UiText.t(context, 'Belum ada GIF.'),
+                      subtitle: UiText.t(context, 'Coba kata kunci lain.'),
+                    );
+                  }
+                  return _searchGrid(context, scheme, columns);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
