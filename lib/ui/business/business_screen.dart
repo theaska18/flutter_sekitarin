@@ -894,7 +894,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     if (card) {
       return Container(
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
+          color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
           borderRadius: BorderRadius.circular(8),
           border:
               Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
@@ -2377,31 +2377,69 @@ class _BusinessReportState extends State<_BusinessReport> {
     );
   }
 
-  Widget _periodChip(BuildContext context, String value, String label) {
+  Widget _periodBar(BuildContext context) {
     final scheme = _Scheme(context);
-    final selected = _period == value;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => setState(() => _period = value),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected
-              ? scheme.primaryContainer
-              : scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-            color:
-                selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
-          ),
-        ),
+    final items = [
+      ('today', UiText.t(context, 'Hari ini')),
+      ('7d', UiText.t(context, '{0} h', ['7'])),
+      ('30d', UiText.t(context, '{0} h', ['30'])),
+      ('month', UiText.t(context, 'Bulan ini')),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1),
+              child: Semantics(
+                button: true,
+                selected: _period == item.$1,
+                label: item.$2,
+                excludeSemantics: true,
+                child: SizedBox(
+                  height: 32,
+                  child: Button(
+                    onPressed: () => setState(() => _period = item.$1),
+                    style: ButtonStyle(
+                      padding: const WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 7),
+                      ),
+                      backgroundColor: WidgetStatePropertyAll(
+                        _period == item.$1
+                            ? scheme.primary.withValues(alpha: 0.14)
+                            : Colors.transparent,
+                      ),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      item.$2,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: _period == item.$1
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: _period == item.$1
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -2443,9 +2481,9 @@ class _BusinessReportState extends State<_BusinessReport> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2796,6 +2834,39 @@ class _BusinessReportState extends State<_BusinessReport> {
     }
   }
 
+  Widget _reportIconButton({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback? onPressed,
+  }) {
+    final scheme = _Scheme(context);
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Button(
+          onPressed: onPressed,
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            backgroundColor: WidgetStatePropertyAll(
+              scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+            ),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+          ),
+          child: Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+        ),
+      ),
+    );
+  }
+
   Widget _accountSelector(BuildContext context, _Scheme scheme) {
     final accounts = context
         .read<AuthStore>()
@@ -2836,35 +2907,52 @@ class _BusinessReportState extends State<_BusinessReport> {
               }
             },
             child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              constraints: const BoxConstraints(minHeight: 38),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
                 color: _accountFilter != null
-                    ? scheme.primaryContainer
-                    : scheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(999),
+                    ? scheme.primary.withValues(alpha: 0.14)
+                    : scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.7)),
+                  color: _accountFilter != null
+                      ? scheme.primary.withValues(alpha: 0.35)
+                      : scheme.outlineVariant.withValues(alpha: 0.6),
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(FluentIcons.shop,
-                      size: 16, color: scheme.onSurfaceVariant),
+                      size: 15,
+                      color: _accountFilter != null
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant),
                   const SizedBox(width: 6),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 180),
-                    child: Text(
-                      selected == null
-                          ? UiText.t(context, 'Semua bisnis')
-                          : '${selected['display_name'] ?? ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 180),
+                      child: Text(
+                        selected == null
+                            ? UiText.t(context, 'Semua bisnis')
+                            : '${selected['display_name'] ?? ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: _accountFilter != null
+                              ? scheme.primary
+                              : scheme.onSurface,
+                        ),
+                      ),
                     ),
                   ),
-                  const Icon(FluentIcons.chevron_down, size: 18),
+                  Icon(FluentIcons.chevron_down,
+                      size: 16,
+                      color: _accountFilter != null
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant),
                 ],
               ),
             ),
@@ -3005,53 +3093,61 @@ class _BusinessReportState extends State<_BusinessReport> {
       UiText.t(context, 'Sab'),
       UiText.t(context, 'Min'),
     ];
-    final heatmapCard = Card(
-      margin: EdgeInsets.zero,
-      padding: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-        child: Column(
-          children: [
-            for (var day = 0; day < 7; day++)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 1),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 26,
-                      child: Text(
-                        weekdayShort[day],
-                        style: TextStyle(
-                            fontSize: 9, color: scheme.onSurfaceVariant),
-                      ),
+    Widget reportCard({
+      required Widget child,
+      EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(10, 6, 10, 6),
+    }) {
+      return Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
+        child: child,
+      );
+    }
+    final heatmapCard = reportCard(
+      child: Column(
+        children: [
+          for (var day = 0; day < 7; day++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 0.5),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 26,
+                    child: Text(
+                      weekdayShort[day],
+                      style: TextStyle(
+                          fontSize: 9, color: scheme.onSurfaceVariant),
                     ),
-                    for (var hour = 0; hour < 24; hour++)
-                      Expanded(
-                        child: Tooltip(
-                          message: '${weekdayShort[day]} ${hour.toString().padLeft(2, '0')}:00 · ${heat[day][hour]}',
-                          child: Container(
-                            height: 9,
-                            margin:
-                                const EdgeInsets.symmetric(horizontal: 0.6),
-                            decoration: BoxDecoration(
-                              color: heat[day][hour] == 0 || heatMax == 0
-                                  ? scheme.onSurfaceVariant
-                                      .withValues(alpha: 0.08)
-                                  : scheme.primary.withValues(
-                                      alpha: 0.2 +
-                                          0.8 *
-                                              (heat[day][hour] / heatMax),
-                                    ),
-                              borderRadius: BorderRadius.circular(2),
-                            ),
+                  ),
+                  for (var hour = 0; hour < 24; hour++)
+                    Expanded(
+                      child: Tooltip(
+                        message: '${weekdayShort[day]} ${hour.toString().padLeft(2, '0')}:00 · ${heat[day][hour]}',
+                        child: Container(
+                          height: 8,
+                          margin: const EdgeInsets.symmetric(horizontal: 0.6),
+                          decoration: BoxDecoration(
+                            color: heat[day][hour] == 0 || heatMax == 0
+                                ? scheme.onSurfaceVariant.withValues(alpha: 0.08)
+                                : scheme.primary.withValues(
+                                    alpha: 0.2 +
+                                        0.8 * (heat[day][hour] / heatMax),
+                                  ),
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
     final topItems = <String, int>{};
@@ -3094,7 +3190,7 @@ class _BusinessReportState extends State<_BusinessReport> {
       ),
     ];
     Widget sectionTitle(String text, {Widget? trailing}) => Padding(
-          padding: const EdgeInsets.only(left: 2, top: 6, bottom: 3),
+          padding: const EdgeInsets.only(left: 2, top: 4, bottom: 2),
           child: Row(
             children: [
               Expanded(
@@ -3262,9 +3358,9 @@ class _BusinessReportState extends State<_BusinessReport> {
     final monthlyCard = Container(
       padding: const EdgeInsets.fromLTRB(10, 2, 6, 4),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3281,27 +3377,49 @@ class _BusinessReportState extends State<_BusinessReport> {
                 Expanded(
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: Button(
-                      onPressed: _editTarget,
-                      style: const ButtonStyle(
-                        padding: WidgetStatePropertyAll(
-                          EdgeInsets.symmetric(horizontal: 4),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(FluentIcons.add, size: 15),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              UiText.t(context, 'Belum ada target'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11),
+                    child: SizedBox(
+                      height: 36,
+                      child: Button(
+                        onPressed: _editTarget,
+                        style: ButtonStyle(
+                          padding: const WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          backgroundColor: WidgetStatePropertyAll(
+                            scheme.primary.withValues(alpha: 0.10),
+                          ),
+                          shape: WidgetStatePropertyAll(
+                            RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              side: BorderSide(
+                                color: scheme.primary.withValues(alpha: 0.30),
+                              ),
                             ),
                           ),
-                        ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              FluentIcons.add,
+                              size: 14,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                UiText.t(context, 'Belum ada target'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: scheme.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -3310,16 +3428,30 @@ class _BusinessReportState extends State<_BusinessReport> {
                 const Spacer(),
               Tooltip(
                 message: UiText.t(context, 'Atur target'),
-                child: IconButton(
-                  icon: const Icon(FluentIcons.flag, size: 18),
-                  onPressed: _editTarget,
+                child: SizedBox(
+                  width: 32,
+                  height: 36,
+                  child: IconButton(
+                    icon: const Icon(FluentIcons.flag, size: 17),
+                    onPressed: _editTarget,
+                    style: const ButtonStyle(
+                      padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                    ),
+                  ),
                 ),
               ),
               Tooltip(
                 message: UiText.t(context, 'Atur biaya'),
-                child: IconButton(
-                  icon: const Icon(FluentIcons.receipt_check, size: 18),
-                  onPressed: _editExpense,
+                child: SizedBox(
+                  width: 32,
+                  height: 36,
+                  child: IconButton(
+                    icon: const Icon(FluentIcons.receipt_check, size: 17),
+                    onPressed: _editExpense,
+                    style: const ButtonStyle(
+                      padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -3393,9 +3525,9 @@ class _BusinessReportState extends State<_BusinessReport> {
     final financeCard = Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3460,101 +3592,89 @@ class _BusinessReportState extends State<_BusinessReport> {
         ],
       ),
     );
-    final peakCard = Card(
-      margin: EdgeInsets.zero,
-      padding: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-        child: peakHours.isEmpty
-            ? Text(
-                UiText.t(context, 'Belum ada order pada periode ini.'),
-                style:
-                    TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-              )
-            : Column(
-                children: [
-                  for (final entry in peakHours.take(3))
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 44,
-                            child: Text(
-                              '${entry.key.toString().padLeft(2, '0')}:00',
-                              style: const TextStyle(fontSize: 11),
+    final peakCard = reportCard(
+      child: peakHours.isEmpty
+          ? Text(
+              UiText.t(context, 'Belum ada order pada periode ini.'),
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            )
+          : Column(
+              children: [
+                for (final entry in peakHours.take(3))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 44,
+                          child: Text(
+                            '${entry.key.toString().padLeft(2, '0')}:00',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: ProgressBar(
+                              value: (entry.value /
+                                      (peakHours.first.value == 0
+                                          ? 1
+                                          : peakHours.first.value)) *
+                                  100,
+                              strokeWidth: 6,
+                              backgroundColor: scheme.onSurfaceVariant
+                                  .withValues(alpha: 0.15),
+                              activeColor: scheme.primary,
                             ),
                           ),
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(3),
-                              child: ProgressBar(
-                                value: (entry.value /
-                                        (peakHours.first.value == 0
-                                            ? 1
-                                            : peakHours.first.value)) *
-                                    100,
-                                strokeWidth: 6,
-                                backgroundColor: scheme.onSurfaceVariant
-                                    .withValues(alpha: 0.15),
-                                activeColor: scheme.primary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          SizedBox(
-                            width: 24,
-                            child: Text(
-                              '${entry.value}',
-                              textAlign: TextAlign.right,
-                              style: const TextStyle(
-                                  fontSize: 11, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-      ),
-    );
-    final topProducts = Card(
-      margin: EdgeInsets.zero,
-      padding: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-        child: topList.isEmpty
-            ? Text(
-                UiText.t(context, 'Tidak ada data produk.'),
-                style: TextStyle(
-                    fontSize: 11, color: scheme.onSurfaceVariant),
-              )
-            : Column(
-                children: [
-                  for (final entry in topList.take(5))
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              entry.key,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                          Text(
-                            '${entry.value}×',
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 24,
+                          child: Text(
+                            '${entry.value}',
+                            textAlign: TextAlign.right,
                             style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w700),
+                                fontSize: 11, fontWeight: FontWeight.w700),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                ],
-              ),
-      ),
+                  ),
+              ],
+            ),
+    );
+    final topProducts = reportCard(
+      child: topList.isEmpty
+          ? Text(
+              UiText.t(context, 'Tidak ada data produk.'),
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            )
+          : Column(
+              children: [
+                for (final entry in topList.take(5))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            entry.key,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        Text(
+                          '${entry.value}×',
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
     );
     final accountSelector = _accountSelector(context, scheme);
     final driverAccounts = context
@@ -3578,9 +3698,8 @@ class _BusinessReportState extends State<_BusinessReport> {
           )
         : const SizedBox.shrink();
     final tableTitle = _periodLabel;
-    final tableCard = Card(
-      margin: EdgeInsets.zero,
-      padding: EdgeInsets.zero,
+    final tableCard = reportCard(
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Column(
         children: [
           for (var index = 0; index < days.length; index++) ...[
@@ -3594,14 +3713,68 @@ class _BusinessReportState extends State<_BusinessReport> {
         ],
       ),
     );
-    final periodChips = Wrap(
-      spacing: 4,
-      runSpacing: 4,
+    final periodChips = _periodBar(context);
+    final exportButtons = Row(
       children: [
-        _periodChip(context, 'today', UiText.t(context, 'Hari ini')),
-        _periodChip(context, '7d', UiText.t(context, '{0} h', ['7'])),
-        _periodChip(context, '30d', UiText.t(context, '{0} h', ['30'])),
-        _periodChip(context, 'month', UiText.t(context, 'Bulan ini')),
+        Expanded(
+          child: SizedBox(
+            height: 44,
+            child: OutlinedButton(
+              onPressed: () => _downloadPdf(context),
+              style: const ButtonStyle(
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 8),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.pdf, size: 16),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      UiText.t(context, 'Unduh PDF'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: SizedBox(
+            height: 44,
+            child: OutlinedButton(
+              onPressed: () => _downloadCsv(context),
+              style: const ButtonStyle(
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 8),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.table, size: 16),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      UiText.t(context, 'Unduh CSV'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
     );
     return NotificationListener<ScrollNotification>(
@@ -3610,194 +3783,144 @@ class _BusinessReportState extends State<_BusinessReport> {
         businessListScrolled.value = notification.metrics.pixels > 4;
         return false;
       },
-      child: LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth >= 900) {
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 56, 16, 112),
-                children: [
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1100),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            width: 420,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: LayoutBuilder(builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 540 &&
+            constraints.maxWidth > constraints.maxHeight;
+        final bottomPad = 88.0 + MediaQuery.viewPaddingOf(context).bottom;
+        if (wide) {
+          return ListView(
+            padding: EdgeInsets.fromLTRB(8, 50, 8, bottomPad),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1100),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
                               children: [
-                                Row(
-                                  children: [
-                                    Expanded(child: accountSelector),
-                                    Tooltip(
-                                      message: UiText.t(context, 'Muat ulang'),
-                                      child: IconButton(
-                                        icon: const Icon(
-                                            FluentIcons.refresh, size: 18),
-                                        onPressed: onRefresh,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                balanceCard,
-                                const SizedBox(height: 8),
-                                monthlyCard,
-                                const SizedBox(height: 8),
-                                summaryGrid(2),
-                                const SizedBox(height: 4),
-                                statusCard,
-                                const SizedBox(height: 10),
-                                Card(
-                                  margin: EdgeInsets.zero,
-                                  padding: EdgeInsets.zero,
-                                  child: ListTile(
-                                    contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 12),
-                                    leading: const Icon(
-                                        FluentIcons.pdf),
-                                    title: Text(
-                                      UiText.t(context, 'Unduh PDF'),
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600),
-                                    ),
-                                    subtitle: Text(
-                                      UiText.t(
-                                          context, 'Laporan lengkap (PDF)'),
-                                      style: const TextStyle(fontSize: 10.5),
-                                    ),
-                                    trailing:
-                                        const Icon(FluentIcons.download, size: 18),
-                                    onPressed: () => _downloadPdf(context),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Card(
-                                  margin: EdgeInsets.zero,
-                                  padding: EdgeInsets.zero,
-                                  child: ListTile(
-                                    contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 12),
-                                    leading:
-                                        const Icon(FluentIcons.table),
-                                    title: Text(
-                                      UiText.t(context, 'Unduh CSV'),
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600),
-                                    ),
-                                    subtitle: Text(
-                                      UiText.t(context, 'Data order (CSV)'),
-                                      style: const TextStyle(fontSize: 10.5),
-                                    ),
-                                    trailing:
-                                        const Icon(FluentIcons.download, size: 18),
-                                    onPressed: () => _downloadCsv(context),
-                                  ),
+                                Expanded(child: accountSelector),
+                                const SizedBox(width: 4),
+                                _reportIconButton(
+                                  tooltip: UiText.t(context, 'Muat ulang'),
+                                  icon: FluentIcons.refresh,
+                                  onPressed: onRefresh,
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                sectionTitle(
-                                  UiText.t(context, 'Pendapatan'),
-                                  trailing: periodChips,
-                                ),
-                                chart,
-                                const SizedBox(height: 8),
-                                financeCard,
-                                sectionTitle(UiText.t(context, 'Jam sibuk')),
-                                peakCard,
-                                sectionTitle(UiText.t(context, 'Peta jam')),
-                                heatmapCard,
-                                sectionTitle(
-                                    UiText.t(context, 'Produk terlaris')),
-                                topProducts,
-                                sectionTitle(tableTitle),
-                                tableCard,
-                              ],
+                            balanceCard,
+                            const SizedBox(height: 6),
+                            monthlyCard,
+                            const SizedBox(height: 6),
+                            summaryGrid(2),
+                            const SizedBox(height: 4),
+                            statusCard,
+                            const SizedBox(height: 6),
+                            exportButtons,
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 6,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            sectionTitle(
+                              UiText.t(context, 'Pendapatan'),
+                              trailing: periodChips,
                             ),
-                          ),
-                        ],
+                            chart,
+                            const SizedBox(height: 6),
+                            financeCard,
+                            sectionTitle(UiText.t(context, 'Jam sibuk')),
+                            peakCard,
+                            sectionTitle(UiText.t(context, 'Peta jam')),
+                            heatmapCard,
+                            sectionTitle(
+                                UiText.t(context, 'Produk terlaris')),
+                            topProducts,
+                            sectionTitle(tableTitle),
+                            tableCard,
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+        return ListView(
+          padding: EdgeInsets.fromLTRB(10, 50, 10, bottomPad),
+          children: [
+            accountSelector,
+            balanceCard,
+            const SizedBox(height: 6),
+            monthlyCard,
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 2),
+                    child: Text(
+                      UiText.t(context, 'Ringkasan'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ),
-                ],
-              );
-            }
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(10, 56, 10, 112),
-              children: [
-                accountSelector,
-                balanceCard,
-                const SizedBox(height: 8),
-                monthlyCard,
-                Row(
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 2),
-                        child: Text(
-                          UiText.t(context, 'Ringkasan'),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Tooltip(
-                      message: UiText.t(context, 'Muat ulang'),
-                      child: IconButton(
-                        icon: const Icon(FluentIcons.refresh, size: 18),
-                        onPressed: onRefresh,
-                      ),
-                    ),
-                    Tooltip(
-                      message: UiText.t(context, 'Unduh CSV'),
-                      child: IconButton(
-                        onPressed: () => _downloadCsv(context),
-                        icon: const Icon(FluentIcons.table, size: 18),
-                      ),
-                    ),
-                    Tooltip(
-                      message: UiText.t(context, 'Unduh PDF'),
-                      child: IconButton(
-                        onPressed: () => _downloadPdf(context),
-                        icon: const Icon(FluentIcons.pdf, size: 18),
-                      ),
-                    ),
-                  ],
                 ),
-                const SizedBox(height: 2),
-                summaryGrid(4),
-                const SizedBox(height: 5),
-                statusCard,
-                sectionTitle(
-                  UiText.t(context, 'Pendapatan'),
-                  trailing: periodChips,
+                _reportIconButton(
+                  tooltip: UiText.t(context, 'Muat ulang'),
+                  icon: FluentIcons.refresh,
+                  onPressed: onRefresh,
                 ),
-                chart,
-                const SizedBox(height: 8),
-                financeCard,
-                sectionTitle(UiText.t(context, 'Jam sibuk')),
-                peakCard,
-                sectionTitle(UiText.t(context, 'Peta jam')),
-                heatmapCard,
-                sectionTitle(UiText.t(context, 'Produk terlaris')),
-                topProducts,
-                sectionTitle(tableTitle),
-                tableCard,
+                const SizedBox(width: 4),
+                _reportIconButton(
+                  tooltip: UiText.t(context, 'Unduh CSV'),
+                  icon: FluentIcons.table,
+                  onPressed: () => _downloadCsv(context),
+                ),
+                const SizedBox(width: 4),
+                _reportIconButton(
+                  tooltip: UiText.t(context, 'Unduh PDF'),
+                  icon: FluentIcons.pdf,
+                  onPressed: () => _downloadPdf(context),
+                ),
               ],
-            );
-          },
-        ),
+            ),
+            const SizedBox(height: 4),
+            summaryGrid(4),
+            const SizedBox(height: 5),
+            statusCard,
+            sectionTitle(
+              UiText.t(context, 'Pendapatan'),
+              trailing: periodChips,
+            ),
+            chart,
+            const SizedBox(height: 6),
+            financeCard,
+            sectionTitle(UiText.t(context, 'Jam sibuk')),
+            peakCard,
+            sectionTitle(UiText.t(context, 'Peta jam')),
+            heatmapCard,
+            sectionTitle(UiText.t(context, 'Produk terlaris')),
+            topProducts,
+            sectionTitle(tableTitle),
+            tableCard,
+          ],
+        );
+      }),
     );
   }
 }
@@ -3821,7 +3944,7 @@ class _SummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.72),
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
