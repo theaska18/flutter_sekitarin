@@ -297,13 +297,14 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  Widget _liveStrip(BuildContext context) {
+  Widget _liveStrip(BuildContext context, {bool compact = false}) {
     final scheme = _tone(context);
     if (_lives.isEmpty && !_livesLoading) {
       return SizedBox(
-        height: 44,
+        height: 36,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+          padding: EdgeInsets.fromLTRB(
+              compact ? 4 : 12, 0, compact ? 4 : 12, 0),
           child: Row(
             children: [
               Semantics(
@@ -314,8 +315,8 @@ class _FeedScreenState extends State<FeedScreen> {
                   behavior: HitTestBehavior.opaque,
                   onTap: _startLiveFromFeed,
                   child: Container(
-                    height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    height: 34,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
                       color: scheme.primary,
                       borderRadius: BorderRadius.circular(4),
@@ -325,14 +326,14 @@ class _FeedScreenState extends State<FeedScreen> {
                       children: [
                         Icon(
                           FluentIcons.video,
-                          size: 18,
+                          size: 16,
                           color: scheme.onPrimary,
                         ),
                         const SizedBox(width: 6),
                         Text(
                           UiText.t(context, 'Mulai Live'),
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: scheme.onPrimary,
                           ),
@@ -342,18 +343,20 @@ class _FeedScreenState extends State<FeedScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  UiText.t(context, 'Belum ada live'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: scheme.onSurfaceVariant,
+              if (!compact) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    UiText.t(context, 'Belum ada live'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -361,7 +364,7 @@ class _FeedScreenState extends State<FeedScreen> {
     }
     final itemCount = 1 + (_livesLoading && _lives.isEmpty ? 2 : _lives.length);
     return SizedBox(
-      height: 72,
+      height: 64,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
@@ -370,7 +373,7 @@ class _FeedScreenState extends State<FeedScreen> {
         itemBuilder: (context, index) {
           if (index == 0) {
             return SizedBox(
-              width: 64,
+              width: 56,
               child: Semantics(
                 container: true,
                 button: true,
@@ -386,7 +389,7 @@ class _FeedScreenState extends State<FeedScreen> {
                       _liveRing(
                         highlight: true,
                         live: false,
-                        size: 52,
+                        size: 46,
                         child: Container(
                           color: scheme.primary,
                           alignment: Alignment.center,
@@ -416,13 +419,13 @@ class _FeedScreenState extends State<FeedScreen> {
           }
           if (_lives.isEmpty) {
             return SizedBox(
-              width: 64,
+              width: 56,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 52,
-                    height: 52,
+                    width: 46,
+                    height: 46,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: scheme.surfaceContainerHighest,
@@ -452,7 +455,7 @@ class _FeedScreenState extends State<FeedScreen> {
             if (title.isNotEmpty) title,
           ].join(' · ');
           return SizedBox(
-            width: 64,
+            width: 56,
             child: Tooltip(
               message: title.isEmpty ? hostName : title,
               excludeFromSemantics: true,
@@ -477,7 +480,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         clipBehavior: Clip.none,
                         alignment: Alignment.bottomCenter,
                         children: [
-                          _liveRing(size: 52, child: _liveTrayAvatar(live)),
+                          _liveRing(size: 46, child: _liveTrayAvatar(live)),
                           Positioned(
                             bottom: -2,
                             child: Container(
@@ -1317,6 +1320,7 @@ class _FeedScreenState extends State<FeedScreen> {
         selected: _scopeFilter,
         elevated: elevated,
         fitWidth: fitWidth,
+        compact: true,
         onChanged: _setScope,
       ),
     );
@@ -1345,7 +1349,7 @@ class _FeedScreenState extends State<FeedScreen> {
               foregroundColor: WidgetStatePropertyAll(foreground),
               padding: const WidgetStatePropertyAll(EdgeInsets.zero),
               shape: WidgetStatePropertyAll(
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
             icon: Icon(icon, size: 20),
@@ -1435,7 +1439,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           slivers: [
                             SliverPadding(
                               padding: EdgeInsets.only(
-                                top: wide ? 80 : _filterHeight + 2,
+                                top: wide ? 72 : _filterHeight + 2,
                               ),
                               sliver: SliverToBoxAdapter(
                                 child: wide ? const SizedBox.shrink() : strip,
@@ -1465,7 +1469,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           slivers: [
                             SliverPadding(
                               padding: EdgeInsets.only(
-                                top: wide ? 80 : _filterHeight + 2,
+                                top: wide ? 72 : _filterHeight + 2,
                               ),
                               sliver: SliverToBoxAdapter(
                                 child: wide ? const SizedBox.shrink() : strip,
@@ -1473,9 +1477,10 @@ class _FeedScreenState extends State<FeedScreen> {
                             ),
                             const SliverToBoxAdapter(child: StoriesBar()),
                             SliverPadding(
-                              padding: const EdgeInsets.only(
+                              padding: EdgeInsets.only(
                                 top: 2,
-                                bottom: 100,
+                                bottom: 88 +
+                                    MediaQuery.viewPaddingOf(context).bottom,
                               ),
                               sliver: SliverList.builder(
                                 itemCount:
@@ -1533,7 +1538,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         slivers: [
                           SliverPadding(
                             padding: EdgeInsets.only(
-                              top: wide ? 80 : _filterHeight + 2,
+                              top: wide ? 72 : _filterHeight + 2,
                             ),
                             sliver: SliverToBoxAdapter(
                               child: wide ? const SizedBox.shrink() : strip,
@@ -1541,7 +1546,12 @@ class _FeedScreenState extends State<FeedScreen> {
                           ),
                           const SliverToBoxAdapter(child: StoriesBar()),
                           SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(12, 2, 12, 190),
+                            padding: EdgeInsets.fromLTRB(
+                              12,
+                              2,
+                              12,
+                              100 + MediaQuery.viewPaddingOf(context).bottom,
+                            ),
                             sliver: SliverMasonryGrid.count(
                               crossAxisCount: columns,
                               mainAxisSpacing: spacing,
@@ -1617,7 +1627,7 @@ class _FeedScreenState extends State<FeedScreen> {
               left: 0,
               right: 0,
               top: 0,
-              height: wide ? 92 : _filterHeight + 16,
+              height: wide ? 80 : _filterHeight + 16,
               child: IgnorePointer(
                 child: ValueListenableBuilder<bool>(
                   valueListenable: _filterElevated,
@@ -1685,8 +1695,8 @@ class _FeedScreenState extends State<FeedScreen> {
                 right: 0,
                 top: 0,
                 child: Container(
-                  height: 80,
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                  height: 72,
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1360),
@@ -1704,8 +1714,10 @@ class _FeedScreenState extends State<FeedScreen> {
                                 alignment: Alignment.centerLeft,
                                 child: SizedBox(
                                   width: trayWidth,
-                                  height: 72,
-                                  child: Center(child: _liveStrip(context)),
+                                  height: 64,
+                                  child: Center(
+                                    child: _liveStrip(context, compact: true),
+                                  ),
                                 ),
                               ),
                               Align(
@@ -2166,7 +2178,7 @@ class _PostCard extends StatelessWidget {
               headers: headers,
               filter: '${post['filter'] ?? 'none'}',
               maxHeight: grid
-                  ? 180
+                  ? (MediaQuery.sizeOf(context).height < 500 ? 132.0 : 180.0)
                   : (MediaQuery.sizeOf(context).height * 0.34).clamp(
                       150.0,
                       290.0,
@@ -2234,8 +2246,8 @@ class _PostCard extends StatelessWidget {
       return Card(
         margin: EdgeInsets.zero,
         padding: EdgeInsets.zero,
-        backgroundColor: scheme.surfaceContainerHigh.withValues(alpha: 0.78),
-        borderColor: scheme.outlineVariant,
+        backgroundColor: scheme.surfaceContainerHigh.withValues(alpha: 0.9),
+        borderColor: scheme.outlineVariant.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(8),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),

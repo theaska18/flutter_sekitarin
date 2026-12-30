@@ -218,33 +218,33 @@ class _StoriesBarState extends State<StoriesBar> {
     final muted = theme.resources.textFillColorSecondary;
     if (_loading) {
       return SizedBox(
-        height: 78,
+        height: 64,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           itemCount: 5,
           separatorBuilder: (_, __) => const SizedBox(width: 8),
           itemBuilder: (_, __) => SizedBox(
-            width: 56,
+            width: 52,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 46,
-                  height: 46,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: surfaceHigh,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Container(
-                  width: 40,
-                  height: 8,
+                  width: 34,
+                  height: 6,
                   decoration: BoxDecoration(
                     color: surfaceHigh,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(3),
                   ),
                 ),
               ],
@@ -255,7 +255,7 @@ class _StoriesBarState extends State<StoriesBar> {
     }
     final ids = _accountIds;
     return SizedBox(
-      height: 78,
+      height: 64,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -265,8 +265,8 @@ class _StoriesBarState extends State<StoriesBar> {
             label: UiText.t(context, 'Story Anda'),
             onTap: _addStory,
             avatar: Container(
-              width: 46,
-              height: 46,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: surfaceHigh,
@@ -274,10 +274,10 @@ class _StoriesBarState extends State<StoriesBar> {
               ),
               child: _busy
                   ? const Padding(
-                      padding: EdgeInsets.all(14),
+                      padding: EdgeInsets.all(10),
                       child: ProgressRing(strokeWidth: 2),
                     )
-                  : Icon(FluentIcons.add, color: accent, size: 22),
+                  : Icon(FluentIcons.add, color: accent, size: 18),
             ),
             showAddBadge: true,
           ),
@@ -293,7 +293,7 @@ class _StoriesBarState extends State<StoriesBar> {
                   label: '${highlight['title'] ?? ''}',
                   onTap: () => _openHighlight(highlight),
                   avatar: Container(
-                    padding: const EdgeInsets.all(2.5),
+                    padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
@@ -302,8 +302,8 @@ class _StoriesBarState extends State<StoriesBar> {
                     ),
                     child: ClipOval(
                       child: SizedBox(
-                        width: 41,
-                        height: 41,
+                        width: 34,
+                        height: 34,
                         child: coverId is int
                             ? AppNetworkImage(
                                 url: AppConfig.absoluteUrl(
@@ -319,7 +319,7 @@ class _StoriesBarState extends State<StoriesBar> {
                                 color: surfaceHigh,
                                 child: Icon(
                                   FluentIcons.favorite_star,
-                                  size: 20,
+                                  size: 17,
                                   color: account['type_code'] == null
                                       ? muted
                                       : accent,
@@ -347,7 +347,7 @@ class _StoriesBarState extends State<StoriesBar> {
                   label: name.isEmpty ? 'Story' : name,
                   onTap: () => _openAccount(id),
                   avatar: Container(
-                    padding: const EdgeInsets.all(2.5),
+                    padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
@@ -361,7 +361,7 @@ class _StoriesBarState extends State<StoriesBar> {
                     ),
                     child: AccountTypeAvatar(
                       account: account,
-                      radius: 20,
+                      radius: 17,
                       persist: false,
                     ),
                   ),
@@ -391,7 +391,7 @@ class _StoriesBarState extends State<StoriesBar> {
       child: HoverButton(
         onPressed: onTap,
         builder: (context, states) => SizedBox(
-          width: 64,
+          width: 56,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -404,8 +404,8 @@ class _StoriesBarState extends State<StoriesBar> {
                       right: -1,
                       bottom: -1,
                       child: Container(
-                        width: 17,
-                        height: 17,
+                        width: 15,
+                        height: 15,
                         decoration: BoxDecoration(
                           color: accent,
                           shape: BoxShape.circle,
@@ -417,7 +417,7 @@ class _StoriesBarState extends State<StoriesBar> {
                         child: const Icon(
                           FluentIcons.add,
                           color: Colors.white,
-                          size: 11,
+                          size: 9,
                         ),
                       ),
                     ),
