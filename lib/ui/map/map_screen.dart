@@ -2072,14 +2072,39 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       overflow: TextOverflow.ellipsis,
       style: FluentTheme.of(context).typography.caption,
     );
+    final isOwn = place['is_own'] == true;
     return ListTile(leading: _CircleAvatar(radius: 14, backgroundColor: typeColor(context, type).withValues(alpha: 0.15), child: TypeGlyph(
           type: type,
           size: 16,
           color: typeColor(context, type),
-        )), title: Text.rich(
-        TextSpan(children: _highlightSpans(name, query, highlight)),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+        )), title: Row(
+        children: [
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: _highlightSpans(name, query, highlight)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (isOwn) ...[
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: _schemeOf(context).primary.withValues(alpha: 0.13),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                UiText.t(context, 'Kamu'),
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: _schemeOf(context).primary,
+                ),
+              ),
+            ),
+          ],
+        ],
       ), subtitle: bioMatch
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3229,15 +3254,42 @@ class _NearbyPlacesSheetState extends State<_NearbyPlacesSheet> {
                         showBadge: true,
                         showStatusDot: true,
                       ),
-                      title: Text(
-                        '${place['display_name'] ?? ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: primary,
-                        ),
+                      title: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '${place['display_name'] ?? ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: primary,
+                              ),
+                            ),
+                          ),
+                          if (place['is_own'] == true) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.13),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                UiText.t(context, 'Kamu'),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: accent,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       subtitle: Text(
                         meta,
