@@ -40,7 +40,7 @@ class LinkPreview {
 /// stripped of trailing punctuation.
 String? firstLinkInText(String text) {
   final match = RegExp(
-    r'''(?:(?:https?://)|(?:www\.))[^\s<>"']+''',
+    r'''(?:(?:https?://)|(?:www\.))[^\s<>"']+|(?<![\w@.-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:/[^\s<>"']*)?''',
     caseSensitive: false,
   ).firstMatch(text);
   if (match == null) return null;
@@ -54,12 +54,14 @@ String? firstLinkInText(String text) {
     }
   }
   if (value.isEmpty) return null;
-  if (value.toLowerCase().startsWith('www.')) {
+  if (!value.toLowerCase().startsWith('http://') &&
+      !value.toLowerCase().startsWith('https://')) {
     value = 'https://$value';
   }
   final uri = Uri.tryParse(value);
   if (uri == null || !uri.hasAuthority || uri.host.isEmpty) return null;
   if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+  if (!uri.host.contains('.')) return null;
   return value;
 }
 
@@ -80,9 +82,20 @@ class LinkPreviewService {
         return LinkPreview.fromJson(data['preview']);
       }
     } catch (_) {
-      // Preview failures never block the message; allow a later retry only
-      // after the cached failure is cleared by app restart.
+      // Fall through to a lightweight link card when metadata is unavailable.
     }
-    return null;
+    return _fallback(url);
+  }
+
+  LinkPreview _fallback(String url) {
+    final host = Uri.tryParse(url)?.host ?? url;
+    final domain = host.toLowerCase().startsWith('www.')
+        ? host.substring(4)
+        : host;
+    return LinkPreview(
+      url: url,
+      domain: domain,
+      title: domain,
+    );
   }
 }

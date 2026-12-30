@@ -14,6 +14,7 @@ void main() {
       firstLinkInText('Buka www.example.com/path ya'),
       'https://www.example.com/path',
     );
+    expect(firstLinkInText('Cek byderr.com ya'), 'https://byderr.com');
     expect(firstLinkInText('tanpa link di sini'), isNull);
   });
 

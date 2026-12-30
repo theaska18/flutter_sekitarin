@@ -74,6 +74,8 @@ class _LinkPreviewCardState extends State<LinkPreviewCard> {
     final domain = preview.domain.trim().isNotEmpty
         ? preview.domain.trim()
         : (preview.siteName ?? '');
+    final sameTitle = domain.isNotEmpty &&
+        preview.title.trim().toLowerCase() == domain.trim().toLowerCase();
     final hasImage = preview.image != null && preview.image!.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -139,30 +141,34 @@ class _LinkPreviewCardState extends State<LinkPreviewCard> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 0.2,
-                                            height: 1.15,
-                                            color:
-                                                color.withValues(alpha: 0.72),
+                                            fontSize: sameTitle ? 12.5 : 9.5,
+                                            fontWeight: sameTitle
+                                                ? FontWeight.w600
+                                                : FontWeight.w700,
+                                            letterSpacing: sameTitle ? 0 : 0.2,
+                                            height: 1.2,
+                                            color: sameTitle
+                                                ? color
+                                                : color.withValues(alpha: 0.72),
                                           ),
                                         ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 2),
+                                  if (!sameTitle) const SizedBox(height: 2),
                                 ],
-                                Text(
-                                  preview.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    height: 1.22,
-                                    color: color,
+                                if (!sameTitle)
+                                  Text(
+                                    preview.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.22,
+                                      color: color,
+                                    ),
                                   ),
-                                ),
                                 if (preview.description != null) ...[
                                   const SizedBox(height: 2),
                                   Text(
