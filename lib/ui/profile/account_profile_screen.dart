@@ -513,27 +513,28 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
             child: ProgressRing(strokeWidth: 1.8),
           )
         else
-          const Icon(FluentIcons.chat, size: 17),
-        const SizedBox(width: 6),
+          const Icon(FluentIcons.chat, size: 15),
+        const SizedBox(width: 5),
         Flexible(
           child: Text(
             UiText.t(context, 'Kirim pesan'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12.5),
           ),
         ),
       ],
     );
     final style = ButtonStyle(
       padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 10),
+        EdgeInsets.symmetric(horizontal: 12),
       ),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
       ),
     );
     return SizedBox(
-      height: 44,
+      height: 36,
       child: primary
           ? FilledButton(
               onPressed: _chatBusy ? null : _chat,
@@ -1121,25 +1122,21 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
             ],
             _businessInfo(context, account, type),
             _ratingRow(context, type),
-            const SizedBox(height: 10),
-            Row(
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
               children: [
-                Expanded(
-                  child: _messageButton(
-                    context,
-                    primary: following || isSelf,
-                  ),
+                _messageButton(
+                  context,
+                  primary: following || isSelf,
                 ),
-                if (account != null && !isSelf) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FollowButton(
-                      accountId: widget.accountId,
-                      initialFollowing: following,
-                      onChanged: _applyFollowResult,
-                    ),
+                if (account != null && !isSelf)
+                  FollowButton(
+                    accountId: widget.accountId,
+                    initialFollowing: following,
+                    onChanged: _applyFollowResult,
                   ),
-                ],
               ],
             ),
           ],

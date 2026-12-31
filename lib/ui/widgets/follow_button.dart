@@ -124,24 +124,28 @@ class _FollowButtonState extends State<FollowButton> {
         : null;
     if (_following) {
       return SizedBox(
-        height: 44,
+        height: 36,
         child: OutlinedButton(
           onPressed: _busy ? null : _toggle,
-          style: const ButtonStyle(
-            padding: WidgetStatePropertyAll(
-              EdgeInsets.symmetric(horizontal: 10),
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 12),
+            ),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              spinner ?? const Icon(FluentIcons.check_mark, size: 18),
+              spinner ?? const Icon(FluentIcons.check_mark, size: 16),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
                   UiText.t(context, 'Diikuti'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12.5),
                 ),
               ),
             ],
@@ -150,22 +154,28 @@ class _FollowButtonState extends State<FollowButton> {
       );
     }
     return SizedBox(
-      height: 44,
+      height: 36,
       child: FilledButton(
         onPressed: _busy ? null : _toggle,
-        style: const ButtonStyle(
-          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
+        style: ButtonStyle(
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 12),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            spinner ?? const Icon(FluentIcons.add_friend, size: 18),
+            spinner ?? const Icon(FluentIcons.add_friend, size: 16),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 UiText.t(context, 'Ikuti'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12.5),
               ),
             ),
           ],
