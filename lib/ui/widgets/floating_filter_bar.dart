@@ -105,9 +105,17 @@ class FloatingFilterBar extends StatelessWidget {
     final fluent = FluentTheme.of(context);
     final selectedFg = fluent.accentColor.defaultBrushFor(fluent.brightness);
     final unselectedFg = fluent.resources.textFillColorSecondary;
-    final selectedBg = selectedFg.withValues(alpha: 0.16);
-    final surface = fluent.cardColor;
-    final border = fluent.resources.cardStrokeColorDefault;
+    final surface = Color.alphaBlend(
+      fluent.cardColor,
+      fluent.resources.solidBackgroundFillColorBase,
+    );
+    final selectedBg = Color.alphaBlend(
+      selectedFg.withValues(alpha: fluent.brightness == Brightness.dark
+          ? 0.22
+          : 0.16),
+      surface,
+    );
+    final border = fluent.resources.dividerStrokeColorDefault;
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxItemWidth = constraints.hasBoundedWidth
@@ -143,9 +151,9 @@ class FloatingFilterBar extends StatelessWidget {
         );
         return Container(
           decoration: BoxDecoration(
-            color: surface.withValues(alpha: 0.66),
+            color: surface,
             borderRadius: BorderRadius.circular(compact ? 10 : 20),
-            border: Border.all(color: border.withValues(alpha: 0.6)),
+            border: Border.all(color: border),
             boxShadow: elevated
                 ? [
                     BoxShadow(

@@ -5130,47 +5130,80 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   }) {
     final scheme = _Scheme(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 44, color: scheme.onSurfaceVariant),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+          decoration: BoxDecoration(
+            color: scheme.cardSolid,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: scheme.outlineVariant),
           ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12.5,
-              height: 1.35,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: onAction,
-              style: const ButtonStyle(
-                padding: WidgetStatePropertyAll(
-                  EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    scheme.primary.withValues(alpha: 0.12),
+                    scheme.cardSolid,
+                  ),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 21, color: scheme.primary),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.35,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(actionIcon, size: 18),
-                  const SizedBox(width: 6),
-                  Text(actionLabel),
-                ],
-              ),
-            ),
-          ],
-        ],
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 34,
+                  child: FilledButton(
+                    onPressed: onAction,
+                    style: const ButtonStyle(
+                      padding: WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 14),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(actionIcon, size: 14),
+                        const SizedBox(width: 5),
+                        Text(
+                          actionLabel,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -5263,49 +5296,95 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         ),
       );
     }
-    final items = <Widget>[];
-    String? lastDay;
+    final groups = <String, List<Map<String, dynamic>>>{};
     for (final order in rows) {
       final label = _dayLabel('${order['created_at']}');
-      if (label != lastDay) {
-        items.add(_dayHeader(context, label, scheme));
-        lastDay = label;
-      }
+      groups.putIfAbsent(label, () => []).add(order);
+    }
+    Widget orderCard(Map<String, dynamic> order) {
       final isMarket = '${order['_kind']}' == 'market';
       final isBroadcast = '${order['_kind']}' == 'broadcast';
-      items.add(
-        AnimatedBuilder(
-          animation: _blink,
-          builder: (context, child) {
-            final isActive = _isOngoing(order);
-            final glow = isActive ? 0.10 + 0.10 * _blink.value : 0.0;
-            return Container(
+      return AnimatedBuilder(
+        animation: _blink,
+        builder: (context, child) {
+          final isActive = _isOngoing(order);
+          final glow = isActive ? 0.10 + 0.10 * _blink.value : 0.0;
+          return Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
               color: isActive
-                  ? scheme.primary.withValues(alpha: glow)
-                  : Colors.transparent,
-              child: child,
-            );
-          },
-          child: isBroadcast
-              ? _broadcastTile(context, order, scheme)
-              : isMarket
-                  ? _marketTile(context, order, scheme)
-                  : _orderTile(context, order, scheme),
-        ),
+                  ? Color.alphaBlend(
+                      scheme.primary.withValues(alpha: glow),
+                      scheme.cardSolid,
+                    )
+                  : scheme.cardSolid,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: isActive
+                    ? scheme.primary.withValues(alpha: 0.35)
+                    : scheme.outlineVariant,
+              ),
+            ),
+            child: child,
+          );
+        },
+        child: isBroadcast
+            ? _broadcastTile(context, order, scheme)
+            : isMarket
+                ? _marketTile(context, order, scheme)
+                : _orderTile(context, order, scheme),
       );
     }
+
     final showFooter = _chatMore || _marketMore || _loadingMore;
     final children = <Widget>[
       _searchRow(context),
       if (widget.header != null) widget.header!,
-      if (items.isNotEmpty) const Divider(),
     ];
-    for (var i = 0; i < items.length; i++) {
-      children.add(items[i]);
-      if (i < items.length - 1) children.add(const Divider());
+    for (final group in groups.entries) {
+      if (group.key.isNotEmpty) {
+        children.add(Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: _dayHeader(context, group.key, scheme),
+        ));
+      }
+      children.add(Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final screen = MediaQuery.sizeOf(context);
+            final twoCol = constraints.maxWidth >= 640 &&
+                (constraints.maxWidth > screen.height ||
+                    constraints.maxWidth >= 780);
+            const gap = 8.0;
+            final orders = group.value;
+            if (!twoCol) {
+              return Column(
+                children: [
+                  for (var i = 0; i < orders.length; i++)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: i < orders.length - 1 ? gap : 0,
+                      ),
+                      child: orderCard(orders[i]),
+                    ),
+                ],
+              );
+            }
+            final width = (constraints.maxWidth - gap) / 2;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final order in orders)
+                  SizedBox(width: width, child: orderCard(order)),
+              ],
+            );
+          },
+        ),
+      ));
     }
     if (showFooter) {
-      children.add(const Divider());
       children.add(Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Center(
@@ -5315,14 +5394,17 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                   height: 22,
                   child: ProgressRing(strokeWidth: 2),
                 )
-              : Button(
-                  onPressed: _loadMore,
-                  style: const ButtonStyle(
-                    padding: WidgetStatePropertyAll(
-                      EdgeInsets.symmetric(horizontal: 16),
+              : SizedBox(
+                  height: 34,
+                  child: Button(
+                    onPressed: _loadMore,
+                    style: const ButtonStyle(
+                      padding: WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 14),
+                      ),
                     ),
+                    child: Text(UiText.t(context, 'Muat lagi')),
                   ),
-                  child: Text(UiText.t(context, 'Muat lagi')),
                 ),
         ),
       ));
@@ -6271,28 +6353,34 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     _Scheme scheme,
   ) {
     if (label.isEmpty) return const SizedBox.shrink();
-    return Container(
-      width: double.infinity,
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      child: Row(
-        children: [
-          Icon(
+    return Row(
+      children: [
+        Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: Color.alphaBlend(
+              scheme.primary.withValues(alpha: 0.1),
+              scheme.cardSolid,
+            ),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Icon(
             FluentIcons.calendar,
-            size: 13,
+            size: 12,
+            color: scheme.primary,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
             color: scheme.onSurfaceVariant,
           ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
