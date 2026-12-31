@@ -1334,6 +1334,11 @@ class _FeedScreenState extends State<FeedScreen> {
     required Color background,
     required Color foreground,
   }) {
+    // Keep the header action buttons fully opaque on every background.
+    final solidBackground = Color.alphaBlend(
+      background,
+      _tone(context).surface,
+    );
     return Semantics(
       button: true,
       label: tooltip,
@@ -1345,7 +1350,7 @@ class _FeedScreenState extends State<FeedScreen> {
           child: IconButton(
             onPressed: onPressed,
             style: ButtonStyle(
-              backgroundColor: WidgetStatePropertyAll(background),
+              backgroundColor: WidgetStatePropertyAll(solidBackground),
               foregroundColor: WidgetStatePropertyAll(foreground),
               padding: const WidgetStatePropertyAll(EdgeInsets.zero),
               shape: WidgetStatePropertyAll(
