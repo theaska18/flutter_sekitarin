@@ -37,6 +37,7 @@ import '../widgets/type_glyph.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 import '../widgets/fluent/app_menu.dart';
 import '../widgets/fluent/app_dialogs.dart';
+import '../widgets/route_icon.dart';
 import '../widgets/fluent/app_messenger.dart';
 
 class MapScreen extends StatefulWidget {
@@ -2578,7 +2579,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     BuildContext context, {
     required String tooltip,
     required VoidCallback? onPressed,
-    required IconData icon,
+    IconData? icon,
+    Widget? iconWidget,
     Color? color,
     double size = 44,
     double iconSize = 20,
@@ -2609,11 +2611,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           : Colors.transparent),
                   borderRadius: BorderRadius.circular(size <= 38 ? 9 : 10),
                 ),
-                child: Icon(
-                  icon,
-                  size: iconSize,
-                  color: color ?? scheme.onSurfaceVariant,
-                ),
+                child: iconWidget ??
+                    Icon(
+                      icon,
+                      size: iconSize,
+                      color: color ?? scheme.onSurfaceVariant,
+                    ),
               );
             },
           ),
@@ -3264,7 +3267,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         });
                         _schedulePickResolve();
                       },
-                      icon: FluentIcons.map_directions,
+                      iconWidget: RouteArrowIcon(
+                        size: 16,
+                        color: scheme.primary,
+                      ),
                       color: scheme.primary,
                       size: 32,
                       iconSize: 16,

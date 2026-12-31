@@ -2,6 +2,7 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/route_icon.dart';
 import '../../config.dart';
 import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
@@ -299,6 +300,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
 
   Widget _compactAction({
     required IconData icon,
+    Widget? iconWidget,
     required String label,
     required VoidCallback? onTap,
     bool filled = false,
@@ -307,7 +309,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, size: 17),
+        iconWidget ?? Icon(icon, size: 17),
         const SizedBox(height: 1),
         Text(
           label,
@@ -565,6 +567,10 @@ class _ProviderScreenState extends State<ProviderScreen> {
                         const SizedBox(width: 6),
                         _compactAction(
                           icon: FluentIcons.map_directions,
+                          iconWidget: RouteArrowIcon(
+                            size: 17,
+                            color: _schemeOf(context).primary,
+                          ),
                           label: UiText.t(context, 'Rute'),
                           onTap: () => _openRoute(account),
                         ),
