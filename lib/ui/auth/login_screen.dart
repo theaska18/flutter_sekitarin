@@ -551,7 +551,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   icon: Icon(
                     _showPassword
                         ? FluentIcons.hide
-                        : FluentIcons.eye_shadow,
+                        : FluentIcons.view,
                     size: 18,
                   ),
                 ),

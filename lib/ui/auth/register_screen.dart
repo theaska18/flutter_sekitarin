@@ -505,7 +505,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onPressed: () =>
                     setState(() => _showPassword = !_showPassword),
                 icon: Icon(
-                  _showPassword ? FluentIcons.hide : FluentIcons.eye_shadow,
+                  _showPassword ? FluentIcons.hide : FluentIcons.view,
                   size: 18,
                 ),
               ),
@@ -577,7 +577,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onPressed: () =>
                     setState(() => _showConfirm = !_showConfirm),
                 icon: Icon(
-                  _showConfirm ? FluentIcons.hide : FluentIcons.eye_shadow,
+                  _showConfirm ? FluentIcons.hide : FluentIcons.view,
                   size: 18,
                 ),
               ),

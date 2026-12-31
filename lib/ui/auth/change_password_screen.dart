@@ -103,7 +103,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         iconButtonMode: IconButtonMode.small,
                         icon: Icon(_showCurrent
                             ? FluentIcons.hide
-                            : FluentIcons.eye_shadow),
+                            : FluentIcons.view),
                         onPressed: () =>
                             setState(() => _showCurrent = !_showCurrent),
                       ),
@@ -122,7 +122,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         iconButtonMode: IconButtonMode.small,
                         icon: Icon(_showNew
                             ? FluentIcons.hide
-                            : FluentIcons.eye_shadow),
+                            : FluentIcons.view),
                         onPressed: () =>
                             setState(() => _showNew = !_showNew),
                       ),
