@@ -155,8 +155,6 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   List<Map<String, dynamic>> _routeChoices = const [];
   List<DirectionTarget> _stops = const [];
   int _choiceIndex = 0;
-  List<Marker> _routeArrows = const [];
-  Timer? _arrowTimer;
   DateTime _lastMotionAt = DateTime.now();
   LatLng? _animFromCenter;
   LatLng? _animToCenter;
@@ -215,7 +213,6 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     _refreshPosition();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _mapReady = true;
-      _queueArrowUpdate();
       if (_navigating && _user != null) {
         _followUser();
       } else if (_route.length >= 2 && !_fitted) {
@@ -580,7 +577,6 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     ProximityService.setScreenOn(false);
     PipService.inPip.removeListener(_onPipChanged);
     _tts.stop();
-    _arrowTimer?.cancel();
     _navSub?.cancel();
     _poll?.cancel();
     _motionAnim.dispose();
@@ -836,7 +832,6 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     _rememberRoute();
     _fitted = false;
     if (!_navigating) _fitRoute();
-    _queueArrowUpdate();
   }
 
   /// Switches to another OSRM alternative (kept for the route picker).
@@ -1492,91 +1487,6 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     return _distance.as(LengthUnit.Meter, user, step.point);
   }
 
-  void _queueArrowUpdate() {
-    _arrowTimer?.cancel();
-    _arrowTimer = Timer(const Duration(milliseconds: 280), _updateRouteArrows);
-  }
-
-  /// Direction arrows along the route, spaced evenly in screen pixels
-  /// (like Google Maps): consistent spacing keeps tight bends clean.
-  void _updateRouteArrows() {
-    if (!mounted || !_mapReady) return;
-    final points = _route;
-    if (points.length < 3) {
-      if (_routeArrows.isNotEmpty) setState(() => _routeArrows = const []);
-      return;
-    }
-    final camera = _map.camera;
-    final arrows = <Marker>[];
-
-    Offset? screenOf(LatLng point) {
-      try {
-        return camera.latLngToScreenOffset(point);
-      } catch (_) {
-        return null;
-      }
-    }
-
-    const spacing = 110.0;
-    final startScreen = screenOf(points.first);
-    final endScreen = screenOf(points.last);
-    Offset? lastScreen;
-    var carried = 0.0;
-
-    void addArrow(LatLng from, LatLng to, double t) {
-      final point = LatLng(
-        from.latitude + (to.latitude - from.latitude) * t,
-        from.longitude + (to.longitude - from.longitude) * t,
-      );
-      final screen = screenOf(point);
-      if (screen == null) return;
-      if (startScreen != null && (screen - startScreen).distance < 48) return;
-      if (endScreen != null && (screen - endScreen).distance < 42) return;
-      final previous = lastScreen;
-      if (previous != null && (screen - previous).distance < spacing * 0.7) {
-        return;
-      }
-      lastScreen = screen;
-      final bearing = _bearing(from, to) + camera.rotation;
-      final arrowColor = FluentTheme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF0B3B36)
-          : Colors.white;
-      arrows.add(
-        Marker(
-          point: point,
-          width: 14,
-          height: 14,
-          alignment: Alignment.center,
-          rotate: true,
-          child: Transform.rotate(
-            angle: bearing * math.pi / 180,
-            child: _RouteArrow(color: arrowColor),
-          ),
-        ),
-      );
-    }
-
-    for (var i = 1; i < points.length && arrows.length < 40; i++) {
-      final from = points[i - 1];
-      final to = points[i];
-      final a = screenOf(from);
-      final b = screenOf(to);
-      if (a == null || b == null) continue;
-      final segment = (b - a).distance;
-      if (segment <= 0.01) continue;
-      var pos = 0.0;
-      while (carried + (segment - pos) >= spacing) {
-        pos += spacing - carried;
-        carried = 0;
-        addArrow(from, to, pos / segment);
-        if (arrows.length >= 40) break;
-      }
-      carried += segment - pos;
-    }
-    if (!mounted) return;
-    setState(() => _routeArrows = arrows);
-  }
-
   /// Places to stop on the way: quick categories searched along the route.
   static const List<(String, IconData, List<String>)> _poiCategories = [
     ('SPBU', FluentIcons.location, ['SPBU', 'Pertamina']),
@@ -1822,7 +1732,6 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _fitWholeRoute();
-      _queueArrowUpdate();
     });
   }
 
@@ -2255,7 +2164,6 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                   setState(() => _follow = false);
                 }
               },
-              onMapEvent: (_) => _queueArrowUpdate(),
             ),
             children: [
               const ThemeMapTileLayer(),
@@ -2290,8 +2198,6 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                     ),
                   ],
                 ),
-              if (_routeArrows.isNotEmpty)
-                MarkerLayer(markers: _routeArrows, rotate: true),
               // Keep the destination/user labels upright while the map is
               // rotated for heading-up navigation. The user marker is driven
               // by the smoothed position so it glides between GPS fixes.
@@ -3654,51 +3560,5 @@ class _GMapStartArrowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GMapStartArrowPainter oldDelegate) =>
-      oldDelegate.color != color;
-}
-
-
-/// Small chevron arrow drawn on the route line (no boxed glyph).
-class _RouteArrow extends StatelessWidget {
-  const _RouteArrow({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(12, 12),
-      painter: _RouteArrowPainter(color),
-    );
-  }
-}
-
-class _RouteArrowPainter extends CustomPainter {
-  const _RouteArrowPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final path = ui.Path()
-      ..moveTo(w * 0.16, h * 0.5)
-      ..lineTo(w * 0.58, h * 0.14)
-      ..lineTo(w * 0.92, h * 0.5)
-      ..lineTo(w * 0.58, h * 0.86);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _RouteArrowPainter oldDelegate) =>
       oldDelegate.color != color;
 }
