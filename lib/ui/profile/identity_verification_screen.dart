@@ -303,6 +303,8 @@ class _IdentityVerificationScreenState
 
   @override
   Widget build(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
     final status = '${_status?['identity_status'] ?? 'none'}';
     final verified = status == 'verified' || _status?['verified'] == true;
     final pending = status == 'pending';
@@ -311,6 +313,7 @@ class _IdentityVerificationScreenState
     final attempts = _status?['attempts'] ?? 0;
     final last = _status?['last_submission'];
     final rejectReason = last is Map ? '${last['reject_reason'] ?? ''}' : '';
+    final showForm = !verified && canSubmit;
 
     return AppScaffold(
       appBar: AppBar(
@@ -319,321 +322,515 @@ class _IdentityVerificationScreenState
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-
         title: Text(UiText.t(context, 'Verifikasi identitas')),
       ),
       body: _loading
           ? const Center(child: ProgressRing())
           : _error != null
-          ? _ErrorBody(message: _error!, onRetry: _load)
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              children: [
-                if (verified)
-                  _StatusCard(
-                    color: context.sekitar.success,
-                    icon: FluentIcons.verified_brand,
-                    title: UiText.t(context, 'Identitas terverifikasi'),
-                    body: UiText.t(
-                      context,
-                      'Semua akun Anda kini menampilkan badge hijau terverifikasi.',
-                    ),
-                  )
-                else if (pending)
-                  _StatusCard(
-                    color: context.sekitar.warning,
-                    icon: FluentIcons.timer,
-                    title: UiText.t(context, 'Menunggu peninjauan'),
-                    body: UiText.t(
-                      context,
-                      'Pengajuan Anda sedang ditinjau admin. Kami akan mengabari hasilnya.',
-                    ),
-                  )
-                else if (rejected) ...[
-                  _StatusCard(
-                    color: context.sekitar.danger,
-                    icon: FluentIcons.error,
-                    title: UiText.t(context, 'Pengajuan ditolak'),
-                    body: rejectReason.isNotEmpty
-                        ? UiText.t(context, 'Alasan: {0}', [rejectReason])
-                        : UiText.t(
-                            context,
-                            'Pengajuan Anda sedang ditinjau admin. Kami akan mengabari hasilnya.',
-                          ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    canSubmit
-                        ? UiText.t(context, 'Ajukan ulang')
-                        : UiText.t(
-                            context,
-                            'Anda dapat mengajukan ulang setelah 24 jam.',
-                          ),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: FluentTheme.of(
-                        context,
-                      ).resources.textFillColorSecondary,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Text(
-                  verified
-                      ? UiText.t(context, 'Identitas terverifikasi')
-                      : UiText.t(context, 'Verifikasi identitas'),
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  UiText.t(
-                    context,
-                    'Verifikasi menaikkan kepercayaan: badge hijau tampil di peta, profil, dan chat.',
-                  ),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: FluentTheme.of(
-                      context,
-                    ).resources.textFillColorSecondary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  UiText.t(
-                    context,
-                    'Verifikasi cukup sekali; semua akun bisnis Anda ikut terverifikasi.',
-                  ),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: FluentTheme.of(
-                      context,
-                    ).resources.textFillColorSecondary,
-                  ),
-                ),
-                if (!verified) ...[
-                  const SizedBox(height: 14),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: _StepTile(
-                          number: '1',
-                          label: UiText.t(context, 'Foto dokumen identitas'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _StepTile(
-                          number: '2',
-                          label: UiText.t(
-                            context,
-                            'Selfie memegang dokumen identitas',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _StepTile(
-                          number: '3',
-                          label: UiText.t(context, 'Menunggu peninjauan'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                if (!verified && canSubmit) ...[
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ToggleButton(
-                          checked: _documentType == 'ktp',
-                          onChanged: (_) => setState(() {
-                            _documentType = 'ktp';
-                            _nik.clear();
-                          }),
-                          child: Text(
-                            UiText.t(context, 'Kartu identitas'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: ToggleButton(
-                          checked: _documentType == 'sim',
-                          onChanged: (_) => setState(() {
-                            _documentType = 'sim';
-                            _nik.clear();
-                          }),
-                          child: Text(
-                            UiText.t(context, 'Surat izin mengemudi'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _TField(
-                    controller: _name,
-                    textCapitalization: TextCapitalization.words,
-                    label: UiText.t(context, 'Nama sesuai dokumen'),
-                  ),
-                  const SizedBox(height: 12),
-                  _TField(
-                    controller: _nik,
-                    maxLength: _documentType == 'sim' ? 20 : 16,
-                    keyboardType: TextInputType.number,
-                    label: _documentType == 'sim'
-                        ? UiText.t(context, 'Nomor SIM')
-                        : UiText.t(context, 'Nomor identitas'),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: _pickBirthDate,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(FluentIcons.birthday_cake),
-                        const SizedBox(width: 6),
-                        Text(
-                          _birthDate == null
-                              ? UiText.t(context, 'Tanggal lahir')
-                              : '${_birthDate!.day}/${_birthDate!.month}/${_birthDate!.year}',
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _PhotoField(
-                          label: UiText.t(context, 'Foto dokumen identitas'),
-                          path: _ktpFile?.path,
-                          onTap: () => _pickPhoto(selfie: false),
-                          replaceLabel: UiText.t(context, 'Ganti foto'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _PhotoField(
-                          label: UiText.t(
-                            context,
-                            'Selfie memegang dokumen identitas',
-                          ),
-                          path: _selfieFile?.path,
-                          onTap: () => _pickPhoto(selfie: true),
-                          replaceLabel: UiText.t(context, 'Ganti foto'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Checkbox(
-                        checked: _consent,
-                        onChanged: (value) =>
-                            setState(() => _consent = value ?? false),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => _consent = !_consent),
-                          child: Text(
-                            UiText.t(
+              ? _ErrorBody(message: _error!, onRetry: _load)
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final landscape = constraints.maxWidth >= 640 &&
+                        constraints.maxWidth > constraints.maxHeight;
+                    final compact = landscape && showForm;
+                    final bottomPad =
+                        24 + MediaQuery.viewPaddingOf(context).bottom;
+
+                    final statusWidget = verified
+                        ? _StatusCard(
+                            color: context.sekitar.success,
+                            icon: FluentIcons.verified_brand,
+                            title: UiText.t(context, 'Identitas terverifikasi'),
+                            body: UiText.t(
                               context,
-                              'Saya menyetujui pemrosesan data identitas saya untuk verifikasi sesuai kebijakan privasi.',
+                              'Semua akun Anda kini menampilkan badge hijau terverifikasi.',
                             ),
-                            style: const TextStyle(fontSize: 12),
-                          ),
+                          )
+                        : pending
+                            ? _StatusCard(
+                                color: context.sekitar.warning,
+                                icon: FluentIcons.timer,
+                                title: UiText.t(context, 'Menunggu peninjauan'),
+                                body: UiText.t(
+                                  context,
+                                  'Pengajuan Anda sedang ditinjau admin. Kami akan mengabari hasilnya.',
+                                ),
+                              )
+                            : rejected
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _StatusCard(
+                                        color: context.sekitar.danger,
+                                        icon: FluentIcons.error,
+                                        title: UiText.t(
+                                            context, 'Pengajuan ditolak'),
+                                        body: rejectReason.isNotEmpty
+                                            ? UiText.t(context, 'Alasan: {0}',
+                                                [rejectReason])
+                                            : UiText.t(
+                                                context,
+                                                'Pengajuan Anda sedang ditinjau admin. Kami akan mengabari hasilnya.',
+                                              ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        canSubmit
+                                            ? UiText.t(context, 'Ajukan ulang')
+                                            : UiText.t(
+                                                context,
+                                                'Anda dapat mengajukan ulang setelah 24 jam.',
+                                              ),
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: muted,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : _StatusCard(
+                                    color: theme.accentColor.normal,
+                                    icon: FluentIcons.shield,
+                                    title: UiText.t(context, 'Belum terverifikasi'),
+                                    body: UiText.t(
+                                      context,
+                                      'Verifikasi menaikkan kepercayaan: badge hijau tampil di peta, profil, dan chat.',
+                                    ),
+                                  );
+
+                    final overview = <Widget>[
+                      statusWidget,
+                      const SizedBox(height: 6),
+                      Text(
+                        UiText.t(
+                          context,
+                          'Verifikasi cukup sekali; semua akun bisnis Anda ikut terverifikasi.',
+                        ),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.35,
+                          color: muted,
                         ),
                       ),
-                    ],
-                  ),
-                  Text(
-                    UiText.t(
-                      context,
-                      'Dokumen Anda hanya dilihat admin dan tidak dibagikan ke pengguna lain.',
-                    ),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: FluentTheme.of(
-                        context,
-                      ).resources.textFillColorSecondary,
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Button(
-                      onPressed: _openPrivacyPolicy,
-                      child: Text(UiText.t(context, 'Buka kebijakan privasi')),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: _submitting ? null : _submit,
-                    child: _submitting
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: ProgressRing(strokeWidth: 2),
-                          )
-                        : Text(UiText.t(context, 'Kirim pengajuan')),
-                  ),
-                  if (attempts >= 3 && !verified) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      UiText.t(
-                        context,
-                        'Batas percobaan tercapai. Hubungi dukungan.',
-                      ),
-                      style: TextStyle(
-                        color: context.sekitar.danger,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ],
-                if (status != 'none') ...[
-                  const SizedBox(height: 32),
-                  Button(
-                    onPressed: _submitting ? null : _withdraw,
-                    style: ButtonStyle(
-                      foregroundColor: WidgetStatePropertyAll(
-                        context.sekitar.danger,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(FluentIcons.delete, size: 18),
-                        const SizedBox(width: 6),
-                        Text(
-                          UiText.t(context, 'Tarik persetujuan & hapus data'),
+                      if (!verified) ...[
+                        const SizedBox(height: 10),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _StepTile(
+                                number: '1',
+                                label: UiText.t(
+                                    context, 'Foto dokumen identitas'),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _StepTile(
+                                number: '2',
+                                label: UiText.t(context,
+                                    'Selfie memegang dokumen identitas'),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _StepTile(
+                                number: '3',
+                                label: UiText.t(context, 'Menunggu peninjauan'),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
-                    ),
-                  ),
-                ],
-                if (verified)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Button(
-                      onPressed: _openPrivacyPolicy,
-                      child: Text(UiText.t(context, 'Buka kebijakan privasi')),
-                    ),
-                  ),
-              ],
-            ),
+                    ];
+
+                    final withdrawWidget = status != 'none'
+                        ? SizedBox(
+                            height: 36,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Button(
+                                onPressed: _submitting ? null : _withdraw,
+                                style: ButtonStyle(
+                                  foregroundColor: WidgetStatePropertyAll(
+                                    context.sekitar.danger,
+                                  ),
+                                  backgroundColor:
+                                      const WidgetStatePropertyAll(
+                                          Colors.transparent),
+                                  padding: const WidgetStatePropertyAll(
+                                    EdgeInsets.symmetric(horizontal: 8),
+                                  ),
+                                  shape: WidgetStatePropertyAll(
+                                    RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                      side: BorderSide(
+                                        color: context.sekitar.danger
+                                            .withValues(alpha: 0.35),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(FluentIcons.delete, size: 15),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      UiText.t(context,
+                                          'Tarik persetujuan & hapus data'),
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : null;
+
+                    final privacyLink = SizedBox(
+                      height: 32,
+                      child: Button(
+                        onPressed: _openPrivacyPolicy,
+                        style: ButtonStyle(
+                          backgroundColor:
+                              const WidgetStatePropertyAll(Colors.transparent),
+                          foregroundColor: WidgetStatePropertyAll(
+                            theme.accentColor.normal,
+                          ),
+                          padding: const WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 6),
+                          ),
+                          shape: WidgetStatePropertyAll(
+                            RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                              side: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(FluentIcons.shield, size: 14),
+                            const SizedBox(width: 5),
+                            Text(
+                              UiText.t(context, 'Buka kebijakan privasi'),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+
+                    Widget buildFormCard() {
+                      final documentSelector = Row(
+                        children: [
+                          Expanded(
+                            child: ToggleButton(
+                              checked: _documentType == 'ktp',
+                              onChanged: (_) => setState(() {
+                                _documentType = 'ktp';
+                                _nik.clear();
+                              }),
+                              child: Text(
+                                UiText.t(context, 'Kartu identitas'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: ToggleButton(
+                              checked: _documentType == 'sim',
+                              onChanged: (_) => setState(() {
+                                _documentType = 'sim';
+                                _nik.clear();
+                              }),
+                              child: Text(
+                                UiText.t(context, 'Surat izin mengemudi'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                      final nameField = _TField(
+                        controller: _name,
+                        textCapitalization: TextCapitalization.words,
+                        prefixIcon: const Padding(
+                          padding:
+                              EdgeInsetsDirectional.only(start: 10, end: 6),
+                          child: Icon(FluentIcons.contact, size: 18),
+                        ),
+                        label: UiText.t(context, 'Nama sesuai dokumen'),
+                      );
+                      final nikField = _TField(
+                        controller: _nik,
+                        maxLength: _documentType == 'sim' ? 20 : 16,
+                        keyboardType: TextInputType.number,
+                        prefixIcon: const Padding(
+                          padding:
+                              EdgeInsetsDirectional.only(start: 10, end: 6),
+                          child: Icon(FluentIcons.document, size: 18),
+                        ),
+                        label: _documentType == 'sim'
+                            ? UiText.t(context, 'Nomor SIM')
+                            : UiText.t(context, 'Nomor identitas'),
+                      );
+                      final birthdayButton = SizedBox(
+                        height: 38,
+                        child: OutlinedButton(
+                          onPressed: _pickBirthDate,
+                          style: ButtonStyle(
+                            padding: const WidgetStatePropertyAll(
+                              EdgeInsets.symmetric(horizontal: 10),
+                            ),
+                            shape: WidgetStatePropertyAll(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(FluentIcons.birthday_cake, size: 16),
+                              const SizedBox(width: 6),
+                              Text(
+                                _birthDate == null
+                                    ? UiText.t(context, 'Tanggal lahir')
+                                    : '${_birthDate!.day}/${_birthDate!.month}/${_birthDate!.year}',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(FluentIcons.chevron_down, size: 13),
+                            ],
+                          ),
+                        ),
+                      );
+                      final photosRow = Row(
+                        children: [
+                          Expanded(
+                            child: _PhotoField(
+                              label:
+                                  UiText.t(context, 'Foto dokumen identitas'),
+                              path: _ktpFile?.path,
+                              height: compact ? 100 : 124,
+                              onTap: () => _pickPhoto(selfie: false),
+                              replaceLabel: UiText.t(context, 'Ganti foto'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _PhotoField(
+                              label: UiText.t(context,
+                                  'Selfie memegang dokumen identitas'),
+                              path: _selfieFile?.path,
+                              height: compact ? 100 : 124,
+                              onTap: () => _pickPhoto(selfie: true),
+                              replaceLabel: UiText.t(context, 'Ganti foto'),
+                            ),
+                          ),
+                        ],
+                      );
+                      final consentRow = Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: Checkbox(
+                              checked: _consent,
+                              onChanged: (value) =>
+                                  setState(() => _consent = value ?? false),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () =>
+                                  setState(() => _consent = !_consent),
+                              child: Text(
+                                UiText.t(
+                                  context,
+                                  'Saya menyetujui pemrosesan data identitas saya untuk verifikasi sesuai kebijakan privasi.',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                      return Container(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                        decoration: BoxDecoration(
+                          color: _cardSurface(theme),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: theme.resources.dividerStrokeColorDefault,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            documentSelector,
+                            const SizedBox(height: 10),
+                            if (compact)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: nameField),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: nikField),
+                                ],
+                              )
+                            else ...[
+                              nameField,
+                              const SizedBox(height: 10),
+                              nikField,
+                            ],
+                            const SizedBox(height: 10),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: birthdayButton,
+                            ),
+                            const SizedBox(height: 10),
+                            photosRow,
+                            const SizedBox(height: 10),
+                            consentRow,
+                            const SizedBox(height: 6),
+                            Text(
+                              UiText.t(
+                                context,
+                                'Dokumen Anda hanya dilihat admin dan tidak dibagikan ke pengguna lain.',
+                              ),
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.3,
+                                color: muted,
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: privacyLink,
+                            ),
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              height: 44,
+                              child: FilledButton(
+                                onPressed: _submitting ? null : _submit,
+                                child: _submitting
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: ProgressRing(strokeWidth: 2),
+                                      )
+                                    : Text(
+                                        UiText.t(context, 'Kirim pengajuan')),
+                              ),
+                            ),
+                            if (attempts >= 3 && !verified) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                UiText.t(
+                                  context,
+                                  'Batas percobaan tercapai. Hubungi dukungan.',
+                                ),
+                                style: TextStyle(
+                                  color: context.sekitar.danger,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    }
+
+                    if (compact) {
+                      return ListView(
+                        padding: EdgeInsets.fromLTRB(12, 8, 12, bottomPad),
+                        children: [
+                          Center(
+                            child: ConstrainedBox(
+                              constraints:
+                                  const BoxConstraints(maxWidth: 1000),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 5,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        ...overview,
+                                        if (withdrawWidget != null) ...[
+                                          const SizedBox(height: 8),
+                                          withdrawWidget,
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    flex: 6,
+                                    child: buildFormCard(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+
+                    final content = <Widget>[
+                      ...overview,
+                      if (showForm) ...[
+                        const SizedBox(height: 12),
+                        buildFormCard(),
+                      ],
+                      if (withdrawWidget != null) ...[
+                        const SizedBox(height: 10),
+                        withdrawWidget,
+                      ],
+                      if (verified) ...[
+                        const SizedBox(height: 4),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: privacyLink,
+                        ),
+                      ],
+                    ];
+                    return ListView(
+                      padding: EdgeInsets.fromLTRB(14, 10, 14, bottomPad),
+                      children: [
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 720),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: content,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
     );
   }
 }
@@ -647,16 +844,16 @@ class _StepTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       decoration: BoxDecoration(
-        color: _schemeOf(context).surfaceContainerHighest,
+        color: _cardSurface(FluentTheme.of(context)),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         children: [
           Container(
-            width: 22,
-            height: 22,
+            width: 20,
+            height: 20,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: context.sekitar.success,
@@ -666,16 +863,18 @@ class _StepTile extends StatelessWidget {
               number,
               style: TextStyle(
                 color: context.sekitar.success.basedOnLuminance(),
-                fontSize: 11,
+                fontSize: 10,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 5),
           Text(
             label,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 10, height: 1.25),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 10, height: 1.2),
           ),
         ],
       ),
@@ -698,28 +897,38 @@ class _StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
+        color: Color.alphaBlend(
+          color.withValues(alpha: dark ? 0.18 : 0.10),
+          _cardSurface(theme),
+        ),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color),
-          const SizedBox(width: 10),
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: color),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(body, style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: 2),
+                Text(body,
+                    style: const TextStyle(fontSize: 11.5, height: 1.3)),
               ],
             ),
           ),
@@ -735,63 +944,97 @@ class _PhotoField extends StatelessWidget {
     required this.path,
     required this.onTap,
     required this.replaceLabel,
+    this.height = 124,
   });
 
   final String label;
   final String? path;
   final VoidCallback onTap;
   final String replaceLabel;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 150,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: _schemeOf(context).outlineVariant),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: path == null
-            ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(FluentIcons.photo2_add),
-                  const SizedBox(height: 6),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 11),
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: _cardSurface(theme),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: theme.resources.dividerStrokeColorDefault,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: path == null
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(FluentIcons.photo2_add,
+                          size: 18, color: accent),
                     ),
-                  ),
-                ],
-              )
-            : Stack(
-                fit: StackFit.expand,
-                children: [
-                  LocalImage(path!, fit: BoxFit.cover),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      color: const Color(0x8A000000),
-                      padding: const EdgeInsets.symmetric(vertical: 4),
+                    const SizedBox(height: 6),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: Text(
-                        replaceLabel,
+                        label,
                         textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color(0xFFFFFFFF),
                           fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                )
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    LocalImage(path!, fit: BoxFit.cover),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        color: const Color(0x8A000000),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(FluentIcons.edit,
+                                size: 12, color: Color(0xFFFFFFFF)),
+                            const SizedBox(width: 4),
+                            Text(
+                              replaceLabel,
+                              style: const TextStyle(
+                                color: Color(0xFFFFFFFF),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -824,35 +1067,10 @@ class _ErrorBody extends StatelessWidget {
   }
 }
 
-class _LocalScheme {
-  _LocalScheme(this.context);
-  final BuildContext context;
-  FluentThemeData get _t => FluentTheme.of(context);
-
-  Color get primary => _t.accentColor.normal;
-  Color get onPrimary => _t.accentColor.basedOnLuminance();
-  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
-  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
-  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
-  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
-  Color get tertiary => context.sekitar.accent;
-  Color get onSurface => _t.resources.textFillColorPrimary;
-  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
-  Color get surface => _t.micaBackgroundColor;
-  Color get surfaceContainer => _t.cardColor;
-  Color get surfaceContainerLow =>
-      _t.resources.cardBackgroundFillColorSecondary;
-  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
-  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
-  Color get outline => _t.resources.controlStrokeColorDefault;
-  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
-  Color get error => context.sekitar.danger;
-  Color get errorContainer => context.sekitar.dangerContainer;
-  Color get onErrorContainer => context.sekitar.onDangerContainer;
-  Color get shadow => _t.shadowColor;
-}
-
-_LocalScheme _schemeOf(BuildContext context) => _LocalScheme(context);
+Color _cardSurface(FluentThemeData theme) => Color.alphaBlend(
+  theme.cardColor,
+  theme.resources.solidBackgroundFillColorBase,
+);
 
 class _TField extends StatelessWidget {
   const _TField({
@@ -918,6 +1136,8 @@ class _TField extends StatelessWidget {
     final field = TextBox(
       controller: controller,
       focusNode: focusNode,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      style: (style ?? const TextStyle()).copyWith(fontSize: 14),
       placeholder: placeholder,
       prefix: prefixText == null && prefixIcon == null
           ? null
@@ -947,7 +1167,6 @@ class _TField extends StatelessWidget {
       autofocus: autofocus,
       enabled: enabled,
       autocorrect: autocorrect,
-      style: style,
       textAlign: textAlign,
       scrollPadding: scrollPadding ?? const EdgeInsetsDirectional.all(20),
     );
@@ -957,7 +1176,13 @@ class _TField extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (label != null) ...[
-          Text(label!, style: const TextStyle(fontSize: 12)),
+          Text(
+            label!,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: 4),
         ],
         field,
