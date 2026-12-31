@@ -970,6 +970,12 @@ class _ChatListScreenState extends State<ChatListScreen>
   Widget _filterBar({bool showChips = true, bool showActions = true}) {
     _measureFilter();
     final scheme = _schemeOf(context);
+    final theme = FluentTheme.of(context);
+    final solidSurface = sekitarSolidSurface(context);
+    final chipBackground = Color.alphaBlend(
+      theme.resources.controlFillColorDefault,
+      solidSurface,
+    );
     final scopes = [
       ('all', 'Semua', FluentIcons.chat),
       ('personal', 'Personal', FluentIcons.contact),
@@ -1025,9 +1031,7 @@ class _ChatListScreenState extends State<ChatListScreen>
       key: _filterKey,
       padding: const EdgeInsets.fromLTRB(0, 8, 0, 8),
       decoration: BoxDecoration(
-        // Light scrim only: the global ChatWallpaper motif must stay visible
-        // behind the search field, action buttons and filter chips.
-        color: scheme.surface.withValues(alpha: 0.28),
+        color: solidSurface,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
       ),
       child: Column(
@@ -1076,8 +1080,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                           ),
                         ),
                         uncheckedButtonStyle: _buttonStyle(
-                          backgroundColor: scheme.surfaceContainerLow
-                              .withValues(alpha: 0.55),
+                          backgroundColor: chipBackground,
                           foregroundColor: scheme.onSurfaceVariant,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 11,
@@ -1085,10 +1088,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(6),
-                            side: BorderSide(
-                              color: scheme.outlineVariant
-                                  .withValues(alpha: 0.8),
-                            ),
+                            side: BorderSide(color: scheme.outlineVariant),
                           ),
                         ),
                       ),
