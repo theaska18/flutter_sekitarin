@@ -2054,10 +2054,11 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                         .withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(7),
                                   ),
-                                  child: Icon(
-                                    step.icon,
-                                    size: 16,
+                                  child: _ManeuverIcon(
+                                    type: step.type,
+                                    modifier: step.modifier,
                                     color: scheme.primary,
+                                    size: 16,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -2188,8 +2189,11 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                       points: _displayRoute,
                       strokeWidth: _fallback ? 7 : 9,
                       color: _fallback ? context.sekitar.warningBright : scheme.primary,
-                      borderStrokeWidth: 3,
-                      borderColor: Colors.white,
+                      borderStrokeWidth: 2.5,
+                      borderColor:
+                          FluentTheme.of(context).brightness == Brightness.dark
+                              ? scheme.surface
+                              : Colors.white,
                       strokeJoin: StrokeJoin.round,
                       strokeCap: StrokeCap.round,
                       pattern: _fallback
@@ -2248,7 +2252,12 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                       side: BorderSide(
-                        color: scheme.outlineVariant.withValues(alpha: 0.7),
+                        color: scheme.outlineVariant.withValues(
+                          alpha: FluentTheme.of(context).brightness ==
+                                  Brightness.dark
+                              ? 0.22
+                              : 0.7,
+                        ),
                         width: 0.8,
                       ),
                     ),
@@ -2410,42 +2419,67 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 4),
-                          _legendRow(context, scheme),
-                          const SizedBox(height: 4),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              _metric(
-                                UiText.t(context, 'Jarak'),
-                                _distanceLabel,
-                                scheme.primary,
-                              ),
-                              const SizedBox(width: 16),
-                              _metric(
-                                UiText.t(context, 'Perkiraan'),
-                                _etaLabel,
-                                scheme.primary,
-                              ),
-                              const SizedBox(width: 16),
-                              _metric(
-                                UiText.t(context, 'Tiba'),
-                                _arrivalLabel,
-                                scheme.primary,
-                              ),
-                              const Spacer(),
-                              if (_loading || _routing)
-                                const Padding(
-                                  padding: EdgeInsets.only(bottom: 8),
-                                  child: SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: ProgressRing(strokeWidth: 2),
+                          if (_navigating) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    '${UiText.t(context, 'Sisa')} '
+                                    '${formatDistance(_remainingMeters.round())}'
+                                    ' · ${_shortDuration(_remainingSeconds.toDouble())}'
+                                    ' · ${UiText.t(context, 'Tiba')} $_arrivalLabel',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
-                              _mampirButton(context, scheme),
-                            ],
-                          ),
+                                _mampirButton(context, scheme),
+                              ],
+                            ),
+                          ] else ...[
+                            const SizedBox(height: 4),
+                            _legendRow(context, scheme),
+                            const SizedBox(height: 4),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                _metric(
+                                  UiText.t(context, 'Jarak'),
+                                  _distanceLabel,
+                                  scheme.primary,
+                                ),
+                                const SizedBox(width: 16),
+                                _metric(
+                                  UiText.t(context, 'Perkiraan'),
+                                  _etaLabel,
+                                  scheme.primary,
+                                ),
+                                const SizedBox(width: 16),
+                                _metric(
+                                  UiText.t(context, 'Tiba'),
+                                  _arrivalLabel,
+                                  scheme.primary,
+                                ),
+                                const Spacer(),
+                                if (_loading || _routing)
+                                  const Padding(
+                                    padding: EdgeInsets.only(bottom: 8),
+                                    child: SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: ProgressRing(strokeWidth: 2),
+                                    ),
+                                  ),
+                                _mampirButton(context, scheme),
+                              ],
+                            ),
+                          ],
                           if (_stops.isNotEmpty) ...[
                             const SizedBox(height: 4),
                             SizedBox(
@@ -2534,101 +2568,130 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             ),
           if (!_pip && _navigating && step != null)
             Positioned(
-              left: 12,
-              right: 12,
-              bottom: 20 + bottomPad,
+              left: 10,
+              right: 10,
+              bottom: 16 + bottomPad,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: _Surface(elevation: 6, borderRadius: BorderRadius.circular(18), color: const Color(0xFF111214), child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: scheme.primary.withValues(alpha: 0.2),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(step.icon, color: Colors.white, size: 28),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _shortDistance(_stepDistance(step)),
-                              style: TextStyle(
-                                color: context.sekitar.success,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
+                  constraints: BoxConstraints(maxWidth: landscape ? 460 : 560),
+                  child: _Surface(
+                    elevation: 6,
+                    borderRadius: BorderRadius.circular(14),
+                    color: const Color(0xFF15171A),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: scheme.primary.withValues(alpha: 0.24),
+                              shape: BoxShape.circle,
                             ),
-                            Text(
-                              _displayInstruction(step),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                height: 1.3,
-                              ),
+                            child: _ManeuverIcon(
+                              type: step.type,
+                              modifier: step.modifier,
+                              color: Colors.white,
+                              size: 24,
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${UiText.t(context, 'Sisa')} '
-                              '${formatDistance(_remainingMeters.round())}'
-                              ' · ${_shortDuration(_remainingSeconds.toDouble())}',
-                              style: const TextStyle(
-                                color: const Color(0xB3FFFFFF),
-                                fontSize: 11,
-                              ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      _shortDistance(_stepDistance(step)),
+                                      style: TextStyle(
+                                        color: context.sekitar.success,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.15,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        _displayInstruction(step),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          height: 1.2,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${UiText.t(context, 'Sisa')} '
+                                  '${formatDistance(_remainingMeters.round())}'
+                                  ' · ${_shortDuration(_remainingSeconds.toDouble())}'
+                                  ' · ${UiText.t(context, 'Tiba')} $_arrivalLabel',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xB3FFFFFF),
+                                    fontSize: 10.5,
+                                  ),
+                                ),
+                                if (_stepAfterNext != null)
+                                  Text(
+                                    '${UiText.t(context, 'Lalu')}: '
+                                    '${_displayInstruction(_stepAfterNext!)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0x99FFFFFF),
+                                      fontSize: 10.5,
+                                    ),
+                                  ),
+                              ],
                             ),
-                            if (_stepAfterNext != null)
-                              Text(
-                                '${UiText.t(context, 'Lalu')}: '
-                                '${_displayInstruction(_stepAfterNext!)}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: const Color(0x8AFFFFFF),
-                                  fontSize: 10.5,
+                          ),
+                          const SizedBox(width: 8),
+                          Tooltip(
+                            message: UiText.t(context, 'Hentikan navigasi'),
+                            child: _Surface(
+                              color: context.sekitar.danger,
+                              shape: const CircleBorder(),
+                              child: GestureDetector(
+                                onTap: _stop,
+                                child: const Padding(
+                                  padding: EdgeInsets.all(9),
+                                  child: Icon(
+                                    FluentIcons.stop_solid,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
                                 ),
                               ),
-                          ],
-                        ),
+                            ),
+                          ),
+                        ],
                       ),
-                      Tooltip(message: UiText.t(context, 'Hentikan navigasi'), child: _Surface(
-                          color: context.sekitar.danger,
-                          shape: const CircleBorder(),
-                          child: GestureDetector(onTap: _stop, child: const Padding(
-                              padding: EdgeInsets.all(11),
-                              child: Icon(
-                                FluentIcons.stop_solid,
-                                color: Colors.white,
-                                size: 28,
-                              ),
-                            )),
-                        )),
-                    ],
+                    ),
                   ),
-                )),
                 ),
               ),
             )
           else if (!_pip)
             Positioned(
-              left: landscape ? null : 20,
-              right: landscape ? 16 : 20,
-              bottom: (landscape ? 16 : 16) + bottomPad,
+              right: 16,
+              bottom: 16 + bottomPad,
               child: Center(
                 child: ConstrainedBox(
-                  constraints:
-                      BoxConstraints(maxWidth: landscape ? 210 : 360),
+                  constraints: const BoxConstraints(maxWidth: 200),
                   child: SizedBox(
-                    width: landscape ? 210 : double.infinity,
+                    width: 200,
                     height: 42,
                     child: FilledButton(
                       onPressed: _loading ? null : _startNavigation,
@@ -3561,4 +3624,133 @@ class _GMapStartArrowPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _GMapStartArrowPainter oldDelegate) =>
       oldDelegate.color != color;
+}
+
+
+/// Google-Maps-style maneuver icon for turn-by-turn steps.
+class _ManeuverIcon extends StatelessWidget {
+  const _ManeuverIcon({
+    required this.type,
+    required this.modifier,
+    required this.color,
+    required this.size,
+  });
+
+  final String type;
+  final String modifier;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    if (type == 'arrive') {
+      return Icon(FluentIcons.flag, size: size, color: color);
+    }
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _ManeuverPainter(
+        kind: _kindFor(type, modifier),
+        color: color,
+      ),
+    );
+  }
+
+  static String _kindFor(String type, String modifier) {
+    if (type == 'roundabout' || type == 'rotary') return 'roundabout';
+    // The depart/continue modifier is a road bearing, not a turn.
+    if (type == 'depart' || type == 'continue' || type == 'new name') {
+      return 'straight';
+    }
+    if (modifier.contains('uturn')) return 'uturn';
+    if (modifier.contains('left')) return 'left';
+    if (modifier.contains('right')) return 'right';
+    return 'straight';
+  }
+}
+
+class _ManeuverPainter extends CustomPainter {
+  const _ManeuverPainter({required this.kind, required this.color});
+
+  final String kind;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.14
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final head = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    void arrowHead(Offset tip, double angle) {
+      final len = w * 0.3;
+      final spread = w * 0.28;
+      canvas.save();
+      canvas.translate(tip.dx, tip.dy);
+      canvas.rotate(angle);
+      final path = ui.Path()
+        ..moveTo(0, 0)
+        ..lineTo(-len, -spread)
+        ..lineTo(-len, spread)
+        ..close();
+      canvas.drawPath(path, head);
+      canvas.restore();
+    }
+
+    final path = ui.Path();
+    switch (kind) {
+      case 'left':
+        path.moveTo(w * 0.68, h * 0.92);
+        path.lineTo(w * 0.68, h * 0.42);
+        path.lineTo(w * 0.26, h * 0.42);
+        canvas.drawPath(path, paint);
+        arrowHead(Offset(w * 0.12, h * 0.42), math.pi);
+        break;
+      case 'right':
+        path.moveTo(w * 0.32, h * 0.92);
+        path.lineTo(w * 0.32, h * 0.42);
+        path.lineTo(w * 0.74, h * 0.42);
+        canvas.drawPath(path, paint);
+        arrowHead(Offset(w * 0.88, h * 0.42), 0);
+        break;
+      case 'uturn':
+        path.moveTo(w * 0.68, h * 0.92);
+        path.lineTo(w * 0.68, h * 0.4);
+        path.cubicTo(
+            w * 0.68, h * 0.1, w * 0.32, h * 0.1, w * 0.32, h * 0.4);
+        path.lineTo(w * 0.32, h * 0.62);
+        canvas.drawPath(path, paint);
+        arrowHead(Offset(w * 0.32, h * 0.78), math.pi / 2);
+        break;
+      case 'roundabout':
+        canvas.drawArc(
+          Rect.fromCircle(center: Offset(w / 2, h * 0.48), radius: w * 0.3),
+          -math.pi * 0.85,
+          math.pi * 1.55,
+          false,
+          paint,
+        );
+        path.moveTo(w * 0.5, h * 0.78);
+        path.lineTo(w * 0.5, h * 0.95);
+        canvas.drawPath(path, paint);
+        arrowHead(Offset(w * 0.5, h * 0.9), math.pi / 2);
+        arrowHead(Offset(w * 0.22, h * 0.2), math.pi * 0.8);
+        break;
+      default:
+        path.moveTo(w * 0.5, h * 0.92);
+        path.lineTo(w * 0.5, h * 0.2);
+        canvas.drawPath(path, paint);
+        arrowHead(Offset(w * 0.5, h * 0.08), -math.pi / 2);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ManeuverPainter oldDelegate) =>
+      oldDelegate.kind != kind || oldDelegate.color != color;
 }
