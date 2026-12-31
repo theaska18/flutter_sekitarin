@@ -1301,10 +1301,10 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.only(start: 14, end: 6),
+          padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
           child: Row(
             children: [
-              Flexible(
+              Expanded(
                 child: Text(
                   l10n.catalogSummary(total, activeCount, closedCount),
                   maxLines: 1,
@@ -1315,7 +1315,6 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                   ),
                 ),
               ),
-              const Spacer(),
               Tooltip(
                 message: l10n.catalogSort,
                 child: GestureDetector(
@@ -1381,63 +1380,67 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             ],
           ),
         ),
-        SizedBox(
-          height: 48,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 6),
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return Center(
-                child: ToggleButton(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final item in items)
+                ToggleButton(
                   checked: _chipSelected(item.value),
                   onChanged: (_) => _selectChip(item.value),
                   child: Text(
                     item.label,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-              );
-            },
+            ],
           ),
         ),
         if (_categories.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              itemCount: _categories.length + 1,
-              separatorBuilder: (_, __) => const SizedBox(width: 6),
-              itemBuilder: (context, index) {
-                final value =
-                    index == 0 ? 'all' : _categories[index - 1];
-                return Center(
-                  child: ToggleButton(
+          const SizedBox(height: 5),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                ToggleButton(
+                  checked: _categoryFilter == 'all',
+                  onChanged: (_) => setState(() {
+                    _categoryFilter = 'all';
+                  }),
+                  child: Text(
+                    l10n.catalogAllCategories,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                for (final value in _categories)
+                  ToggleButton(
                     checked: _categoryFilter == value,
                     onChanged: (_) => setState(() {
                       _categoryFilter = value;
                     }),
                     child: Text(
-                      index == 0 ? l10n.catalogAllCategories : value,
+                      value,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                );
-              },
+              ],
             ),
           ),
         ],
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
       ],
     );
   }
@@ -1484,8 +1487,15 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   ) {
     return Tooltip(
       message: UiText.t(context, 'Opsi'),
-      child: IconButton(
-        icon: const Icon(FluentIcons.more_vertical),
+      child: SizedBox(
+        width: 34,
+        height: 34,
+        child: IconButton(
+        iconButtonMode: IconButtonMode.small,
+        style: const ButtonStyle(
+          padding: WidgetStatePropertyAll(EdgeInsets.zero),
+        ),
+        icon: const Icon(FluentIcons.more_vertical, size: 18),
         onPressed: () async {
           final value = await _showActionMenu<String>(
             context,
@@ -1536,6 +1546,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             _deleteService(service);
           }
         },
+      ),
       ),
     );
   }
@@ -1607,17 +1618,20 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow.withValues(alpha: 0.72),
+          color: Color.alphaBlend(
+            scheme.theme.cardColor,
+            scheme.theme.resources.solidBackgroundFillColorBase,
+          ),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.45),
+            color: scheme.outlineVariant.withValues(alpha: 0.7),
           ),
         ),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _editService(service),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 2, 10),
+            padding: const EdgeInsets.fromLTRB(10, 8, 2, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -1701,12 +1715,13 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       );
     }
     return ListView(
-      padding: const EdgeInsets.only(bottom: 110),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 110),
       children: [
-        for (final service in services) ...[
-          _serviceRow(l10n, scheme, service),
-          const Divider(),
-        ],
+        for (final service in services)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _serviceRow(l10n, scheme, service),
+          ),
       ],
     );
   }
@@ -1721,14 +1736,27 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       l10n,
       scheme,
       service,
-      GestureDetector(
+      Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: Color.alphaBlend(
+            scheme.theme.cardColor,
+            scheme.theme.resources.solidBackgroundFillColorBase,
+          ),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.7),
+          ),
+        ),
+        child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _editService(service),
         child: Padding(
           padding: const EdgeInsetsDirectional.only(
-            start: 12,
-            top: 10,
-            bottom: 10,
+            start: 10,
+            top: 8,
+            bottom: 8,
+            end: 2,
           ),
           child: Row(
             children: [
@@ -1784,6 +1812,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -2024,7 +2053,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                 Center(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: wide ? 900 : double.infinity,
+                      maxWidth: wide ? 1100 : double.infinity,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
