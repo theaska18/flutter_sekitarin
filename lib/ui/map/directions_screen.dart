@@ -2813,7 +2813,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         ),
                       ),
                       child: _btnChild(
-                        const Icon(FluentIcons.navigation_flipper, size: 18),
+                        const _GMapStartArrow(),
                         Text(
                           UiText.t(context, 'Mulai'),
                           style: const TextStyle(
@@ -3498,4 +3498,43 @@ class _GMapDestinationPinPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+
+/// Google-Maps-style navigation arrow used on the "Mulai" button.
+class _GMapStartArrow extends StatelessWidget {
+  const _GMapStartArrow();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = IconTheme.of(context).color ?? Colors.white;
+    return CustomPaint(
+      size: const Size(19, 19),
+      painter: _GMapStartArrowPainter(color),
+    );
+  }
+}
+
+class _GMapStartArrowPainter extends CustomPainter {
+  const _GMapStartArrowPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final cx = w / 2;
+    final path = ui.Path()
+      ..moveTo(cx, 1.5)
+      ..lineTo(w - 2, h - 2.5)
+      ..lineTo(cx, h - 6.5)
+      ..lineTo(2, h - 2.5)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GMapStartArrowPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
