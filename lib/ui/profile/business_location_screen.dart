@@ -235,9 +235,12 @@ class _BusinessLocationScreenState extends State<BusinessLocationScreen> {
   }
 
   Future<void> _pickTimezone() async {
+    final size = MediaQuery.sizeOf(context);
+    final landscape = size.width > size.height;
     final selected = await showAppSheet(
       context: context,
       isScrollControlled: true,
+      maxWidth: landscape ? 760 : 620,
       builder: (_) => _TimezoneSheet(current: _timezone),
     );
     if (selected != null && mounted) {
@@ -1118,39 +1121,215 @@ class _TimezoneSheetState extends State<_TimezoneSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
+    final theme = FluentTheme.of(context);
+    final media = MediaQuery.sizeOf(context);
+    final landscape = media.width > media.height;
     final filtered = zones
         .where((zone) => zone.toLowerCase().contains(_query.toLowerCase()))
         .toList();
-    final height = MediaQuery.sizeOf(context).height * 0.72;
+    final desired = media.height * (landscape ? 0.86 : 0.72);
+    final available = media.height * 0.92 - MediaQuery.viewInsetsOf(context).bottom;
+    final height = desired <= available
+        ? desired
+        : (available < 150 ? 150.0 : available);
+    final bottomPad = 10 + MediaQuery.viewPaddingOf(context).bottom;
+    final columns = landscape || media.width >= 560 ? 2 : 1;
+
+    Widget zoneTile(String zone, {required bool bordered}) {
+      final selected = zone == widget.current;
+      final accent = theme.accentColor.normal;
+      return Semantics(
+        button: true,
+        selected: selected,
+        label: zone,
+        excludeSemantics: true,
+        child: SizedBox(
+          height: 40,
+          child: Button(
+            onPressed: () => Navigator.of(context).pop(zone),
+            style: ButtonStyle(
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 10),
+              ),
+              backgroundColor: WidgetStatePropertyAll(
+                selected ? accent.withValues(alpha: 0.14) : Colors.transparent,
+              ),
+              foregroundColor: WidgetStatePropertyAll(
+                selected ? accent : theme.resources.textFillColorPrimary,
+              ),
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  side: bordered
+                      ? BorderSide(
+                          color: selected
+                              ? accent.withValues(alpha: 0.35)
+                              : theme.resources.dividerStrokeColorDefault
+                                  .withValues(alpha: 0.5),
+                        )
+                      : BorderSide.none,
+                ),
+              ),
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      zone,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.start,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                        color: selected
+                            ? accent
+                            : theme.resources.textFillColorPrimary,
+                      ),
+                    ),
+                  ),
+                  if (selected) ...[
+                    const SizedBox(width: 4),
+                    Icon(FluentIcons.check_mark, size: 15, color: accent),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final Widget results;
+    if (filtered.isEmpty) {
+      results = Center(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPad + 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                FluentIcons.search,
+                size: 28,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                UiText.t(context, 'Zona waktu tidak ditemukan'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (columns > 1) {
+      results = GridView.builder(
+        padding: EdgeInsets.fromLTRB(12, 2, 12, bottomPad),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          mainAxisExtent: 40,
+          mainAxisSpacing: 4,
+          crossAxisSpacing: 6,
+        ),
+        itemCount: filtered.length,
+        itemBuilder: (context, index) =>
+            zoneTile(filtered[index], bordered: true),
+      );
+    } else {
+      results = ListView.separated(
+        padding: EdgeInsets.fromLTRB(10, 2, 10, bottomPad),
+        itemCount: filtered.length,
+        separatorBuilder: (_, __) => const Divider(),
+        itemBuilder: (context, index) =>
+            zoneTile(filtered[index], bordered: false),
+      );
+    }
+
     return SizedBox(
       height: height,
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.only(top: 6, bottom: 4),
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: scheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+            child: Row(
+              children: [
+                Icon(
+                  FluentIcons.globe,
+                  size: 17,
+                  color: theme.accentColor.normal,
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    UiText.t(context, 'Zona waktu'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                if (_query.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    child: Text(
+                      '${filtered.length}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
             child: _TField(
               controller: _search,
               onChanged: (value) => setState(() => _query = value),
               placeholder: UiText.t(context, 'Cari zona waktu…'),
               prefixIcon: const Icon(FluentIcons.search, size: 18),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : Tooltip(
+                      message: UiText.t(context, 'Hapus'),
+                      child: GestureDetector(
+                        onTap: () {
+                          _search.clear();
+                          setState(() => _query = '');
+                        },
+                        child: Icon(
+                          FluentIcons.clear,
+                          size: 15,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
             ),
           ),
-          Expanded(
-            child: ListView.separated(
-              itemCount: filtered.length,
-              separatorBuilder: (_, __) => const Divider(),
-              itemBuilder: (context, index) {
-                final zone = filtered[index];
-                return ListTile(
-                  title: Text(zone, style: const TextStyle(fontSize: 13)),
-                  trailing: zone == widget.current
-                      ? Icon(FluentIcons.check_mark, color: scheme.primary, size: 20)
-                      : null,
-                  onPressed: () => Navigator.of(context).pop(zone),
-                );
-              },
-            ),
-          ),
+          Expanded(child: results),
         ],
       ),
     );
