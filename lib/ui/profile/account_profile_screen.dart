@@ -10,6 +10,8 @@ import '../../l10n/business_types.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/auth_store.dart';
 import '../chat/chat_room_screen.dart';
+import '../orders/create_order_screen.dart';
+import '../business/chat_order_screen.dart';
 import '../common.dart';
 import '../widgets/report_account_dialog.dart';
 import '../feed/post_detail_screen.dart';
@@ -53,9 +55,11 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
   Map<String, dynamic>? _live;
   Map<String, dynamic>? _reviewSummary;
   List<Map<String, dynamic>> _reviews = [];
+  List<Map<String, dynamic>> _services = [];
   bool _loading = true;
   String? _error;
   bool _chatBusy = false;
+  bool _orderBusy = false;
   Timer? _presenceTimer;
   StreamSubscription? _presenceSub;
   bool _presenceBusy = false;
@@ -156,6 +160,10 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
             .get('accounts/${widget.accountId}/reviews')
             .then<dynamic>((value) => value)
             .catchError((_) => null),
+        api
+            .get('accounts/${widget.accountId}/services')
+            .then<dynamic>((value) => value)
+            .catchError((_) => null),
       ]);
       if (!mounted) return;
       final account = results[0] is Map ? results[0]['account'] : null;
@@ -163,6 +171,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
       final total = results[1] is Map ? results[1]['total'] : null;
       final live = results[2];
       final reviewData = results[3];
+      final serviceData = results[4];
       final parsedPosts = posts is List
           ? posts
                 .whereType<Map>()
@@ -181,6 +190,12 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
                 : null;
         _reviews = reviewData is Map && reviewData['data'] is List
             ? (reviewData['data'] as List)
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
+            : <Map<String, dynamic>>[];
+        _services = serviceData is Map && serviceData['data'] is List
+            ? (serviceData['data'] as List)
                   .whereType<Map>()
                   .map((item) => Map<String, dynamic>.from(item))
                   .toList()
@@ -250,6 +265,117 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
     } finally {
       if (mounted) setState(() => _chatBusy = false);
     }
+  }
+
+  bool _isDriverType(String? type) =>
+      type != null &&
+      (type.startsWith('driver_') || type == 'courier' || type == 'kurir_makanan');
+
+  bool _canOrder(String? type) {
+    if (type == null || type == 'personal') return false;
+    if (_isDriverType(type)) return true;
+    final orderKind = orderTypeForAccount(type) == 'food' ? 'product' : null;
+    if (orderKind == null) return _services.isNotEmpty;
+    return _services.any((service) => service['kind'] == orderKind);
+  }
+
+  String _orderLabel(BuildContext context, String? type) {
+    if (_isDriverType(type)) return UiText.t(context, 'Order');
+    return orderTypeForAccount(type) == 'food'
+        ? UiText.t(context, 'Pesan makanan')
+        : UiText.t(context, 'Pesan jasa');
+  }
+
+  Future<void> _order() async {
+    final account = _account;
+    if (account == null || _orderBusy) return;
+    final type = account['type_code'] as String?;
+    if (!_canOrder(type)) return;
+    setState(() => _orderBusy = true);
+    try {
+      if (_isDriverType(type)) {
+        final auth = context.read<AuthStore>();
+        final data = await auth.api.post('conversations', {
+          'type': 'direct',
+          'account_id': widget.accountId,
+          if (auth.personalAccountId != null)
+            'my_account_id': auth.personalAccountId,
+        });
+        final raw = data['conversation'];
+        if (!mounted || raw is! Map) return;
+        final conversation = Map<String, dynamic>.from(raw);
+        final id = conversation['conversation_id'] ?? conversation['id'];
+        if (id is! int) return;
+        await Navigator.of(context).push(
+          FluentPageRoute<void>(
+            builder: (_) => ChatOrderScreen(
+              conversationId: id,
+              driverAccountId: widget.accountId,
+              driverName: '${account['display_name'] ?? ''}',
+            ),
+          ),
+        );
+      } else {
+        await Navigator.of(context).push<bool>(
+          FluentPageRoute(
+            builder: (_) =>
+                CreateOrderScreen(account: account, services: _services),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _orderBusy = false);
+    }
+  }
+
+  Widget _orderButton(BuildContext context, Map<String, dynamic>? account) {
+    final type = account?['type_code'] as String?;
+    if (type == null || type == 'personal') return const SizedBox.shrink();
+    final enabled = _canOrder(type);
+    final isDriver = _isDriverType(type);
+    final label = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_orderBusy)
+          const SizedBox(
+            width: 15,
+            height: 15,
+            child: ProgressRing(strokeWidth: 1.8),
+          )
+        else
+          Icon(
+            isDriver ? FluentIcons.taxi : FluentIcons.shopping_cart,
+            size: 15,
+          ),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            _orderLabel(context, type),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12.5),
+          ),
+        ),
+      ],
+    );
+    final style = ButtonStyle(
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 12),
+      ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+      ),
+    );
+    return SizedBox(
+      height: 36,
+      child: FilledButton(
+        onPressed: enabled && !_orderBusy ? _order : null,
+        style: style,
+        child: label,
+      ),
+    );
   }
 
   Future<void> _copyHandle(Map<String, dynamic>? account) async {
@@ -1131,6 +1257,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
                   context,
                   primary: following || isSelf,
                 ),
+                _orderButton(context, account),
                 if (account != null && !isSelf)
                   FollowButton(
                     accountId: widget.accountId,
