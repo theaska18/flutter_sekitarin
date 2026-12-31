@@ -235,7 +235,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
       onPressed: () => _toggleMember(account, !selected),
       builder: (context, states) => Container(
         height: 46,
-        padding: const EdgeInsetsDirectional.only(start: 6, end: 10),
+        padding: const EdgeInsetsDirectional.only(start: 8, end: 10),
         color: selected
             ? Color.alphaBlend(
                 theme.accentColor.defaultBrushFor(theme.brightness)
@@ -252,7 +252,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
               onChanged: (checked) =>
                   _toggleMember(account, checked == true),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 16),
             _CircleAvatar(
               size: 32,
               backgroundColor:
