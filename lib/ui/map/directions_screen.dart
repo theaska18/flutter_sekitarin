@@ -1538,20 +1538,19 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       }
       lastScreen = screen;
       final bearing = _bearing(from, to) + camera.rotation;
+      final arrowColor = FluentTheme.of(context).brightness == Brightness.dark
+          ? const Color(0xFF0B3B36)
+          : Colors.white;
       arrows.add(
         Marker(
           point: point,
-          width: 15,
-          height: 15,
+          width: 14,
+          height: 14,
           alignment: Alignment.center,
           rotate: true,
           child: Transform.rotate(
             angle: bearing * math.pi / 180,
-            child: const Icon(
-              FluentIcons.navigation_flipper,
-              size: 12,
-              color: Color(0xFF0B3B36),
-            ),
+            child: _RouteArrow(color: arrowColor),
           ),
         ),
       );
@@ -3655,5 +3654,51 @@ class _GMapStartArrowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GMapStartArrowPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+
+/// Small chevron arrow drawn on the route line (no boxed glyph).
+class _RouteArrow extends StatelessWidget {
+  const _RouteArrow({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(12, 12),
+      painter: _RouteArrowPainter(color),
+    );
+  }
+}
+
+class _RouteArrowPainter extends CustomPainter {
+  const _RouteArrowPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final path = ui.Path()
+      ..moveTo(w * 0.16, h * 0.5)
+      ..lineTo(w * 0.58, h * 0.14)
+      ..lineTo(w * 0.92, h * 0.5)
+      ..lineTo(w * 0.58, h * 0.86);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RouteArrowPainter oldDelegate) =>
       oldDelegate.color != color;
 }
