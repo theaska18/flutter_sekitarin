@@ -140,6 +140,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   int _lastId = 0;
   String? _groupTitle;
   final Map<int, String> _memberNames = {};
+  final List<Map<String, dynamic>> _mentionMembers = [];
+  bool _showMentions = false;
+  String _mentionQuery = '';
   final Map<int, String> _typingNames = {};
   final Map<int, Timer> _typingTimers = {};
   Timer? _typingStop;
@@ -203,6 +206,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         int.tryParse('${widget.conversation['disappear_seconds'] ?? 0}') ?? 0;
     _syncDisappearTimer();
     _muted = widget.conversation['muted'] == true;
+    final initialMembers = widget.conversation['members'];
+    if (initialMembers is List) _setMentionMembers(initialMembers);
     final draft = ChatDrafts.text(_conversationId);
     if (draft != null) _message.text = draft;
     CallService.instance.setGroupCallFromConversation(widget.conversation);
@@ -919,6 +924,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   '${member['display_name'] ?? ''}';
             }
           }
+          _setMentionMembers(members);
         }
       });
     } catch (_) {
@@ -951,8 +957,179 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     await _loadConversation();
   }
 
+  bool get _isGroupChat => widget.conversation['type'] == 'group';
+
+  void _setMentionMembers(Iterable members) {
+    _mentionMembers.clear();
+    for (final member in members) {
+      if (member is! Map) continue;
+      final handle = '${member['handle'] ?? ''}'.trim();
+      if (handle.isEmpty) continue;
+      _mentionMembers.add({
+        'user_id': member['user_id'],
+        'handle': handle,
+        'display_name': '${member['display_name'] ?? handle}',
+      });
+    }
+  }
+
+  void _updateMentionState(String value) {
+    if (!_isGroupChat) {
+      if (_showMentions) setState(() => _showMentions = false);
+      return;
+    }
+    final selection = _message.selection;
+    var cursor = selection.baseOffset;
+    if (cursor < 0 || cursor > value.length) cursor = value.length;
+    final before = value.substring(0, cursor);
+    final match = RegExp(r'(?:^|\s)@([^\s@]*)$').firstMatch(before);
+    if (match == null) {
+      if (_showMentions || _mentionQuery.isNotEmpty) {
+        setState(() {
+          _showMentions = false;
+          _mentionQuery = '';
+        });
+      }
+      return;
+    }
+    final query = (match.group(1) ?? '').toLowerCase();
+    if (!_showMentions || query != _mentionQuery) {
+      setState(() {
+        _showMentions = true;
+        _mentionQuery = query;
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> _mentionSuggestions(BuildContext context) {
+    if (!_showMentions || !_isGroupChat) return const [];
+    final myId = context.read<AuthStore>().user?['user_id'];
+    final query = _mentionQuery;
+    final items = <Map<String, dynamic>>[];
+    if (query.isEmpty || 'all'.startsWith(query)) {
+      items.add({
+        'handle': 'all',
+        'display_name': UiText.t(context, 'Semua anggota'),
+        'user_id': null,
+      });
+    }
+    for (final member in _mentionMembers) {
+      if (member['user_id'] == myId) continue;
+      final handle = '${member['handle']}'.toLowerCase();
+      final name = '${member['display_name']}'.toLowerCase();
+      if (query.isEmpty || handle.contains(query) || name.contains(query)) {
+        items.add(member);
+      }
+    }
+    return items.take(6).toList();
+  }
+
+  void _insertMention(String handle) {
+    final value = _message.text;
+    final selection = _message.selection;
+    var cursor = selection.baseOffset;
+    if (cursor < 0 || cursor > value.length) cursor = value.length;
+    final before = value.substring(0, cursor);
+    final at = before.lastIndexOf('@');
+    if (at < 0) return;
+    final newBefore = '${before.substring(0, at)}@$handle ';
+    final newText = newBefore + value.substring(cursor);
+    _message.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(offset: newBefore.length),
+    );
+    setState(() {
+      _showMentions = false;
+      _mentionQuery = '';
+    });
+    _onTypingChanged(newText);
+    _inputFocus.requestFocus();
+  }
+
+  Widget _mentionPanel(BuildContext context) {
+    if (!_showMentions || !_isGroupChat) return const SizedBox.shrink();
+    final items = _mentionSuggestions(context);
+    if (items.isEmpty) return const SizedBox.shrink();
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.defaultBrushFor(theme.brightness);
+    final muted = theme.resources.textFillColorSecondary;
+    final panel = Color.alphaBlend(theme.cardColor, theme.micaBackgroundColor);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Container(
+        decoration: BoxDecoration(
+          color: panel,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: theme.resources.dividerStrokeColorDefault),
+        ),
+        clipBehavior: Clip.antiAlias,
+        constraints: const BoxConstraints(maxHeight: 144),
+        child: ListView.separated(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          itemCount: items.length,
+          separatorBuilder: (_, __) => Divider(
+            size: 1,
+            style: DividerThemeData(
+              thickness: 0.5,
+              decoration: BoxDecoration(
+                color: theme.resources.dividerStrokeColorDefault,
+              ),
+            ),
+          ),
+          itemBuilder: (context, index) {
+            final item = items[index];
+            final isAll = item['handle'] == 'all';
+            return HoverButton(
+              onPressed: () => _insertMention('${item['handle']}'),
+              builder: (context, states) => Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                color: states.isHovered
+                    ? theme.resources.subtleFillColorSecondary
+                    : Colors.transparent,
+                child: Row(
+                  children: [
+                    Icon(
+                      isAll ? FluentIcons.people : FluentIcons.contact,
+                      size: 15,
+                      color: isAll
+                          ? accent
+                          : theme.resources.textFillColorSecondary,
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      '@${item['handle']}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: isAll
+                            ? accent
+                            : theme.resources.textFillColorPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '${item['display_name'] ?? ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, color: muted),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   void _onTypingChanged(String value) {
     ChatDrafts.set(_conversationId, value);
+    _updateMentionState(value);
     _typingStop?.cancel();
     if (value.trim().isEmpty) {
       _sendTyping(false);
@@ -2583,13 +2760,26 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final outgoing = _e2ee
         ? (E2eeService.encrypt(_conversationId, text) ?? text)
         : text;
-    setState(() => _sending = true);
+    final mentionHandles = <String>[];
+    if (_isGroupChat) {
+      for (final match
+          in RegExp(r'(?<![A-Za-z0-9._-])@([A-Za-z0-9._-]+)').allMatches(text)) {
+        final handle = match.group(1)!.toLowerCase();
+        if (!mentionHandles.contains(handle)) mentionHandles.add(handle);
+      }
+    }
+    setState(() {
+      _sending = true;
+      _showMentions = false;
+      _mentionQuery = '';
+    });
     try {
       final data = await context.read<AuthStore>().api.post(
             'conversations/$_conversationId/messages',
             {
               'type': 'text',
               'body': outgoing,
+              if (mentionHandles.isNotEmpty) 'mentions': mentionHandles,
               if (_replyTo?['message_id'] is int)
                 'reply_to_message_id': _replyTo!['message_id'],
             },
@@ -8148,6 +8338,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  _mentionPanel(context),
                   if (_replyTo != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 2),
