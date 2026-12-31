@@ -328,6 +328,11 @@ final Map<String, Map<String, String>> businessStrings = {
     'Filiale gelöscht.', 'Succursale supprimée.', 'Filial excluída.',
     'Vestiging verwijderd.', 'Natanggal ang outlet.',
   ),
+  'Periode': _entry(
+    'Periode', 'Period', 'Tempoh', 'ช่วงเวลา', 'Periodo', '周期',
+    'الفترة', '期間', '기간', 'अवधि', 'Kỳ', 'Zeitraum', 'Période',
+    'Período', 'Periode', 'Panahon',
+  ),
   'Nama integrasi minimal 2 karakter.': _entry(
     'Nama integrasi minimal 2 karakter.',
     'Integration name must be at least 2 characters.',
