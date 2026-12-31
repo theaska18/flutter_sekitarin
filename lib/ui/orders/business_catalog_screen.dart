@@ -675,7 +675,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
         color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.7),
+          color: scheme.outlineVariant,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1027,7 +1027,7 @@ class _BusinessCatalogScreenState extends State<BusinessCatalogScreen> {
                 color: scheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.8),
+                  color: scheme.outlineVariant,
                 ),
               ),
               child: Icon(

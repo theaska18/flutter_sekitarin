@@ -2300,7 +2300,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       color: scheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: scheme.outlineVariant.withValues(alpha: 0.55),
+                        color: scheme.outlineVariant,
                         width: 0.7,
                       ),
                     ),
@@ -2697,7 +2697,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               border: Border.all(
                 color: selected
                     ? scheme.primary.withValues(alpha: 0.5)
-                    : scheme.outlineVariant.withValues(alpha: 0.55),
+                    : scheme.outlineVariant,
                 width: 0.8,
               ),
             ),
@@ -3778,7 +3778,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   : scheme.surfaceContainerLow.withValues(alpha: 0.55),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.65),
+                color: scheme.outlineVariant,
                 width: 0.8,
               ),
             ),
@@ -4180,7 +4180,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.6),
+                    color: scheme.outlineVariant,
                     width: 0.8,
                   ),
                 ),
@@ -5342,7 +5342,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color:
-                              scheme.outlineVariant.withValues(alpha: 0.55),
+                              scheme.outlineVariant,
                           width: 0.7,
                         ),
                       ),
@@ -6055,7 +6055,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                       .solidBackgroundFillColorBase,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.7),
+                    color: scheme.outlineVariant,
                     width: 0.6,
                   ),
                 ),
@@ -6754,7 +6754,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               color: scheme.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.7),
+                color: scheme.outlineVariant,
               ),
             ),
             child: Column(
@@ -6763,7 +6763,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               children: [
                 for (var i = 0; i < buttons.length; i++) ...[
                   if (i > 0)
-                    Divider(size: 1, style: DividerThemeData(thickness: 0.5, decoration: BoxDecoration(color: scheme.outlineVariant.withValues(alpha: 0.5)))),
+                    Divider(size: 1, style: DividerThemeData(thickness: 0.5, decoration: BoxDecoration(color: scheme.outlineVariant))),
                   buttons[i],
                 ],
               ],
@@ -6956,7 +6956,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               color: scheme.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.7),
+                color: scheme.outlineVariant,
               ),
             ),
             child: Column(
@@ -6965,7 +6965,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               children: [
                 for (var i = 0; i < buttons.length; i++) ...[
                   if (i > 0)
-                    Divider(size: 1, style: DividerThemeData(thickness: 0.5, decoration: BoxDecoration(color: scheme.outlineVariant.withValues(alpha: 0.5)))),
+                    Divider(size: 1, style: DividerThemeData(thickness: 0.5, decoration: BoxDecoration(color: scheme.outlineVariant))),
                   buttons[i],
                 ],
               ],
@@ -7334,7 +7334,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               color: scheme.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.7),
+                color: scheme.outlineVariant,
               ),
             ),
             child: Column(
@@ -7343,7 +7343,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               children: [
                 for (var i = 0; i < buttons.length; i++) ...[
                   if (i > 0)
-                    Divider(size: 1, style: DividerThemeData(thickness: 0.5, decoration: BoxDecoration(color: scheme.outlineVariant.withValues(alpha: 0.5)))),
+                    Divider(size: 1, style: DividerThemeData(thickness: 0.5, decoration: BoxDecoration(color: scheme.outlineVariant))),
                   buttons[i],
                 ],
               ],
@@ -9102,7 +9102,7 @@ class _MessageBubble extends StatelessWidget {
           border: mine
               ? null
               : Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.45),
+                  color: scheme.outlineVariant,
                   width: 0.8,
                 ),
           borderRadius: BorderRadius.only(

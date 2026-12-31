@@ -1258,7 +1258,7 @@ class _PosScreenState extends State<PosScreen> {
             color: scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.7),
+              color: scheme.outlineVariant,
               width: 0.5,
             ),
           ),

@@ -1450,7 +1450,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         color: scheme.surfaceContainerLow.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.6),
+          color: scheme.outlineVariant,
         ),
       ),
       child: Column(
@@ -1485,7 +1485,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
                       RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
                         side: BorderSide(
-                          color: scheme.outlineVariant.withValues(alpha: 0.7),
+                          color: scheme.outlineVariant,
                         ),
                       ),
                     ),
@@ -2118,7 +2118,7 @@ class _LiveHostScreenState extends State<LiveHostScreen> {
         color: scheme.surfaceContainerLow.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.6),
+          color: scheme.outlineVariant,
         ),
       ),
       child: Row(

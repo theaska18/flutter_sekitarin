@@ -367,7 +367,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           color: scheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.45),
+            color: scheme.outlineVariant,
           ),
         ),
         child: Row(
@@ -424,7 +424,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(8),
       border: Border.all(
-        color: scheme.outlineVariant.withValues(alpha: 0.45),
+        color: scheme.outlineVariant,
       ),
     );
     return Column(
@@ -815,7 +815,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             color: scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.45),
+              color: scheme.outlineVariant,
             ),
           ),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -1109,7 +1109,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     color: scheme.surface,
                     border: Border(
                       top: BorderSide(
-                        color: scheme.outlineVariant.withValues(alpha: 0.4),
+                        color: scheme.outlineVariant,
                       ),
                     ),
                   ),

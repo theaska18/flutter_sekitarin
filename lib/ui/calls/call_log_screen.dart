@@ -443,7 +443,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
         color: theme.cardColor.withValues(alpha: 0.55),
         border: Border(
           bottom: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.6),
+            color: scheme.outlineVariant,
             width: 0.5,
           ),
         ),
@@ -757,7 +757,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                     _wideFilterPanel(context, scheme),
                     Container(
                       width: 1,
-                      color: scheme.outlineVariant.withValues(alpha: 0.7),
+                      color: scheme.outlineVariant,
                     ),
                     Expanded(
                       child: Center(

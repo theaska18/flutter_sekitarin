@@ -610,7 +610,7 @@ class _MapPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = FluentTheme.of(context);
     final accent = theme.accentColor.normal;
-    final road = theme.resources.dividerStrokeColorDefault.withValues(alpha: 0.55);
+    final road = theme.resources.dividerStrokeColorDefault;
     final surface = theme.micaBackgroundColor;
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),

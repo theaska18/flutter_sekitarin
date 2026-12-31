@@ -3211,7 +3211,7 @@ class _StopBySheetState extends State<_StopBySheet> {
                           : scheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: scheme.outlineVariant.withValues(alpha: 0.55),
+                        color: scheme.outlineVariant,
                         width: 0.7,
                       ),
                     ),

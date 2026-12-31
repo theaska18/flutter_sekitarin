@@ -423,7 +423,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                     height: 2,
                     margin: const EdgeInsets.symmetric(vertical: 1),
                     decoration: BoxDecoration(
-                      color: scheme.outline.withValues(alpha: 0.7),
+                      color: scheme.outline,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -612,7 +612,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
           color: scheme.surfaceContainerLow.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.55),
+            color: scheme.outlineVariant,
           ),
         ),
         padding: const EdgeInsets.fromLTRB(14, 12, 12, 10),

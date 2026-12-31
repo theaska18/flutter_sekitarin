@@ -627,7 +627,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   padding: EdgeInsets.zero,
                   shape: const CircleBorder(),
                   side: BorderSide(
-                    color: scheme.outlineVariant.withValues(alpha: 0.8),
+                    color: scheme.outlineVariant,
                   ),
                   foregroundColor: color ?? scheme.onSurfaceVariant,
                 ),
@@ -3154,7 +3154,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         color: scheme.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: scheme.outlineVariant.withValues(alpha: 0.6),
+                          color: scheme.outlineVariant,
                         ),
                         boxShadow: [
                           BoxShadow(
@@ -3227,7 +3227,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
                 side: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                  color: scheme.outlineVariant,
                 ),
               ),
               child: Padding(
@@ -3293,7 +3293,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
                 side: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                  color: scheme.outlineVariant,
                 ),
               ),
               child: Padding(

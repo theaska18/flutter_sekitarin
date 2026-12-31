@@ -251,7 +251,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     for (var i = 0; i < 3; i++)
                       Container(
                         height: 1,
-                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                        color: scheme.outlineVariant,
                       ),
                   ],
                 ),

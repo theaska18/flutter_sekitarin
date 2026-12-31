@@ -577,7 +577,7 @@ class _AttachmentSheetState extends State<AttachmentSheet>
               ),
               Container(
                 width: 1,
-                color: scheme.outlineVariant.withValues(alpha: 0.65),
+                color: scheme.outlineVariant,
               ),
               Expanded(
                 child: CustomScrollView(

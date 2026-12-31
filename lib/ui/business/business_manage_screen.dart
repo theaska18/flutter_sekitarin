@@ -1728,7 +1728,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           ),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.7),
+            color: scheme.outlineVariant,
           ),
         ),
         child: GestureDetector(
@@ -1910,7 +1910,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
           ),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.7),
+            color: scheme.outlineVariant,
           ),
         ),
         child: GestureDetector(
@@ -2687,7 +2687,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
         ),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.7),
+          color: scheme.outlineVariant,
         ),
       ),
       child: child,
@@ -2711,7 +2711,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           scheme.theme.resources.solidBackgroundFillColorBase,
         ),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Row(
         children: [

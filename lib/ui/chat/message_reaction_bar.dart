@@ -83,7 +83,7 @@ class _ReactionChip extends StatelessWidget {
                     : scheme.surfaceContainerHigh;
             final border = selected
                 ? scheme.primary.withValues(alpha: 0.45)
-                : scheme.outlineVariant.withValues(alpha: 0.8);
+                : scheme.outlineVariant;
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 1.5),
               child: ConstrainedBox(

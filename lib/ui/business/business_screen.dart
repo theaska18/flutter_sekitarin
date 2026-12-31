@@ -503,7 +503,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                 color: scheme.surface.withValues(alpha: 0.92),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.5),
+                  color: scheme.outlineVariant,
                 ),
                 boxShadow: scrolled
                     ? [
@@ -915,7 +915,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
         color: cardColor,
         borderRadius: BorderRadius.circular(8),
         border:
-            Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+            Border.all(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: GestureDetector(
@@ -2685,7 +2685,7 @@ class _BusinessReportState extends State<_BusinessReport> {
           ),
           Container(
             height: 1,
-            color: scheme.outlineVariant.withValues(alpha: 0.7),
+            color: scheme.outlineVariant,
           ),
           const SizedBox(height: 3),
           Row(
