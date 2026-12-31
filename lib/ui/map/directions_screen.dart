@@ -2357,7 +2357,9 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         point: _target,
                         width: 40,
                         height: 52,
-                        alignment: Alignment.bottomCenter,
+                        // flutter_map anchors topCenter markers above the
+                        // point, so the pin tip lands exactly on the target.
+                        alignment: Alignment.topCenter,
                         child: const _GMapDestinationPin(),
                       ),
                     ],
@@ -3477,7 +3479,7 @@ class _GMapDestinationPinPainter extends CustomPainter {
     final head = Rect.fromCircle(center: Offset(cx, cy), radius: radius);
     final tail = ui.Path()
       ..moveTo(cx - radius * 0.74, cy + radius * 0.42)
-      ..lineTo(cx, h - 2)
+      ..lineTo(cx, h)
       ..lineTo(cx + radius * 0.74, cy + radius * 0.42)
       ..close();
     final pin = ui.Path.combine(
