@@ -475,9 +475,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final sidePadding =
         screenWidth > 944 ? (screenWidth - 920) / 2 : 12.0;
-    return ListView(
-      padding: EdgeInsets.fromLTRB(sidePadding, 12, sidePadding, 36),
-      children: [
+    final children = <Widget>[
         Card(
           padding: EdgeInsets.zero,
           child: ListTile(
@@ -508,7 +506,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Card(
           padding: EdgeInsets.zero,
           child: Padding(
@@ -579,7 +577,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         AnimatedBuilder(
           animation: Listenable.merge(
               [ThemeController.instance, LocaleController.instance]),
@@ -609,7 +607,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             );
           },
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         _SectionTitle(l10n.sectionAccount),
         Card(
           padding: EdgeInsets.zero,
@@ -882,7 +880,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         _SectionTitle(l10n.sectionOther),
         Card(
           padding: EdgeInsets.zero,
@@ -1033,7 +1031,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-      ],
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final landscape = constraints.maxWidth >= 640 &&
+            constraints.maxWidth > constraints.maxHeight;
+        if (!landscape) {
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              sidePadding,
+              8,
+              sidePadding,
+              24 + MediaQuery.viewPaddingOf(context).bottom,
+            ),
+            children: children,
+          );
+        }
+        // Split before the "Privasi & izin" section title (index 8).
+        final split = 8;
+        return ListView(
+          padding: EdgeInsets.fromLTRB(
+            12,
+            8,
+            12,
+            20 + MediaQuery.viewPaddingOf(context).bottom,
+          ),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1100),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children.sublist(0, split),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children.sublist(split),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -1046,7 +1095,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 5),
       child: Text(
         text,
         style: TextStyle(
