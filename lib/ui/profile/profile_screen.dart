@@ -137,72 +137,182 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _switchAccount() async {
     final auth = context.read<AuthStore>();
-    final selected = await showAppSheet(
+    final selected = await showAppSheet<int>(
       context: context,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.62,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                child: Text(
-                  UiText.t(sheetContext, 'Pilih akun'),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+      isScrollControlled: true,
+      maxWidth: 620,
+      builder: (sheetContext) {
+        final theme = FluentTheme.of(sheetContext);
+        final accent = theme.accentColor.normal;
+        final muted = theme.resources.textFillColorSecondary;
+        final cardColor = Color.alphaBlend(
+          theme.cardColor,
+          theme.resources.solidBackgroundFillColorBase,
+        );
+        final borderColor = theme.resources.dividerStrokeColorDefault;
+        final media = MediaQuery.sizeOf(sheetContext);
+        final landscape = media.width > media.height;
+        final activeId = auth.activeAccountId;
+
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: media.height * (landscape ? 0.8 : 0.62),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 4),
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: borderColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.only(bottom: 8),
-                  children: [
-                    for (final account in auth.accounts)
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                        ),
-                        leading: AccountTypeAvatar(
-                          account: account,
-                          radius: 18,
-                          token: auth.api.accessToken,
-                          showBadge: true,
-                        ),
-                        title: Text(
-                          '${account['display_name'] ?? ''}',
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+                  child: Row(
+                    children: [
+                      Icon(FluentIcons.people, size: 17, color: accent),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          UiText.t(sheetContext, 'Pilih akun'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        subtitle: Text(
-                          '@${account['handle'] ?? ''}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11.5),
-                        ),
-                        trailing: account['account_id'] == auth.activeAccountId
-                            ? const Icon(FluentIcons.check_mark, size: 20)
-                            : null,
-                        onPressed: () => Navigator.of(
-                          sheetContext,
-                        ).pop(account['account_id']),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                Flexible(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = constraints.maxWidth >= 520 ? 2 : 1;
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+                        gridDelegate:
+                            SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisExtent: 56,
+                          mainAxisSpacing: 6,
+                          crossAxisSpacing: 6,
+                        ),
+                        itemCount: auth.accounts.length,
+                        itemBuilder: (context, index) {
+                          final account = auth.accounts[index];
+                          final id = account['account_id'];
+                          final current = id == activeId;
+                          final name = '${account['display_name'] ?? ''}';
+                          final handle = '${account['handle'] ?? ''}';
+                          final typeCode =
+                              '${account['type_code'] ?? 'personal'}';
+                          final typeLabel = typeCode == 'personal'
+                              ? UiText.t(sheetContext, 'Personal')
+                              : businessTypeName(
+                                  sheetContext, typeCode, typeCode);
+                          final label = '$name, @$handle, $typeLabel';
+                          return Semantics(
+                            button: true,
+                            selected: current,
+                            label: label,
+                            excludeSemantics: true,
+                            onTap: () =>
+                                Navigator.of(sheetContext).pop(id),
+                            child: Button(
+                              onPressed: () =>
+                                  Navigator.of(sheetContext).pop(id),
+                              style: ButtonStyle(
+                                padding: const WidgetStatePropertyAll(
+                                  EdgeInsets.zero,
+                                ),
+                                backgroundColor: WidgetStatePropertyAll(
+                                  current
+                                      ? accent.withValues(alpha: 0.10)
+                                      : cardColor,
+                                ),
+                                shape: WidgetStatePropertyAll(
+                                  RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    side: BorderSide(
+                                      color: current
+                                          ? accent.withValues(alpha: 0.45)
+                                          : borderColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                                child: Row(
+                                  children: [
+                                    AccountTypeAvatar(
+                                      account: account,
+                                      radius: 17,
+                                      token: auth.api.accessToken,
+                                      showBadge: true,
+                                    ),
+                                    const SizedBox(width: 9),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          Text(
+                                            '@$handle · $typeLabel',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: muted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (current) ...[
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        FluentIcons.check_mark,
+                                        size: 18,
+                                        color: accent,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
     if (selected is int && mounted) {
       await auth.switchAccount(selected);
