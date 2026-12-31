@@ -2407,19 +2407,30 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final standard = ToggleButtonThemeData.standard(FluentTheme.of(context));
     final compact = ButtonStyle(
       padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        EdgeInsets.symmetric(horizontal: 9, vertical: 0),
       ),
     );
     return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: ToggleButton(
-        checked: selected,
-        onChanged: (_) => setState(() => _typeFilter = selected ? null : type),
-        style: ToggleButtonThemeData(
-          checkedButtonStyle: standard.checkedButtonStyle?.merge(compact),
-          uncheckedButtonStyle: compact,
+      padding: const EdgeInsets.only(right: 5),
+      child: SizedBox(
+        height: 32,
+        child: ToggleButton(
+          checked: selected,
+          onChanged: (_) =>
+              setState(() => _typeFilter = selected ? null : type),
+          style: ToggleButtonThemeData(
+            checkedButtonStyle: standard.checkedButtonStyle?.merge(compact),
+            uncheckedButtonStyle: compact,
+          ),
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11.5, height: 1.1),
+            ),
+          ),
         ),
-        child: Text(label, style: const TextStyle(fontSize: 12)),
       ),
     );
   }
@@ -2743,7 +2754,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 children: [
                   Expanded(
                     child: SizedBox(
-                      height: 44,
+                      height: 32,
                       child: ShaderMask(
                         shaderCallback: (bounds) => const LinearGradient(
                           begin: Alignment.centerLeft,
@@ -2758,7 +2769,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         blendMode: BlendMode.dstIn,
                         child: ListView(
                           scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.only(right: 24),
+                          padding: const EdgeInsets.only(right: 18),
                           children: [
                             _typeChip(
                                 context, null, UiText.t(context, 'Semua')),
