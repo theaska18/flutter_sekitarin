@@ -2355,8 +2355,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         ),
                       Marker(
                         point: _target,
-                        width: 40,
-                        height: 52,
+                        width: 34,
+                        height: 44,
                         // flutter_map anchors topCenter markers above the
                         // point, so the pin tip lands exactly on the target.
                         alignment: Alignment.topCenter,
@@ -2800,13 +2800,13 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                   constraints: BoxConstraints(maxWidth: landscape ? 360 : 560),
                   child: SizedBox(
                     width: double.infinity,
-                    height: landscape ? 50 : 54,
+                    height: landscape ? 42 : 44,
                     child: FilledButton(
                       onPressed: _loading ? null : _startNavigation,
                       style: _buttonStyle(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
+                          horizontal: 14,
+                          vertical: 8,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(6),
@@ -2817,7 +2817,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                         Text(
                           UiText.t(context, 'Mulai'),
                           style: const TextStyle(
-                            fontSize: 14.5,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -3462,7 +3462,7 @@ class _GMapDestinationPin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      size: const Size(40, 52),
+      size: const Size(34, 44),
       painter: _GMapDestinationPinPainter(),
     );
   }
@@ -3509,7 +3509,7 @@ class _GMapStartArrow extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = IconTheme.of(context).color ?? Colors.white;
     return CustomPaint(
-      size: const Size(19, 19),
+      size: const Size(16, 16),
       painter: _GMapStartArrowPainter(color),
     );
   }
