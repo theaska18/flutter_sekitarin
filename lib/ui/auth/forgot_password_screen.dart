@@ -112,13 +112,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text(l10n.email, style: const TextStyle(fontSize: 12)),
+                Text(
+                  l10n.email,
+                  style: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 4),
                 TextFormBox(
                   controller: _email,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 10,
+                  ),
+                  style: const TextStyle(fontSize: 14),
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
-                  prefix: const Icon(FluentIcons.mail),
+                  prefix: const Padding(
+                    padding: EdgeInsetsDirectional.only(start: 10, end: 6),
+                    child: Icon(FluentIcons.mail, size: 18),
+                  ),
                   validator: (value) {
                     final text = value?.trim() ?? '';
                     if (text.isEmpty || !text.contains('@')) {

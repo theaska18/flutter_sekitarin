@@ -24,6 +24,12 @@ import 'register_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/inline_message.dart';
 
+const EdgeInsets _fieldPadding = EdgeInsets.symmetric(
+  horizontal: 10,
+  vertical: 10,
+);
+const TextStyle _fieldStyle = TextStyle(fontSize: 14);
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -417,7 +423,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _fieldLabel(BuildContext context, String text) => Padding(
         padding: const EdgeInsets.only(bottom: 4),
-        child: Text(text, style: const TextStyle(fontSize: 12)),
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        ),
       );
 
   Widget _buildForm(
@@ -494,10 +503,15 @@ class _LoginScreenState extends State<LoginScreen> {
           _fieldLabel(context, l10n.email),
           TextFormBox(
             controller: _email,
+            padding: _fieldPadding,
+            style: _fieldStyle,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.email],
-            prefix: const Icon(FluentIcons.mail),
+            prefix: const Padding(
+              padding: EdgeInsetsDirectional.only(start: 10, end: 6),
+              child: Icon(FluentIcons.mail, size: 18),
+            ),
             validator: (value) {
               final text = value?.trim() ?? '';
               if (text.isEmpty || !text.contains('@')) {
@@ -510,6 +524,8 @@ class _LoginScreenState extends State<LoginScreen> {
           _fieldLabel(context, l10n.password),
           TextFormBox(
             controller: _password,
+            padding: _fieldPadding,
+            style: _fieldStyle,
             obscureText: !_showPassword,
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.password],
@@ -517,20 +533,27 @@ class _LoginScreenState extends State<LoginScreen> {
               final active = HardwareKeyboard.instance.lockModesEnabled.contains(KeyboardLockMode.capsLock);
               if (_capsLock != active) setState(() => _capsLock = active);
             },
-            prefix: const Icon(FluentIcons.lock),
-            suffix: Tooltip(
-              message: _showPassword
-                  ? UiText.t(context, 'Sembunyikan password')
-                  : UiText.t(context, 'Lihat password'),
-              child: IconButton(
-                iconButtonMode: IconButtonMode.small,
-                onPressed: () => setState(
-                  () => _showPassword = !_showPassword,
-                ),
-                icon: Icon(
-                  _showPassword
-                      ? FluentIcons.hide
-                      : FluentIcons.eye_shadow,
+            prefix: const Padding(
+              padding: EdgeInsetsDirectional.only(start: 10, end: 6),
+              child: Icon(FluentIcons.lock, size: 18),
+            ),
+            suffix: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: Tooltip(
+                message: _showPassword
+                    ? UiText.t(context, 'Sembunyikan password')
+                    : UiText.t(context, 'Lihat password'),
+                child: IconButton(
+                  iconButtonMode: IconButtonMode.small,
+                  onPressed: () => setState(
+                    () => _showPassword = !_showPassword,
+                  ),
+                  icon: Icon(
+                    _showPassword
+                        ? FluentIcons.hide
+                        : FluentIcons.eye_shadow,
+                    size: 18,
+                  ),
                 ),
               ),
             ),
@@ -552,9 +575,14 @@ class _LoginScreenState extends State<LoginScreen> {
             _fieldLabel(context, UiText.t(context, 'Kode autentikator 2FA')),
             TextFormBox(
               controller: _totp,
+              padding: _fieldPadding,
+              style: _fieldStyle,
               keyboardType: TextInputType.number,
               maxLength: 12,
-              prefix: const Icon(FluentIcons.shield),
+              prefix: const Padding(
+                padding: EdgeInsetsDirectional.only(start: 10, end: 6),
+                child: Icon(FluentIcons.shield, size: 18),
+              ),
             ),
           ],
           Align(
