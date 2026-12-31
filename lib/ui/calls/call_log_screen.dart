@@ -287,12 +287,12 @@ class _CallLogScreenState extends State<CallLogScreen> {
             : chatDateLabel(day.toIso8601String());
     final scheme = _Cs(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 14, 2),
       child: Center(
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: 11,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.2,
             color: scheme.onSurfaceVariant,
@@ -396,9 +396,19 @@ class _CallLogScreenState extends State<CallLogScreen> {
   Widget _refreshButton(BuildContext context) {
     return Tooltip(
       message: UiText.t(context, 'Muat ulang'),
-      child: IconButton(
-        icon: const Icon(FluentIcons.refresh, size: 18),
-        onPressed: _load,
+      child: SizedBox(
+        width: 34,
+        height: 34,
+        child: IconButton(
+          icon: const Icon(FluentIcons.refresh, size: 17),
+          onPressed: _load,
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -411,25 +421,25 @@ class _CallLogScreenState extends State<CallLogScreen> {
       final fg = selected ? scheme.primary : scheme.onSurface;
       return Row(
         children: [
-          Icon(item.icon, size: 18, color: fg),
-          const SizedBox(width: 10),
+          Icon(item.icon, size: 16, color: fg),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               item.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 12.5,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 color: fg,
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Text(
             '${_filterCount(item.key)}',
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: 11.5,
               fontWeight: FontWeight.w600,
               color: scheme.onSurfaceVariant,
             ),
@@ -440,7 +450,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.cardColor.withValues(alpha: 0.55),
+        color: theme.micaBackgroundColor,
         border: Border(
           bottom: BorderSide(
             color: scheme.outlineVariant,
@@ -449,12 +459,12 @@ class _CallLogScreenState extends State<CallLogScreen> {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 8, 6),
         child: Row(
           children: [
             Expanded(
               child: SizedBox(
-                height: 40,
+                height: 34,
                 child: ComboBox<String>(
                   value: _filter,
                   isExpanded: true,
@@ -486,25 +496,25 @@ class _CallLogScreenState extends State<CallLogScreen> {
   Widget _wideFilterPanel(BuildContext context, _Cs scheme) {
     final theme = FluentTheme.of(context);
     return Container(
-      width: 248,
-      color: theme.cardColor.withValues(alpha: 0.55),
+      width: 224,
+      color: theme.micaBackgroundColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
               children: [
                 for (final item in _filterItems(context)) ...[
                   _wideFilterButton(item, scheme),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                 ],
               ],
             ),
           ),
           const Divider(),
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 6, 6),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 6, 4),
             child: Row(
               children: [
                 Expanded(
@@ -543,7 +553,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
           ),
           foregroundColor: WidgetStatePropertyAll(fg),
           padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            EdgeInsets.symmetric(horizontal: 9, vertical: 8),
           ),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -553,8 +563,8 @@ class _CallLogScreenState extends State<CallLogScreen> {
           width: double.maxFinite,
           child: Row(
             children: [
-              Icon(item.icon, size: 18, color: fg),
-              const SizedBox(width: 10),
+              Icon(item.icon, size: 16, color: fg),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   item.label,
@@ -562,8 +572,8 @@ class _CallLogScreenState extends State<CallLogScreen> {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.start,
                   style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: 12.5,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     color: fg,
                   ),
                 ),
@@ -572,7 +582,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
                 Text(
                   '$count',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                     color: selected
                         ? scheme.primary
@@ -819,25 +829,25 @@ class _CallLogScreenState extends State<CallLogScreen> {
       ),
       onDismissed: (_) => _deleteCall(item),
       child: ListTile(
-        contentPadding: const EdgeInsetsDirectional.fromSTEB(14, 8, 10, 8),
+        contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 3, 6, 3),
         margin: EdgeInsets.zero,
         shape: const RoundedRectangleBorder(),
         leading: AccountTypeAvatar(
           account: peer,
-          radius: 18,
+          radius: 17,
           showStatusDot: true,
         ),
         title: Row(
           children: [
-            Icon(icon, size: 15, color: color),
-            const SizedBox(width: 6),
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 5),
             Expanded(
               child: Text(
                 '${peer['display_name'] ?? UiText.t(context, 'Panggilan')}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: 13.5,
                   fontWeight: failed ? FontWeight.w600 : FontWeight.w500,
                   color: failed ? scheme.error : null,
                 ),
@@ -854,7 +864,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 12.5,
+            fontSize: 11.5,
             color: scheme.onSurfaceVariant,
           ),
         ),
@@ -993,7 +1003,7 @@ class _CallMenuButtonState extends State<_CallMenuButton> {
       child: Tooltip(
         message: widget.tooltip,
         child: IconButton(
-          icon: const Icon(FluentIcons.more_vertical, size: 20),
+          icon: const Icon(FluentIcons.more_vertical, size: 18),
           onPressed: () {
             final entries = <(String, String, IconData, Color?)>[
               (
