@@ -1609,7 +1609,7 @@ class _ProfileMenuButtonState extends State<_ProfileMenuButton> {
                     leading: Icon(entry.icon, size: 16),
                     text: Text(entry.label),
                     onPressed: () {
-                      _controller.close();
+                      _controller.forceClose();
                       widget.onSelected(entry.value);
                     },
                   ),

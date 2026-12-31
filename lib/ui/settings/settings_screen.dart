@@ -1309,7 +1309,7 @@ class _AccountMenuButtonState extends State<_AccountMenuButton> {
                     leading: entry.icon,
                     text: Text(entry.label),
                     onPressed: () {
-                      _controller.close();
+                      _controller.forceClose();
                       entry.onPressed();
                     },
                   ),
