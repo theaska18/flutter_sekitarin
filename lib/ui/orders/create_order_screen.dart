@@ -1293,6 +1293,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         ),
         Card(
           margin: EdgeInsets.zero,
+          backgroundColor: Color.alphaBlend(
+            FluentTheme.of(context).cardColor,
+            FluentTheme.of(context).micaBackgroundColor,
+          ),
+          borderColor: FluentTheme.of(context).resources.dividerStrokeColorDefault,
+          borderRadius: BorderRadius.circular(8),
           child: Column(
             children: [
               for (var i = 0; i < _available.length; i++) ...[
@@ -2666,13 +2672,13 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
               if (error != null)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
+                  padding: const EdgeInsets.only(bottom: 3),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
@@ -2708,7 +2714,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                         Text(
                           formatMoney(currency, _grandTotal),
                           style: const TextStyle(
-                            fontSize: 17,
+                            fontSize: 16,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -2716,15 +2722,31 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  FilledButton(
-                    onPressed: _busy || error != null ? null : _submit,
-                    child: _busy
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: ProgressRing(strokeWidth: 2),
-                          )
-                        : Text(UiText.t(context, 'Buat order')),
+                  SizedBox(
+                    height: 36,
+                    child: FilledButton(
+                      onPressed: _busy || error != null ? null : _submit,
+                      style: ButtonStyle(
+                        padding: const WidgetStatePropertyAll(
+                          EdgeInsets.symmetric(horizontal: 14),
+                        ),
+                        shape: WidgetStatePropertyAll(
+                          RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                        ),
+                      ),
+                      child: _busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: ProgressRing(strokeWidth: 2),
+                            )
+                          : Text(
+                              UiText.t(context, 'Buat order'),
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                    ),
                   ),
                 ],
               ),
@@ -2741,7 +2763,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     final title = UiText.t(context, 'Pesan • {0}', [
       '${account['display_name']}',
     ]);
-    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final media = MediaQuery.sizeOf(context);
+    final wide = media.width > media.height || media.width >= 900;
+    final theme = FluentTheme.of(context);
+    final panel = Color.alphaBlend(theme.cardColor, theme.micaBackgroundColor);
     final leftSections = <Widget>[
       _itemsSection(context, scheme),
       _fulfillmentSection(context, scheme),
@@ -2750,6 +2775,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       _notesSection(context, scheme),
     ];
     return AppScaffold(
+      backgroundColor: theme.micaBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
           iconButtonMode: IconButtonMode.small,
@@ -2803,11 +2829,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 Container(width: 1, color: scheme.outlineVariant),
                 Container(
                   width: 380,
-                  color: scheme.surfaceContainerLow,
+                  color: panel,
                   child: SafeArea(
                     top: false,
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
                       children: [
                         _summarySection(context, scheme, showButton: true),
                       ],
@@ -2816,13 +2842,18 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 ),
               ],
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              children: [
-                ...leftSections,
-                const SizedBox(height: 16),
-                _summarySection(context, scheme, showButton: false),
-              ],
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 20),
+                  children: [
+                    ...leftSections,
+                    const SizedBox(height: 14),
+                    _summarySection(context, scheme, showButton: false),
+                  ],
+                ),
+              ),
             ),
       bottomNavigationBar: _available.isEmpty || wide
           ? null
