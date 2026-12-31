@@ -308,283 +308,518 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
     final myId = auth.user?['user_id'];
     final realtimeOn = auth.backgroundLocation && auth.locationConsent;
     final l10n = AppLocalizations.of(context);
-    return AppScaffold(appBar: AppBar(leading: Tooltip(
-          message: backButtonTooltip(context),
-          child: IconButton(
-            icon: const Icon(FluentIcons.back),
-            onPressed: () => Navigator.of(context).maybePop(),
+    final theme = FluentTheme.of(context);
+    final scheme = _schemeOf(context);
+    final panel = Color.alphaBlend(theme.cardColor, theme.micaBackgroundColor);
+    final outline = theme.resources.dividerStrokeColorDefault;
+    final muted = theme.resources.textFillColorSecondary;
+
+    if (_loading) {
+      return AppScaffold(
+        backgroundColor: theme.micaBackgroundColor,
+        appBar: AppBar(
+          leading: Tooltip(
+            message: backButtonTooltip(context),
+            child: IconButton(
+              icon: const Icon(FluentIcons.back),
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
           ),
-        ), title: Text(UiText.t(context, 'Info grup'))), body: _loading
-          ? const Center(child: ProgressRing())
-          : ListView(
-              padding: const EdgeInsets.all(16),
+          title: Text(UiText.t(context, 'Info grup')),
+        ),
+        body: const Center(child: ProgressRing()),
+      );
+    }
+
+    final header = Container(
+      decoration: BoxDecoration(
+        color: panel,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: outline),
+      ),
+      padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: _pickAvatar,
+            child: Stack(
+              alignment: Alignment.bottomRight,
               children: [
-                Card(child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-                    child: Row(
-                      children: [
-                        GestureDetector(
-                          onTap: _pickAvatar,
-                          child: Stack(
-                            alignment: Alignment.bottomRight,
-                            children: [
-                              GroupAvatar(
-                                mediaId:
-                                    _conversation?['avatar_media_id'] as int?,
-                                token:
-                                    context.read<AuthStore>().api.accessToken,
-                                radius: 30,
-                              ),
-                              Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: _schemeOf(context).primary,
-                                  shape: BoxShape.circle,
-                                  border:
-                                      Border.all(color: Colors.white, width: 2),
-                                ),
-                                child: _avatarBusy
-                                    ? const SizedBox(
-                                        width: 11,
-                                        height: 11,
-                                        child: ProgressRing(strokeWidth: 2),
-                                      )
-                                    : const Icon(FluentIcons.camera,
-                                        size: 13, color: Colors.white),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.15,
-                                      ),
-                                    ),
-                                  ),
-                                  if (_isOwner)
-                                    SizedBox(
-                                      width: 26,
-                                      height: 26,
-                                      child: _iconBtn(padding: EdgeInsets.zero, constraints: const BoxConstraints(), visualDensity: VisualDensity.compact, tooltip:
-                                            UiText.t(context, 'Ganti nama'), onPressed: _busy ? null : _rename, icon: const Icon(
-                                          FluentIcons.edit,
-                                          size: 17,
-                                        )),
-                                    ),
-                                ],
-                              ),
-                              Text(
-                                UiText.t(
-                                  context,
-                                  '{0} anggota',
-                                  ['${_members.length}'],
-                                ),
-                                style: FluentTheme.of(context).typography.caption
-                                    ?.copyWith(height: 1.2),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  )),
-                const SizedBox(height: 12),
-                AnimatedContainer(
-                  key: _shareKey,
-                  duration: const Duration(milliseconds: 300),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    color: _shareHighlighted
-                        ? context.sekitar.warningContainer.withValues(alpha: 0.3)
-                        : Colors.transparent,
-                  ),
-                  child: Card(child: ListTile(contentPadding: const EdgeInsets.fromLTRB(10, 0, 6, 0), leading: Icon(
-                      _sharingLocation && realtimeOn
-                          ? FluentIcons.location
-                          : FluentIcons.location,
-                      size: 20,
-                      color: _sharingLocation && realtimeOn
-                          ? _schemeOf(context).primary
-                          : null,
-                    ), title: Text(
-                      UiText.t(context, 'Bagikan lokasi ke grup ini'),
-                      style: const TextStyle(fontSize: 13),
-                    ), subtitle: Text(
-                      UiText.t(
-                        context,
-                        'Hanya untuk grup ini. Grup lain tetap bisa '
-                        'Anda tolak.',
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10.5, height: 1.25),
-                    ), trailing: ToggleSwitch(checked: _sharingLocation && realtimeOn, onChanged: (!realtimeOn || _locationBusy)
-                        ? null
-                        : _toggleLocation))),
+                GroupAvatar(
+                  mediaId: _conversation?['avatar_media_id'] as int?,
+                  token: context.read<AuthStore>().api.accessToken,
+                  radius: 22,
                 ),
-                if (!realtimeOn)
-                  Container(
-                    margin: const EdgeInsets.only(top: 8),
-                    padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
-                    decoration: BoxDecoration(
-                      color: warningTone(context).bg,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: warningTone(context).border),
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: panel, width: 1.5),
+                  ),
+                  child: _avatarBusy
+                      ? const SizedBox(
+                          width: 9,
+                          height: 9,
+                          child: ProgressRing(strokeWidth: 1.8),
+                        )
+                      : Icon(
+                          FluentIcons.camera,
+                          size: 10,
+                          color: scheme.onPrimary,
+                        ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
+                        ),
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(FluentIcons.warning,
-                            size: 18, color: warningTone(context).icon),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            l10n.groupLocationNeedsRealtime,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              height: 1.3,
-                              color: warningTone(context).title,
+                    if (_isOwner)
+                      SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: IconButton(
+                          icon: const Icon(FluentIcons.edit, size: 15),
+                          onPressed: _busy ? null : _rename,
+                          style: ButtonStyle(
+                            padding:
+                                const WidgetStatePropertyAll(EdgeInsets.zero),
+                            shape: WidgetStatePropertyAll(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Button(
-                          onPressed: () => Navigator.of(context).push(
-                            FluentPageRoute<void>(
-                              builder: (_) => AppScaffold(
-                                appBar: AppBar(leading: Tooltip(
+                      ),
+                  ],
+                ),
+                Text(
+                  UiText.t(context, '{0} anggota', ['${_members.length}']),
+                  style: TextStyle(fontSize: 11.5, color: muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final locationCard = AnimatedContainer(
+      key: _shareKey,
+      duration: const Duration(milliseconds: 300),
+      decoration: BoxDecoration(
+        color: _shareHighlighted
+            ? Color.alphaBlend(
+                context.sekitar.warningContainer.withValues(alpha: 0.35),
+                panel,
+              )
+            : panel,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: outline),
+      ),
+      padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+      child: Row(
+        children: [
+          Icon(
+            FluentIcons.location,
+            size: 18,
+            color: _sharingLocation && realtimeOn ? scheme.primary : muted,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  UiText.t(context, 'Bagikan lokasi ke grup ini'),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  UiText.t(
+                    context,
+                    'Hanya untuk grup ini. Grup lain tetap bisa Anda tolak.',
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10.5, height: 1.25, color: muted),
+                ),
+              ],
+            ),
+          ),
+          ToggleSwitch(
+            checked: _sharingLocation && realtimeOn,
+            onChanged:
+                (!realtimeOn || _locationBusy) ? null : _toggleLocation,
+          ),
+        ],
+      ),
+    );
+
+    final warning = !realtimeOn
+        ? Container(
+            padding: const EdgeInsets.fromLTRB(9, 6, 6, 6),
+            decoration: BoxDecoration(
+              color: warningTone(context).bg,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: warningTone(context).border),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  FluentIcons.warning,
+                  size: 16,
+                  color: warningTone(context).icon,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.groupLocationNeedsRealtime,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.25,
+                      color: warningTone(context).title,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                SizedBox(
+                  height: 30,
+                  child: Button(
+                    onPressed: () => Navigator.of(context).push(
+                      FluentPageRoute<void>(
+                        builder: (_) => AppScaffold(
+                          appBar: AppBar(
+                            leading: Tooltip(
+                              message: backButtonTooltip(context),
+                              child: IconButton(
+                                icon: const Icon(FluentIcons.back),
+                                onPressed: () =>
+                                    Navigator.of(context).maybePop(),
+                              ),
+                            ),
+                            title: Text(l10n.settingsTitle),
+                          ),
+                          body: const SettingsScreen(
+                            highlightRealtimeLocation: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                    style: ButtonStyle(
+                      foregroundColor:
+                          WidgetStatePropertyAll(warningTone(context).icon),
+                      padding: const WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      l10n.openSettings,
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        : null;
+
+    final addMember = _isOwner
+        ? SizedBox(
+            height: 32,
+            child: Button(
+              onPressed: _busy ? null : _addMember,
+              style: ButtonStyle(
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 10),
+                ),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                ),
+              ),
+              child: _btnChild(
+                const Icon(FluentIcons.add_friend, size: 15),
+                Text(
+                  UiText.t(context, 'Tambah anggota'),
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+              ),
+            ),
+          )
+        : null;
+
+    final leaveButton = SizedBox(
+      height: 34,
+      child: OutlinedButton(
+        onPressed: _busy ? null : _leave,
+        style: ButtonStyle(
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 12),
+          ),
+          foregroundColor: WidgetStatePropertyAll(scheme.error),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(7),
+              side: BorderSide(color: scheme.error.withValues(alpha: 0.5)),
+            ),
+          ),
+        ),
+        child: _btnChild(
+          Icon(FluentIcons.sign_out, size: 15, color: scheme.error),
+          Text(
+            UiText.t(context, 'Keluar dari grup'),
+            style: TextStyle(fontSize: 12, color: scheme.error),
+          ),
+        ),
+      ),
+    );
+
+    Widget memberRows({required bool scrollable}) {
+      final rows = <Widget>[];
+      for (var i = 0; i < _members.length; i++) {
+        final member = _members[i];
+        if (i > 0) {
+          rows.add(Divider(
+            size: 1,
+            style: DividerThemeData(
+              thickness: 0.5,
+              decoration: BoxDecoration(color: outline),
+            ),
+          ));
+        }
+        rows.add(Container(
+          height: 46,
+          padding: const EdgeInsetsDirectional.only(start: 8, end: 4),
+          child: Row(
+            children: [
+              AccountTypeAvatar(
+                account: {
+                  'account_id': member['account_id'],
+                  'type_code': 'personal',
+                  'display_name': member['display_name'],
+                  'handle': member['handle'],
+                  'avatar_media_id': member['avatar_media_id'],
+                  'is_online': member['is_online'] == true,
+                },
+                radius: 17,
+                token: context.read<AuthStore>().api.accessToken,
+                showBadge: false,
+                showStatusDot: true,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${member['display_name'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        height: 1.15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '@${member['handle'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, height: 1.15, color: muted),
+                    ),
+                  ],
+                ),
+              ),
+              if (_isOwner &&
+                  member['user_id'] != myId &&
+                  member['role'] != 'owner')
+                SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: IconButton(
+                    icon: const Icon(FluentIcons.people_block, size: 16),
+                    onPressed:
+                        _busy ? null : () => _removeMember(member),
+                    style: ButtonStyle(
+                      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ));
+      }
+      final panelWidget = Container(
+        decoration: BoxDecoration(
+          color: panel,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: outline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: scrollable
+            ? ListView(padding: EdgeInsets.zero, children: rows)
+            : Column(mainAxisSize: MainAxisSize.min, children: rows),
+      );
+      return panelWidget;
+    }
+
+    Widget buildBody(BuildContext context, BoxConstraints constraints) {
+      final landscape = constraints.maxWidth > constraints.maxHeight;
+      if (landscape) {
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          header,
+                          const SizedBox(height: 8),
+                          locationCard,
+                          if (warning != null) ...[
+                            const SizedBox(height: 8),
+                            warning,
+                          ],
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              if (addMember != null) addMember,
+                              leaveButton,
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Builder(
+                      builder: (context) {
+                        final desired = _members.length * 46.0 +
+                            (_members.length > 1
+                                ? (_members.length - 1) * 1.0
+                                : 0.0) +
+                            2.0;
+                        final maxPanel = constraints.maxHeight - 54.0;
+                        final panelHeight =
+                            desired > maxPanel ? maxPanel : desired;
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  UiText.t(context, 'Anggota'),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const Spacer(),
+                                if (addMember != null) addMember,
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              height: panelHeight < 46 ? 46 : panelHeight,
+                              child: memberRows(scrollable: true),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+            children: [
+              header,
+              const SizedBox(height: 10),
+              locationCard,
+              if (warning != null) ...[
+                const SizedBox(height: 8),
+                warning,
+              ],
+              const SizedBox(height: 8),
+              memberRows(scrollable: false),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  if (addMember != null) addMember,
+                  const Spacer(),
+                  leaveButton,
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return AppScaffold(
+      backgroundColor: theme.micaBackgroundColor,
+      appBar: AppBar(
+        leading: Tooltip(
           message: backButtonTooltip(context),
           child: IconButton(
             icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
-        ), title: Text(l10n.settingsTitle)),
-                                body: const SettingsScreen(
-                                  highlightRealtimeLocation: true,
-                                ),
-                              ),
-                            ),
-                          ),
-                          style: _buttonStyle(
-                            foregroundColor: warningTone(context).icon,
-                            visualDensity: VisualDensity.compact,
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 8),
-                            minimumSize: const Size(0, 44),
-                          ),
-                          child: Text(
-                            l10n.openSettings,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 6),
-                if (_isOwner)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Button(style: _buttonStyle(
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        visualDensity: VisualDensity.compact,
-                      ), onPressed: _busy ? null : _addMember, child: _btnChild(const Icon(FluentIcons.add_friend, size: 18), Text(UiText.t(context, 'Tambah anggota')))),
-                    ),
-                  ),
-                for (var i = 0; i < _members.length; i++) ...[
-                  if (i > 0) const Divider(size: 1, style: DividerThemeData(thickness: 0.5)),
-                  Builder(builder: (context) {
-                    final member = _members[i];
-                    return GestureDetector(onTap: null, child: Padding(
-                        padding:
-                            const EdgeInsets.fromLTRB(10, 6, 4, 6),
-                        child: Row(
-                          children: [
-                            AccountTypeAvatar(
-                              account: {
-                                'account_id': member['account_id'],
-                                'type_code': 'personal',
-                                'display_name': member['display_name'],
-                                'handle': member['handle'],
-                                'avatar_media_id': member['avatar_media_id'],
-                                'is_online': member['is_online'] == true,
-                              },
-                              radius: 18,
-                              token:
-                                  context.read<AuthStore>().api.accessToken,
-                              showBadge: false,
-                              showStatusDot: true,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${member['display_name'] ?? ''}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      height: 1.15,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  Text(
-                                    '@${member['handle'] ?? ''}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      height: 1.15,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (_isOwner &&
-                                member['user_id'] != myId &&
-                                member['role'] != 'owner')
-                              _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(
-                                    minWidth: 34, minHeight: 34), onPressed: _busy
-                                    ? null
-                                    : () => _removeMember(member), icon: const Icon(
-                                    FluentIcons.people_block,
-                                    size: 20), tooltip: UiText.t(context, 'Keluarkan')),
-                          ],
-                        ),
-                      ));
-                  }),
-                ],
-                const SizedBox(height: 18),
-                OutlinedButton(style: _buttonStyle(
-                    minimumSize: const Size.fromHeight(44),
-                  ), onPressed: _busy ? null : _leave, child: _btnChild(Icon(FluentIcons.sign_out,
-                      color: _schemeOf(context).error), Text(
-                    UiText.t(context, 'Keluar dari grup'),
-                    style:
-                        TextStyle(color: _schemeOf(context).error),
-                  ))),
-              ],
-            ));
+        ),
+        title: Text(UiText.t(context, 'Info grup')),
+      ),
+      body: LayoutBuilder(builder: buildBody),
+    );
   }
 }
 
@@ -626,7 +861,7 @@ _Cs _schemeOf(BuildContext context) => _Cs(context);
 
 
 ButtonStyle _buttonStyle({
-  Color? foregroundColor, Size? minimumSize, EdgeInsetsGeometry? padding, VisualDensity? visualDensity,
+  Color? foregroundColor, Size? minimumSize, EdgeInsetsGeometry? padding,
 }) {
   return ButtonStyle(
     foregroundColor: WidgetStatePropertyAll(foregroundColor),
@@ -643,17 +878,4 @@ Widget _btnChild(Widget? icon, Widget? label) {
       if (label != null) Flexible(child: label),
     ],
   );
-}
-
-Widget _iconBtn({
-  BoxConstraints? constraints, required Widget icon, VoidCallback? onPressed, EdgeInsetsGeometry? padding, String? tooltip, VisualDensity? visualDensity,
-}) {
-  Widget themed = icon;
-  final button = IconButton(
-    icon: themed,
-    onPressed: onPressed,
-  );
-  return tooltip != null && tooltip.isNotEmpty
-      ? Tooltip(message: tooltip, child: button)
-      : button;
 }
