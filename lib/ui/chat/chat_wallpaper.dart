@@ -28,8 +28,8 @@ class _ChatWallpaperState extends State<ChatWallpaper> {
     final scheme = _schemeOf(context);
     final dark = theme.brightness == Brightness.dark;
     final color = dark
-        ? scheme.onSurfaceVariant.withValues(alpha: 0.075)
-        : scheme.onSurfaceVariant.withValues(alpha: 0.085);
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.13)
+        : scheme.onSurfaceVariant.withValues(alpha: 0.16);
     if (_tile == null || _dark != dark || _tileColor != color) {
       _dark = dark;
       _tileColor = color;
