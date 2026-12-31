@@ -1744,4 +1744,22 @@ const Map<String, Map<String, String>> safetyStrings = {
     'ko': '티켓 결제', 'hi': 'टिकट भुगतान करें', 'vi': 'Thanh toán vé', 'de': 'Ticket bezahlen',
     'fr': 'Payer le billet', 'pt': 'Pagar ingresso', 'nl': 'Ticket betalen', 'fil': 'Magbayad ng ticket',
   },
+
+  'Kode 6 digit': {
+    'id': 'Kode 6 digit', 'en': '6-digit code', 'ms': 'Kod 6 digit', 'th': 'รหัส 6 หลัก',
+    'es': 'Código de 6 dígitos', 'zh': '6 位验证码', 'ar': 'رمز مكون من 6 أرقام', 'ja': '6桁のコード',
+    'ko': '6자리 코드', 'hi': '6 अंकों का कोड', 'vi': 'Mã 6 chữ số', 'de': '6-stelliger Code',
+    'fr': 'Code à 6 chiffres', 'pt': 'Código de 6 dígitos', 'nl': '6-cijferige code',
+    'fil': '6-digit na code',
+  },
+  'Kode 6 digit / kode backup': {
+    'id': 'Kode 6 digit / kode backup', 'en': '6-digit code / backup code',
+    'ms': 'Kod 6 digit / kod sandaran', 'th': 'รหัส 6 หลัก / รหัสสำรอง',
+    'es': 'Código de 6 dígitos / código de respaldo', 'zh': '6 位验证码 / 备用代码',
+    'ar': 'رمز مكون من 6 أرقام / رمز احتياطي', 'ja': '6桁のコード / バックアップコード',
+    'ko': '6자리 코드 / 백업 코드', 'hi': '6 अंकों का कोड / बैकअप कोड',
+    'vi': 'Mã 6 chữ số / mã dự phòng', 'de': '6-stelliger Code / Backup-Code',
+    'fr': 'Code à 6 chiffres / code de secours', 'pt': 'Código de 6 dígitos / código de backup',
+    'nl': '6-cijferige code / back-upcode', 'fil': '6-digit na code / backup code',
+  },
 };
