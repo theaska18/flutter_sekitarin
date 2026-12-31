@@ -847,7 +847,9 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
               ),
               icon: const Icon(FluentIcons.more_vertical, size: 18),
               onPressed: () async {
-                final value = await _showActionMenu<String>(context, [
+                final value = await _showActionMenu<String>(
+                  context,
+                  [
                   (
                     value: 'manage',
                     child: Row(
@@ -878,7 +880,10 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                       ],
                     ),
                   ),
-                ]);
+                ],
+                  title: '${account['display_name'] ?? ''}',
+                  subtitle: '@${account['handle'] ?? ''}',
+                );
                 if (value == null || accountId is! int) return;
                 switch (value) {
                   case 'manage':
@@ -7474,24 +7479,152 @@ class _Scheme {
 
 Future<T?> _showActionMenu<T>(
   BuildContext context,
-  List<({T value, Widget child})> items,
-) {
+  List<({T value, Widget child})> items, {
+  String? title,
+  String? subtitle,
+}) {
   return showAppSheet<T>(
     context: context,
-    builder: (sheetContext) => SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final item in items)
-              ListTile(
-                title: item.child,
-                onPressed: () => Navigator.of(sheetContext).pop(item.value),
+    isScrollControlled: true,
+    maxWidth: 460,
+    builder: (sheetContext) {
+      final theme = FluentTheme.of(sheetContext);
+      final accent = theme.accentColor.normal;
+      final muted = theme.resources.textFillColorSecondary;
+      final cardColor = Color.alphaBlend(
+        theme.cardColor,
+        theme.resources.solidBackgroundFillColorBase,
+      );
+      final borderColor = theme.resources.dividerStrokeColorDefault;
+
+      Widget tile(({T value, Widget child}) item) {
+        return SizedBox(
+          height: 42,
+          child: Button(
+            onPressed: () => Navigator.of(sheetContext).pop(item.value),
+            style: ButtonStyle(
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 10),
               ),
-          ],
+              backgroundColor: WidgetStatePropertyAll(cardColor),
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(color: borderColor),
+                ),
+              ),
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: DefaultTextStyle.merge(
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  child: item.child,
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 4),
+                child: Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: borderColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+              if (title != null && title.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+                  child: Row(
+                    children: [
+                      Icon(FluentIcons.shop, size: 17, color: accent),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            if (subtitle != null && subtitle.trim().isNotEmpty)
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 11, color: muted),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final twoCol =
+                      constraints.maxWidth >= 380 && items.length > 1;
+                  if (!twoCol) {
+                    return Column(
+                      children: [
+                        for (var i = 0; i < items.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 6),
+                          tile(items[i]),
+                        ],
+                      ],
+                    );
+                  }
+                  final rows = <Widget>[];
+                  for (var i = 0; i < items.length; i += 2) {
+                    rows.add(
+                      Padding(
+                        padding: EdgeInsets.only(
+                          bottom: i + 2 < items.length ? 6 : 0,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(child: tile(items[i])),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: i + 1 < items.length
+                                  ? tile(items[i + 1])
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  return Column(children: rows);
+                },
+              ),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
