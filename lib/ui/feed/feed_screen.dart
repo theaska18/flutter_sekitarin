@@ -2246,7 +2246,7 @@ class _PostCard extends StatelessWidget {
       return Card(
         margin: EdgeInsets.zero,
         padding: EdgeInsets.zero,
-        backgroundColor: scheme.surfaceContainerHigh.withValues(alpha: 0.9),
+        backgroundColor: scheme.surfaceContainerHigh,
         borderColor: scheme.outlineVariant.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(8),
         child: ClipRRect(
@@ -2861,9 +2861,14 @@ class _Tone {
   FluentThemeData get _t => FluentTheme.of(context);
   Color get surface => _t.micaBackgroundColor;
   Color get surfaceContainerLow => _t.cardColor;
+  // List panels must be opaque: Fluent card/control fills are translucent
+  // white overlays, so blend them over the theme surface once instead of
+  // calling withValues(alpha:) (which drops the token's own alpha and can
+  // turn cards near-white in dark mode).
   Color get surfaceContainerHigh =>
-      _t.resources.cardBackgroundFillColorSecondary;
-  Color get surfaceContainerHighest => _t.resources.controlFillColorDefault;
+      Color.alphaBlend(_t.cardColor, _t.micaBackgroundColor);
+  Color get surfaceContainerHighest =>
+      Color.alphaBlend(_t.resources.controlFillColorDefault, _t.micaBackgroundColor);
   Color get onSurface => _t.resources.textFillColorPrimary;
   Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
   Color get primary => _t.accentColor.defaultBrushFor(_t.brightness);
