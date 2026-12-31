@@ -1199,7 +1199,9 @@ class _ChatListScreenState extends State<ChatListScreen>
       valueListenable: searchFocusMode,
       builder: (context, searchFocused, _) {
     final listTop = _filterHeight + 14;
-    return AppScaffold(backgroundColor: Colors.transparent, resizeToAvoidBottomInset: false, body: LayoutBuilder(
+    // Opaque list surface: never show the global wallpaper through the list.
+    final listBackground = sekitarSolidSurface(context);
+    return AppScaffold(backgroundColor: listBackground, resizeToAvoidBottomInset: false, body: LayoutBuilder(
         builder: (context, constraints) {
           return ReadableWidth(
         maxWidth: 680,

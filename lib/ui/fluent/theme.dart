@@ -143,3 +143,10 @@ FluentThemeData buildSekitarFluentTheme(
     scaffoldBackgroundColor: Colors.transparent,
   );
 }
+
+/// Opaque list/panel surface blended from Fluent card + mica colors so lists
+/// never show the global wallpaper behind them.
+Color sekitarSolidSurface(BuildContext context) {
+  final theme = FluentTheme.of(context);
+  return Color.alphaBlend(theme.cardColor, theme.micaBackgroundColor);
+}

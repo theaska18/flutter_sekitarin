@@ -699,7 +699,7 @@ class _CallLogScreenState extends State<CallLogScreen> {
   }
 
   Widget _page(BuildContext context, Widget body) => AppScaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: sekitarSolidSurface(context),
         body: body,
       );
 

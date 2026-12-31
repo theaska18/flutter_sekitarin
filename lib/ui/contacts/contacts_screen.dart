@@ -285,7 +285,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
     return ValueListenableBuilder<bool>(
       valueListenable: searchFocusMode,
       builder: (context, focused, _) {
-        return AppScaffold(appBar: focused
+        return AppScaffold(backgroundColor: sekitarSolidSurface(context), appBar: focused
               ? null
               : AppBar(leading: Tooltip(
           message: backButtonTooltip(context),
