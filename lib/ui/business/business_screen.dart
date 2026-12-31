@@ -2485,9 +2485,9 @@ class _BusinessReportState extends State<_BusinessReport> {
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+        color: scheme.cardSolid,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -2578,9 +2578,9 @@ class _BusinessReportState extends State<_BusinessReport> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+        color: scheme.cardSolid,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2947,13 +2947,13 @@ class _BusinessReportState extends State<_BusinessReport> {
           style: ButtonStyle(
             padding: const WidgetStatePropertyAll(EdgeInsets.zero),
             backgroundColor: WidgetStatePropertyAll(
-              scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+              scheme.cardSolid,
             ),
             shape: WidgetStatePropertyAll(
               RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
                 side: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                  color: scheme.outlineVariant,
                 ),
               ),
             ),
@@ -3009,12 +3009,12 @@ class _BusinessReportState extends State<_BusinessReport> {
               decoration: BoxDecoration(
                 color: _accountFilter != null
                     ? scheme.primary.withValues(alpha: 0.14)
-                    : scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+                    : scheme.cardSolid,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: _accountFilter != null
                       ? scheme.primary.withValues(alpha: 0.35)
-                      : scheme.outlineVariant.withValues(alpha: 0.6),
+                      : scheme.outlineVariant,
                 ),
               ),
               child: Row(
@@ -3197,10 +3197,10 @@ class _BusinessReportState extends State<_BusinessReport> {
       return Container(
         padding: padding,
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+          color: scheme.cardSolid,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.6),
+            color: scheme.outlineVariant,
           ),
         ),
         child: child,
@@ -3331,12 +3331,9 @@ class _BusinessReportState extends State<_BusinessReport> {
             );
           },
         );
-    final statusCard = Card(
-      margin: EdgeInsets.zero,
-      padding: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
-        child: Row(
+    final statusCard = reportCard(
+      padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
+      child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
@@ -3392,7 +3389,6 @@ class _BusinessReportState extends State<_BusinessReport> {
             ),
           ],
         ),
-      ),
     );
     final chart = _revenueChart(context, scheme, days, grouped, currency);
     Widget financeCell(String label, String value, Color color) => Expanded(
@@ -3402,12 +3398,15 @@ class _BusinessReportState extends State<_BusinessReport> {
               Text(label,
                   style: TextStyle(
                       fontSize: 10, color: scheme.onSurfaceVariant)),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w800, color: color),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  style: TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w800, color: color),
+                ),
               ),
             ],
           ),
@@ -3455,9 +3454,9 @@ class _BusinessReportState extends State<_BusinessReport> {
     final monthlyCard = Container(
       padding: const EdgeInsets.fromLTRB(10, 2, 6, 4),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+        color: scheme.cardSolid,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3622,9 +3621,9 @@ class _BusinessReportState extends State<_BusinessReport> {
     final financeCard = Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+        color: scheme.cardSolid,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4041,9 +4040,9 @@ class _SummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+        color: scheme.cardSolid,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -5019,7 +5018,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                 side: BorderSide(
                   color: active
                       ? scheme.primary.withValues(alpha: 0.35)
-                      : scheme.outlineVariant.withValues(alpha: 0.6),
+                      : scheme.outlineVariant,
                 ),
               ),
             ),
@@ -6914,7 +6913,7 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
               RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
                 side: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                  color: scheme.outlineVariant,
                 ),
               ),
             ),
@@ -6930,9 +6929,9 @@ class _BusinessReviewsState extends State<_BusinessReviews> {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
+        color: scheme.cardSolid,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -7468,6 +7467,10 @@ class _Scheme {
   Color get surfaceContainerLow => theme.cardColor;
   Color get surfaceContainer => theme.cardColor;
   Color get surfaceContainerHigh => theme.cardColor;
+  Color get cardSolid => Color.alphaBlend(
+        theme.cardColor,
+        theme.resources.solidBackgroundFillColorBase,
+      );
   Color get surfaceContainerHighest => theme.cardColor;
   Color get outline => theme.resources.controlStrokeColorDefault;
   Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
