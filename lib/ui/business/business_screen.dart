@@ -668,10 +668,14 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     final activeUntil = account['active_until'];
     final verified = account['verified'] == true;
     final fixed = '${account['location_mode']}' == 'fixed';
-    final dark = FluentTheme.of(context).brightness == Brightness.dark;
+    final theme = FluentTheme.of(context);
+    final cardColor = Color.alphaBlend(
+      theme.cardColor,
+      theme.resources.solidBackgroundFillColorBase,
+    );
     final statusColor = active
-        ? (dark ? context.sekitar.success : context.sekitar.success)
-        : (dark ? context.sekitar.danger : context.sekitar.danger);
+        ? context.sekitar.success
+        : context.sekitar.danger;
     final typeLabel = businessTypeName(
       context,
       account['type_code'] as String?,
@@ -686,12 +690,12 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     );
     final content = Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
-          card ? 12 : 14, card ? 9 : 7, card ? 4 : 2, card ? 9 : 7),
+          card ? 10 : 14, card ? 8 : 7, card ? 4 : 2, card ? 8 : 7),
       child: Row(
         children: [
           AccountTypeAvatar(
             account: account,
-            radius: 19,
+            radius: 18,
             token: token,
             showBadge: true,
           ),
@@ -708,7 +712,7 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -833,8 +837,15 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
             ),
           Tooltip(
             message: l10n.businessSettings,
-            child: IconButton(
-              icon: const Icon(FluentIcons.more_vertical, size: 20),
+            child: SizedBox(
+              width: 34,
+              height: 34,
+              child: IconButton(
+              iconButtonMode: IconButtonMode.small,
+              style: const ButtonStyle(
+                padding: WidgetStatePropertyAll(EdgeInsets.zero),
+              ),
+              icon: const Icon(FluentIcons.more_vertical, size: 18),
               onPressed: () async {
                 final value = await _showActionMenu<String>(context, [
                   (
@@ -882,40 +893,29 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                 }
               },
             ),
+            ),
           ),
           Icon(
             FluentIcons.chevron_right,
-            size: 15,
+            size: 14,
             color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
           ),
         ],
       ),
     );
-    if (card) {
-      return Container(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh.withValues(alpha: 0.86),
-          borderRadius: BorderRadius.circular(8),
-          border:
-              Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: accountId is int ? () => _openManage(accountId) : null,
-          child: content,
-        ),
-      );
-    }
-    return Column(
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: accountId is int ? () => _openManage(accountId) : null,
-          child: content,
-        ),
-        const Divider(),
-      ],
+    return Container(
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(8),
+        border:
+            Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: accountId is int ? () => _openManage(accountId) : null,
+        child: content,
+      ),
     );
   }
 
@@ -957,7 +957,9 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthStore>();
     final l10n = AppLocalizations.of(context);
-    final scheme = _Scheme(context);
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
     final token = auth.api.accessToken;
     final businesses = auth.accounts
         .where((account) => '${account['type_code']}' != 'personal')
@@ -982,47 +984,54 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
     }
 
     final header = Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 6, 2),
-      child: Row(
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 12, 2),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(
-            child: Text(
-              '${l10n.sectionAccount} (${businesses.length}) · '
-              '$activeCount ${l10n.active}',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurfaceVariant,
-              ),
+          Text(
+            '${l10n.sectionAccount} (${businesses.length}) · '
+            '$activeCount ${l10n.active}',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: muted,
             ),
           ),
-          Button(
-            onPressed: _addBusiness,
-            style: const ButtonStyle(
-              padding: WidgetStatePropertyAll(
-                EdgeInsets.symmetric(horizontal: 8),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(FluentIcons.shop, size: 18),
-                const SizedBox(width: 6),
-                Text(
-                  l10n.addBusiness,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+          SizedBox(
+            height: 34,
+            child: OutlinedButton(
+              onPressed: _addBusiness,
+              style: const ButtonStyle(
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 9),
                 ),
-              ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.shop, size: 16),
+                  const SizedBox(width: 5),
+                  Text(
+                    l10n.addBusiness,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
     final filters = Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 14, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 6),
       child: Wrap(
         spacing: 6,
         runSpacing: 4,
@@ -1034,13 +1043,76 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
       ),
     );
     final empty = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
       child: Center(
-        child: Text(
-          businesses.isEmpty
-              ? UiText.t(context, 'Belum ada akun bisnis')
-              : UiText.t(context, 'Tidak ada usaha yang cocok.'),
-          textAlign: TextAlign.center,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  businesses.isEmpty
+                      ? FluentIcons.shop
+                      : FluentIcons.filter,
+                  size: 22,
+                  color: accent,
+                ),
+              ),
+              const SizedBox(height: 9),
+              Text(
+                businesses.isEmpty
+                    ? UiText.t(context, 'Belum ada akun bisnis')
+                    : UiText.t(context, 'Tidak ada usaha yang cocok.'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 34,
+                child: OutlinedButton(
+                  onPressed: businesses.isEmpty
+                      ? _addBusiness
+                      : () => setState(() => _filter = 'all'),
+                  style: const ButtonStyle(
+                    padding: WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        businesses.isEmpty
+                            ? FluentIcons.add
+                            : FluentIcons.clear,
+                        size: 15,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        businesses.isEmpty
+                            ? l10n.addBusiness
+                            : UiText.t(context, 'Hapus filter'),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1050,7 +1122,10 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
         return ListView(
           // The Akun tab has no floating filter row, so the list starts just
           // below the tab bar instead of using the 102 dp order-list inset.
-          padding: EdgeInsets.only(top: 52, bottom: 150),
+          padding: EdgeInsets.only(
+            top: 52,
+            bottom: 150 + MediaQuery.viewPaddingOf(context).bottom,
+          ),
           children: [
             Center(
               child: ConstrainedBox(
@@ -1060,17 +1135,17 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                   children: [
                     header,
                     filters,
-                    if (visible.isEmpty) empty,
-                    if (wide)
-                      LayoutBuilder(
-                        builder: (context, gridConstraints) {
-                          const gap = 12.0;
-                          final width =
-                              (gridConstraints.maxWidth - 28 - gap) / 2;
-                          return Padding(
-                            padding:
-                                const EdgeInsets.fromLTRB(14, 4, 14, 0),
-                            child: Wrap(
+                    if (visible.isEmpty)
+                      empty
+                    else if (wide)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                        child: LayoutBuilder(
+                          builder: (context, gridConstraints) {
+                            const gap = 12.0;
+                            final width =
+                                (gridConstraints.maxWidth - gap) / 2;
+                            return Wrap(
                               spacing: gap,
                               runSpacing: gap,
                               children: [
@@ -1085,13 +1160,28 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                                     ),
                                   ),
                               ],
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       )
                     else
-                      for (final account in visible)
-                        _accountRow(context, account, token),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                        child: Column(
+                          children: [
+                            for (final account in visible)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: _accountRow(
+                                  context,
+                                  account,
+                                  token,
+                                  card: true,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
