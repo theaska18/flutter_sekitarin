@@ -2474,7 +2474,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
 
   Widget _sectionTitle(String label, _Scheme scheme) {
     return Padding(
-      padding: const EdgeInsets.only(top: 6, bottom: 6),
+      padding: const EdgeInsets.only(top: 3, bottom: 5),
       child: Text(
         label.toUpperCase(),
         style: TextStyle(
@@ -2484,6 +2484,23 @@ class _ServiceDialogState extends State<_ServiceDialog> {
           color: scheme.primary,
         ),
       ),
+    );
+  }
+
+  Widget _sectionCard(_Scheme scheme, Widget child) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          scheme.theme.cardColor,
+          scheme.theme.resources.solidBackgroundFillColorBase,
+        ),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.7),
+        ),
+      ),
+      child: child,
     );
   }
 
@@ -2497,11 +2514,14 @@ class _ServiceDialogState extends State<_ServiceDialog> {
     final percent =
         hasDiscount ? (((price - discount) / price) * 100).round() : null;
     return Container(
-      padding: const EdgeInsets.all(9),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+        color: Color.alphaBlend(
+          scheme.theme.cardColor,
+          scheme.theme.resources.solidBackgroundFillColorBase,
+        ),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
       ),
       child: Row(
         children: [
@@ -2863,106 +2883,118 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _sectionTitle(l10n.catalogSectionInfo, scheme),
-        _labeledField(
-          context,
-          label: l10n.serviceName,
-          controller: _name,
-          textCapitalization: TextCapitalization.sentences,
-          errorText: _nameError,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          l10n.serviceKind,
-          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 4),
-        ComboBox<String>(
-          value: _kind,
-          isExpanded: true,
-          items: [
-            ComboBoxItem<String>(
-              value: 'product',
-              child: Text(l10n.serviceProduct),
-            ),
-            ComboBoxItem<String>(
-              value: 'service',
-              child: Text(l10n.serviceService),
-            ),
-          ],
-          onChanged: (value) {
-            if (value != null) {
-              setState(() {
-                _kind = value;
-                _dirty = true;
-              });
-            }
-          },
-        ),
-        if (widget.outlets.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(
-            UiText.t(context, 'Outlet'),
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 4),
-          ComboBox<int>(
-            value: _outletId ?? 0,
-            isExpanded: true,
-            items: [
-              ComboBoxItem<int>(
-                value: 0,
-                child: Text(UiText.t(context, 'Tanpa outlet')),
+        _sectionCard(
+          scheme,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _sectionTitle(l10n.catalogSectionInfo, scheme),
+              _labeledField(
+                context,
+                label: l10n.serviceName,
+                controller: _name,
+                textCapitalization: TextCapitalization.sentences,
+                errorText: _nameError,
               ),
-              for (final outlet in widget.outlets)
-                if (outlet['is_active'] != false)
-                  ComboBoxItem<int>(
-                    value: (outlet['outlet_id'] as num).toInt(),
-                    child: Text(
-                      '${outlet['name'] ?? ''}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
+              const SizedBox(height: 7),
+              Text(
+                l10n.serviceKind,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              ComboBox<String>(
+                value: _kind,
+                isExpanded: true,
+                items: [
+                  ComboBoxItem<String>(
+                    value: 'product',
+                    child: Text(l10n.serviceProduct),
                   ),
+                  ComboBoxItem<String>(
+                    value: 'service',
+                    child: Text(l10n.serviceService),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() {
+                      _kind = value;
+                      _dirty = true;
+                    });
+                  }
+                },
+              ),
+              if (widget.outlets.isNotEmpty) ...[
+                const SizedBox(height: 7),
+                Text(
+                  UiText.t(context, 'Outlet'),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                ComboBox<int>(
+                  value: _outletId ?? 0,
+                  isExpanded: true,
+                  items: [
+                    ComboBoxItem<int>(
+                      value: 0,
+                      child: Text(UiText.t(context, 'Tanpa outlet')),
+                    ),
+                    for (final outlet in widget.outlets)
+                      if (outlet['is_active'] != false)
+                        ComboBoxItem<int>(
+                          value: (outlet['outlet_id'] as num).toInt(),
+                          child: Text(
+                            '${outlet['name'] ?? ''}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                  ],
+                  onChanged: (value) {
+                    setState(() {
+                      _outletId = value == null || value == 0 ? null : value;
+                      _dirty = true;
+                    });
+                  },
+                ),
+              ],
+              const SizedBox(height: 7),
+              _labeledField(
+                context,
+                label: l10n.catalogCategory,
+                controller: _category,
+                hint: l10n.catalogCategoryHint,
+                textCapitalization: TextCapitalization.words,
+              ),
+              const SizedBox(height: 7),
+              if (_kind != 'service')
+                _labeledField(
+                  context,
+                  label: l10n.serviceUnit,
+                  controller: _unit,
+                ),
+              if (_kind == 'service')
+                _labeledField(
+                  context,
+                  label: l10n.serviceDuration,
+                  controller: _duration,
+                  keyboardType: TextInputType.number,
+                ),
+              const SizedBox(height: 7),
+              _labeledField(
+                context,
+                label: l10n.serviceDescription,
+                controller: _description,
+                maxLines: 3,
+              ),
             ],
-            onChanged: (value) {
-              setState(() {
-                _outletId = value == null || value == 0 ? null : value;
-                _dirty = true;
-              });
-            },
           ),
-        ],
-        const SizedBox(height: 8),
-        _labeledField(
-          context,
-          label: l10n.catalogCategory,
-          controller: _category,
-          hint: l10n.catalogCategoryHint,
-          textCapitalization: TextCapitalization.words,
         ),
         const SizedBox(height: 8),
-        if (_kind != 'service')
-          _labeledField(
-            context,
-            label: l10n.serviceUnit,
-            controller: _unit,
-          ),
-        if (_kind == 'service')
-          _labeledField(
-            context,
-            label: l10n.serviceDuration,
-            controller: _duration,
-            keyboardType: TextInputType.number,
-          ),
-        const SizedBox(height: 8),
-        _labeledField(
-          context,
-          label: l10n.serviceDescription,
-          controller: _description,
-          maxLines: 3,
-        ),
-        const SizedBox(height: 4),
-        _availabilityFields(l10n, scheme),
+        _sectionCard(scheme, _availabilityFields(l10n, scheme)),
       ],
     );
   }
@@ -3006,172 +3038,205 @@ class _ServiceDialogState extends State<_ServiceDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _sectionTitle(l10n.catalogSectionPricing, scheme),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _priceField(l10n)),
-            const SizedBox(width: 8),
-            Expanded(child: _discountField(l10n)),
-          ],
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            l10n.itemActive,
-            style: const TextStyle(fontSize: 13),
-          ),
-          trailing: ToggleSwitch(
-            checked: _active,
-            onChanged: (value) => setState(() {
-              _active = value;
-              _dirty = true;
-            }),
-          ),
-          onPressed: () => setState(() {
-            _active = !_active;
-            _dirty = true;
-          }),
-        ),
-        if (_kind != 'service')
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              l10n.enableStock,
-              style: const TextStyle(fontSize: 13),
-            ),
-            trailing: ToggleSwitch(
-              checked: _trackStock,
-              onChanged: (value) => setState(() {
-                _trackStock = value;
-                _dirty = true;
-              }),
-            ),
-            onPressed: () => setState(() {
-              _trackStock = !_trackStock;
-              _dirty = true;
-            }),
-          ),
-        if (_kind != 'service' && _trackStock)
-          Row(
+        _sectionCard(
+          scheme,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: _labeledField(
-                  context,
-                  label: l10n.stockQuantity,
-                  controller: _stock,
-                  keyboardType: TextInputType.number,
-                  suffixText: l10n.stockLabel,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _labeledField(
-                  context,
-                  label: l10n.stockMinimum,
-                  controller: _stockMin,
-                  keyboardType: TextInputType.number,
-                ),
-              ),
-            ],
-          ),
-        if (_kind != 'service')
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: _labeledField(
-              context,
-              label: l10n.minOrder,
-              controller: _minOrder,
-              keyboardType: TextInputType.number,
-            ),
-          ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: _labeledField(
-                context,
-                label: l10n.catalogSku,
-                controller: _sku,
-                textCapitalization: TextCapitalization.characters,
-              ),
-            ),
-            if (_kind == 'product') ...[
-              const SizedBox(width: 8),
-              Expanded(
-                child: _labeledField(
-                  context,
-                  label: l10n.catalogWeight,
-                  controller: _weight,
-                  keyboardType: TextInputType.number,
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 4),
-        _sectionTitle(l10n.catalogSectionMedia, scheme),
-        Row(
-          children: [
-            Text(
-              l10n.serviceImage,
-              style: const TextStyle(fontSize: 13),
-            ),
-            const Spacer(),
-            if (_imageMediaId != null)
-              Tooltip(
-                message: l10n.removeImage,
-                child: IconButton(
-                  onPressed: () => setState(() {
-                    _imageMediaId = null;
-                    _dirty = true;
-                  }),
-                  icon: const Icon(FluentIcons.delete, size: 19),
-                ),
-              ),
-            Button(
-              onPressed: _imageBusy ? null : _pickImage,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              _sectionTitle(l10n.catalogSectionPricing, scheme),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (_imageBusy)
-                    const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: ProgressRing(strokeWidth: 2),
-                    )
-                  else
-                    const Icon(FluentIcons.photo, size: 18),
-                  const SizedBox(width: 6),
-                  Text(l10n.chooseImage),
+                  Expanded(child: _priceField(l10n)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _discountField(l10n)),
                 ],
               ),
-            ),
-          ],
-        ),
-        if (_imageMediaId != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: AppNetworkImage(
-                url: AppConfig.absoluteUrl(
-                  '/api/v1/media/$_imageMediaId',
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  l10n.itemActive,
+                  style: const TextStyle(fontSize: 13),
                 ),
-                headers: {
-                  'Authorization':
-                      'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
-                },
-                width: double.infinity,
-                height: 150,
-                fit: BoxFit.cover,
-                lowQuality: true,
-                thumbnailWidth: 480,
+                trailing: ToggleSwitch(
+                  checked: _active,
+                  onChanged: (value) => setState(() {
+                    _active = value;
+                    _dirty = true;
+                  }),
+                ),
+                onPressed: () => setState(() {
+                  _active = !_active;
+                  _dirty = true;
+                }),
               ),
-            ),
+              if (_kind != 'service')
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    l10n.enableStock,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  trailing: ToggleSwitch(
+                    checked: _trackStock,
+                    onChanged: (value) => setState(() {
+                      _trackStock = value;
+                      _dirty = true;
+                    }),
+                  ),
+                  onPressed: () => setState(() {
+                    _trackStock = !_trackStock;
+                    _dirty = true;
+                  }),
+                ),
+              if (_kind != 'service' && _trackStock)
+                Row(
+                  children: [
+                    Expanded(
+                      child: _labeledField(
+                        context,
+                        label: l10n.stockQuantity,
+                        controller: _stock,
+                        keyboardType: TextInputType.number,
+                        suffixText: l10n.stockLabel,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _labeledField(
+                        context,
+                        label: l10n.stockMinimum,
+                        controller: _stockMin,
+                        keyboardType: TextInputType.number,
+                      ),
+                    ),
+                  ],
+                ),
+              if (_kind != 'service')
+                Padding(
+                  padding: const EdgeInsets.only(top: 7),
+                  child: _labeledField(
+                    context,
+                    label: l10n.minOrder,
+                    controller: _minOrder,
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+              const SizedBox(height: 7),
+              Row(
+                children: [
+                  Expanded(
+                    child: _labeledField(
+                      context,
+                      label: l10n.catalogSku,
+                      controller: _sku,
+                      textCapitalization: TextCapitalization.characters,
+                    ),
+                  ),
+                  if (_kind == 'product') ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _labeledField(
+                        context,
+                        label: l10n.catalogWeight,
+                        controller: _weight,
+                        keyboardType: TextInputType.number,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
           ),
-        const SizedBox(height: 4),
-        _optionsFields(l10n, scheme),
+        ),
+        const SizedBox(height: 8),
+        _sectionCard(
+          scheme,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _sectionTitle(l10n.catalogSectionMedia, scheme),
+              Row(
+                children: [
+                  Text(
+                    l10n.serviceImage,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (_imageMediaId != null)
+                    Tooltip(
+                      message: l10n.removeImage,
+                      child: IconButton(
+                        iconButtonMode: IconButtonMode.small,
+                        onPressed: () => setState(() {
+                          _imageMediaId = null;
+                          _dirty = true;
+                        }),
+                        icon: const Icon(FluentIcons.delete, size: 18),
+                      ),
+                    ),
+                  SizedBox(
+                    height: 34,
+                    child: Button(
+                      onPressed: _imageBusy ? null : _pickImage,
+                      style: const ButtonStyle(
+                        padding: WidgetStatePropertyAll(
+                          EdgeInsets.symmetric(horizontal: 9),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_imageBusy)
+                            const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: ProgressRing(strokeWidth: 2),
+                            )
+                          else
+                            const Icon(FluentIcons.photo, size: 16),
+                          const SizedBox(width: 5),
+                          Text(
+                            l10n.chooseImage,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_imageMediaId != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 6),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: AppNetworkImage(
+                      url: AppConfig.absoluteUrl(
+                        '/api/v1/media/$_imageMediaId',
+                      ),
+                      headers: {
+                        'Authorization':
+                            'Bearer ${context.read<AuthStore>().api.accessToken ?? ''}',
+                      },
+                      width: double.infinity,
+                      height: 150,
+                      fit: BoxFit.cover,
+                      lowQuality: true,
+                      thumbnailWidth: 480,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _sectionCard(scheme, _optionsFields(l10n, scheme)),
       ],
     );
   }
@@ -3297,6 +3362,7 @@ class _ServiceDialogState extends State<_ServiceDialog> {
             : l10n.editService;
     if (widget.fullScreen) {
       final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+      final fullWide = MediaQuery.sizeOf(context).width >= 700;
       return PopScope(
         canPop: !_dirty,
         onPopInvokedWithResult: (didPop, result) async {
@@ -3329,12 +3395,23 @@ class _ServiceDialogState extends State<_ServiceDialog> {
               Expanded(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
-                    16,
+                    fullWide ? 12 : 16,
                     8,
-                    16,
+                    fullWide ? 12 : 16,
                     24 + keyboardInset,
                   ),
-                  child: _formFields(l10n, scheme),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: fullWide ? 1000 : double.infinity,
+                      ),
+                      child: _formFields(
+                        l10n,
+                        scheme,
+                        twoColumn: fullWide,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               DecoratedBox(
@@ -3348,7 +3425,14 @@ class _ServiceDialogState extends State<_ServiceDialog> {
                   top: false,
                   child: Padding(
                     padding: EdgeInsets.only(bottom: keyboardInset),
-                    child: _actions(l10n),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: fullWide ? 1000 : double.infinity,
+                        ),
+                        child: _actions(l10n, compact: fullWide),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -3496,7 +3580,7 @@ Widget _labeledField(
     children: [
       Text(
         label,
-        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
       ),
       const SizedBox(height: 4),
       TextBox(
@@ -3508,8 +3592,9 @@ Widget _labeledField(
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         textAlign: textAlign,
-        style: style,
+        style: style ?? const TextStyle(fontSize: 13.5),
         textCapitalization: textCapitalization,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         suffix: suffixText == null
             ? null
             : Padding(
