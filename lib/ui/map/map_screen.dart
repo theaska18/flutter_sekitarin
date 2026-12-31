@@ -3264,7 +3264,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         });
                         _schedulePickResolve();
                       },
-                      icon: FluentIcons.location,
+                      icon: FluentIcons.focus,
                       color: scheme.primary,
                       size: 32,
                       iconSize: 16,
@@ -3273,7 +3273,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       context,
                       tooltip: UiText.t(context, 'Fokus ke lokasi saya'),
                       onPressed: _focusLocation,
-                      icon: FluentIcons.focus,
+                      icon: FluentIcons.location,
                       size: 32,
                       iconSize: 16,
                     ),
