@@ -1,11 +1,15 @@
 # ByDerr Beta — Flutter app
 
 Aplikasi mobile iOS/Android untuk backend `cms_sekitarin`. Status rilis:
-**0.12.736+752** (APK rilis terbaru 0.12.736 build 2752) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
+**0.12.737+753** (APK rilis terbaru 0.12.737 build 2753) (APK rilis ditandatangani `android/app/sekitar-release.jks`;
 AAB Play tersedia lewat `flutter build appbundle --release`).
 
 Fitur utama:
 
+- **Fitur utama rilis 0.12.737**:
+  - **Polesan UI Fluent 2, landscape & dark mode**: rute/navigasi (legenda titik awal→tujuan, pin tujuan presisi, tombol Mulai ringkas, panah rute bersih), peta (filter & toolbar kompak, ikon rute panah belok, tombol rute aktif solid), feed & komentar (panel solid, border halus, tombol header solid), lembar tempat/chat baru/buat grup/info grup/peta grup, kontak, tambah kontak, kontak diblokir, log telepon, profil bisnis (rating + tombol **Pesan / Etalase / Order** sesuai jenis bisnis), checkout order dua kolom di landscape.
+  - **Mention grup**: ketik `@` menampilkan saran anggota + `@all`; mention disorot beda font di bubble; anggota yang di-tag (termasuk `@all`) tetap menerima notifikasi walau grup di-silent.
+  - **Peta offline**: dialog unduh bisa ditutup/dibatalkan dan tertutup otomatis setelah selesai.
 - **Fitur utama rilis 0.12.736**:
   - **Polesan UI Fluent 2 + landscape hemat ruang**: sheet detail bisnis, pilih titik & hasil titik di peta, bisnis sekitar, favorit; tab Bisnis (Pesanan, Laporan, Rating); Feed (filter/live/stories/header/media landscape); Start Live & layar siaran host (dua panel di landscape + kontrol lebih rapat).
   - **Konsistensi & aksesibilitas**: ikon lokasi/fokus/rute/titik tujuan diseragamkan, tombol aksi 44 dp, kartu solid Fluent dengan radius 8, segmented control & ToggleButton standar, dukungan light/dark dan 16 bahasa.
