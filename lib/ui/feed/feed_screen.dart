@@ -2241,37 +2241,30 @@ class _PostCard extends StatelessWidget {
         ],
       ),
     );
-    if (grid) {
+    if (grid || fullBleed) {
       final scheme = _tone(context);
-      return Card(
-        margin: EdgeInsets.zero,
-        padding: EdgeInsets.zero,
-        backgroundColor: scheme.surfaceContainerHigh,
-        borderColor: scheme.outlineVariant.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(8),
+      final panel = Container(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        // Paint the border in the foreground so photo/media content can never
+        // cover it (important for the dark-mode panel outline).
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          // Use the subtle divider token as-is; overriding its alpha with
+          // withValues() made the outline too harsh, especially in dark mode.
+          border: Border.all(color: scheme.outlineVariant),
+        ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: content,
         ),
       );
-    }
-    if (fullBleed) {
-      final scheme = _tone(context);
+      if (grid) return panel;
       return Padding(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.45),
-            ),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: content,
-          ),
-        ),
+        child: panel,
       );
     }
     return Card(
