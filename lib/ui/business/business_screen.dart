@@ -4705,30 +4705,36 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
   }) {
     final scheme = _Scheme(context);
     final fg = color ?? scheme.onSurface;
+    final borderColor = backgroundColor != null && color != null
+        ? color.withValues(alpha: 0.35)
+        : scheme.outlineVariant;
     return SizedBox(
-      height: 44,
+      height: 34,
       child: Button(
         onPressed: onPressed,
         style: ButtonStyle(
           padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 12),
+            EdgeInsets.symmetric(horizontal: 9),
           ),
-          backgroundColor: backgroundColor != null
-              ? WidgetStatePropertyAll(backgroundColor)
-              : null,
+          backgroundColor: WidgetStatePropertyAll(
+            backgroundColor ?? scheme.cardSolid,
+          ),
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(7),
+              side: BorderSide(color: borderColor),
+            ),
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 18, color: fg),
-            const SizedBox(width: 6),
+            Icon(icon, size: 14, color: fg),
+            const SizedBox(width: 5),
             Text(
               label,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w600,
                 color: fg,
               ),
@@ -5001,8 +5007,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     return Tooltip(
       message: tooltip,
       child: SizedBox(
-        width: 44,
-        height: 44,
+        width: 38,
+        height: 38,
         child: Button(
           onPressed: onPressed,
           style: ButtonStyle(
@@ -5010,11 +5016,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
             backgroundColor: WidgetStatePropertyAll(
               active
                   ? scheme.primary.withValues(alpha: 0.14)
-                  : scheme.surfaceContainerHigh.withValues(alpha: 0.85),
+                  : scheme.cardSolid,
             ),
             shape: WidgetStatePropertyAll(
               RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(7),
                 side: BorderSide(
                   color: active
                       ? scheme.primary.withValues(alpha: 0.35)
@@ -5025,7 +5031,7 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
           ),
           child: Icon(
             icon,
-            size: 18,
+            size: 16,
             color: active ? scheme.primary : scheme.onSurfaceVariant,
           ),
         ),

@@ -64,17 +64,17 @@ class FloatingFilterBar extends StatelessWidget {
       child: HoverButton(
         onPressed: () => onChanged(key),
         builder: (context, states) => ConstrainedBox(
-          constraints: BoxConstraints(minHeight: compact ? 36 : 44),
+          constraints: BoxConstraints(minHeight: compact ? 32 : 44),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOut,
             padding: EdgeInsets.symmetric(
-              vertical: compact ? 7 : 11,
+              vertical: compact ? 5 : 11,
               horizontal: fitWidth ? 12 : 0,
             ),
             decoration: BoxDecoration(
               color: selectedItem ? selectedBg : Colors.transparent,
-              borderRadius: BorderRadius.circular(compact ? 10 : 18),
+              borderRadius: BorderRadius.circular(compact ? 8 : 18),
             ),
             child: Center(
               widthFactor: 1,
@@ -144,7 +144,7 @@ class FloatingFilterBar extends StatelessWidget {
         return Container(
           decoration: BoxDecoration(
             color: surface.withValues(alpha: 0.66),
-            borderRadius: BorderRadius.circular(compact ? 12 : 20),
+            borderRadius: BorderRadius.circular(compact ? 10 : 20),
             border: Border.all(color: border.withValues(alpha: 0.6)),
             boxShadow: elevated
                 ? [
