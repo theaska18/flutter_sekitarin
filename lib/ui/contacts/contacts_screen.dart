@@ -275,7 +275,23 @@ class _ContactsScreenState extends State<ContactsScreen> {
     required String tooltip,
     required VoidCallback? onPressed,
   }) {
-    return _iconBtn(icon: Icon(icon, size: 20), tooltip: tooltip, onPressed: onPressed, padding: EdgeInsets.zero, visualDensity: VisualDensity.compact, constraints: const BoxConstraints(minWidth: 34, minHeight: 34));
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 32,
+        height: 32,
+        child: IconButton(
+          icon: Icon(icon, size: 17),
+          onPressed: onPressed,
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -296,15 +312,58 @@ class _ContactsScreenState extends State<ContactsScreen> {
         ), title: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(FluentIcons.contact, size: 20),
-                      const SizedBox(width: 8),
-                      Text('${UiText.t(context, 'Kontak')} (${_contacts.length})'),
+                      const Icon(FluentIcons.contact, size: 18),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          '${UiText.t(context, 'Kontak')} (${_contacts.length})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ), actions: [
-                    _iconBtn(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4), constraints:
-                          const BoxConstraints(minWidth: 34, minHeight: 40), tooltip: UiText.t(context, 'Kontak diblokir'), icon: const Icon(FluentIcons.blocked), onPressed: _openBlocked),
-                    _iconBtn(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4), constraints:
-                          const BoxConstraints(minWidth: 34, minHeight: 40), tooltip: UiText.t(context, 'Tambah'), icon: const Icon(FluentIcons.add_friend), onPressed: _addContact),
+                    Tooltip(
+                      message: UiText.t(context, 'Kontak diblokir'),
+                      child: SizedBox(
+                        width: 34,
+                        height: 34,
+                        child: IconButton(
+                          icon: const Icon(FluentIcons.blocked, size: 18),
+                          onPressed: _openBlocked,
+                          style: ButtonStyle(
+                            padding:
+                                const WidgetStatePropertyAll(EdgeInsets.zero),
+                            shape: WidgetStatePropertyAll(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Tooltip(
+                      message: UiText.t(context, 'Tambah'),
+                      child: SizedBox(
+                        width: 34,
+                        height: 34,
+                        child: IconButton(
+                          icon: const Icon(FluentIcons.add_friend, size: 18),
+                          onPressed: _addContact,
+                          style: ButtonStyle(
+                            padding:
+                                const WidgetStatePropertyAll(EdgeInsets.zero),
+                            shape: WidgetStatePropertyAll(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ]), body: SafeArea(
             top: focused,
             child: ReadableWidth(
@@ -383,90 +442,131 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                   final alias = '${account['alias'] ?? ''}';
                                   final isNew =
                                       _newIds.contains(account['account_id']);
-                                  return _Surface(color: isNew
-                                        ? _schemeOf(context)
-                                            .primaryContainer
-                                            .withValues(alpha: 0.28)
-                                        : Colors.transparent, child: ListTile(contentPadding: const EdgeInsets.only(
-                                        left: 12,
+                                  final scheme = _schemeOf(context);
+                                  final bg = isNew
+                                      ? Color.alphaBlend(
+                                          scheme.primary.withValues(alpha: 0.14),
+                                          sekitarSolidSurface(context),
+                                        )
+                                      : Colors.transparent;
+                                  return HoverButton(
+                                    onPressed: () => _open(account),
+                                    builder: (context, states) => Container(
+                                      height: 46,
+                                      color: states.isHovered && !isNew
+                                          ? FluentTheme.of(context)
+                                              .resources
+                                              .subtleFillColorSecondary
+                                          : bg,
+                                      padding: const EdgeInsets.only(
+                                        left: 8,
                                         right: 0,
-                                      ), onPressed: () => _open(account), leading: AccountTypeAvatar(
-                                        account: account,
-                                        radius: 20,
-                                        token: token,
-                                        showStatusDot: true,
-                                        backgroundColor: typeColor(context, type)
-                                            .withValues(alpha: 0.15),
-                                        foregroundColor: typeColor(context, type),
-                                      ), title: Row(
+                                      ),
+                                      child: Row(
                                         children: [
-                                          Flexible(
-                                            child: HighlightText(
-                                              alias.isEmpty
-                                                  ? '${account['display_name'] ?? ''}'
-                                                  : alias,
-                                              query: _query,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 13.5,
-                                                fontWeight: FontWeight.w700,
-                                              ),
+                                          AccountTypeAvatar(
+                                            account: account,
+                                            radius: 17,
+                                            token: token,
+                                            showStatusDot: true,
+                                            backgroundColor: Color.alphaBlend(
+                                              typeColor(context, type)
+                                                  .withValues(alpha: 0.16),
+                                              FluentTheme.of(context)
+                                                  .micaBackgroundColor,
                                             ),
+                                            foregroundColor:
+                                                typeColor(context, type),
                                           ),
-                                          if (account['verified'] == true) ...[
-                                            const SizedBox(width: 4),
-                                            Icon(
-                                              FluentIcons.completed,
-                                              size: 14,
-                                              color: context.sekitar.success,
-                                            ),
-                                          ],
-                                        ],
-                                      ), subtitle: Row(
-                                        children: [
-                                          Flexible(
-                                            child: HighlightText(
-                                              alias.isEmpty
-                                                  ? '@${account['handle'] ?? ''}'
-                                                  : '@${account['handle'] ?? ''} • '
-                                                      '${account['display_name'] ?? ''}',
-                                              query: _query,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                  fontSize: 11),
-                                            ),
-                                          ),
-                                          if (isNew) ...[
-                                            const SizedBox(width: 6),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 7,
-                                                vertical: 1,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: _schemeOf(context)
-                                                    .primary,
-                                                borderRadius:
-                                                    BorderRadius.circular(20),
-                                              ),
-                                              child: Text(
-                                                UiText.t(context, 'Baru'),
-                                                style: TextStyle(
-                                                  fontSize: 9,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: _schemeOf(context)
-                                                      .onPrimary,
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Flexible(
+                                                      child: HighlightText(
+                                                        alias.isEmpty
+                                                            ? '${account['display_name'] ?? ''}'
+                                                            : alias,
+                                                        query: _query,
+                                                        maxLines: 1,
+                                                        overflow:
+                                                            TextOverflow.ellipsis,
+                                                        style: const TextStyle(
+                                                          fontSize: 13.5,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    if (account['verified'] ==
+                                                        true) ...[
+                                                      const SizedBox(width: 4),
+                                                      Icon(
+                                                        FluentIcons.completed,
+                                                        size: 13,
+                                                        color: context
+                                                            .sekitar.success,
+                                                      ),
+                                                    ],
+                                                  ],
                                                 ),
-                                              ),
+                                                Row(
+                                                  children: [
+                                                    Flexible(
+                                                      child: HighlightText(
+                                                        alias.isEmpty
+                                                            ? '@${account['handle'] ?? ''}'
+                                                            : '@${account['handle'] ?? ''} • '
+                                                                '${account['display_name'] ?? ''}',
+                                                        query: _query,
+                                                        maxLines: 1,
+                                                        overflow:
+                                                            TextOverflow.ellipsis,
+                                                        style: const TextStyle(
+                                                          fontSize: 11,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    if (isNew) ...[
+                                                      const SizedBox(width: 6),
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 6,
+                                                          vertical: 1,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: scheme.primary,
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(20),
+                                                        ),
+                                                        child: Text(
+                                                          UiText.t(
+                                                              context, 'Baru'),
+                                                          style: TextStyle(
+                                                            fontSize: 9,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            color: scheme
+                                                                .onPrimary,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ],
+                                                ),
+                                              ],
                                             ),
-                                          ],
-                                        ],
-                                      ), trailing: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
+                                          ),
                                           _compactAction(
                                             icon: FluentIcons.chat,
                                             tooltip: UiText.t(
@@ -511,7 +611,9 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                             },
                                           ),
                                         ],
-                                      )));
+                                      ),
+                                    ),
+                                  );
                                 },
                               )),
             ),
@@ -548,8 +650,17 @@ class _ContactMenuButtonState extends State<_ContactMenuButton> {
       controller: _controller,
       child: Tooltip(
         message: widget.tooltip,
-        child: IconButton(
-          icon: const Icon(FluentIcons.more_vertical, size: 20),
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: IconButton(
+          icon: const Icon(FluentIcons.more_vertical, size: 18),
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+          ),
           onPressed: () {
             _controller.showFlyout<void>(
               builder: (flyoutContext) => appMenuFlyout(
@@ -574,6 +685,7 @@ class _ContactMenuButtonState extends State<_ContactMenuButton> {
               ),
             );
           },
+        ),
         ),
       ),
     );
@@ -616,35 +728,6 @@ class _Cs {
 
 _Cs _schemeOf(BuildContext context) => _Cs(context);
 
-
-Widget _iconBtn({
-  BoxConstraints? constraints, required Widget icon, VoidCallback? onPressed, EdgeInsetsGeometry? padding, String? tooltip, VisualDensity? visualDensity,
-}) {
-  Widget themed = icon;
-  final button = IconButton(
-    icon: themed,
-    onPressed: onPressed,
-  );
-  return tooltip != null && tooltip.isNotEmpty
-      ? Tooltip(message: tooltip, child: button)
-      : button;
-}
-
-class _Surface extends StatelessWidget {
-  const _Surface({this.child, this.color});
-  final Widget? child;
-  final Color? color;
-  @override
-  Widget build(BuildContext context) {
-    final bg = color ?? Colors.transparent;
-    BoxDecoration dec;
-    dec = BoxDecoration(color: bg);
-    return Container(
-      decoration: dec,
-      child: child,
-    );
-  }
-}
 
 class _FluentRefresh extends StatefulWidget {
   const _FluentRefresh({required this.onRefresh, required this.child});
