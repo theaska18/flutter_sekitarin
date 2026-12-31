@@ -1762,4 +1762,13 @@ const Map<String, Map<String, String>> safetyStrings = {
     'fr': 'Code à 6 chiffres / code de secours', 'pt': 'Código de 6 dígitos / código de backup',
     'nl': '6-cijferige code / back-upcode', 'fil': '6-digit na code / backup code',
   },
+
+  'Total komisi': {
+    'id': 'Total komisi', 'en': 'Total commission', 'ms': 'Jumlah komisen',
+    'th': 'ค่าคอมมิชชันรวม', 'es': 'Comisión total', 'zh': '总佣金',
+    'ar': 'إجمالي العمولة', 'ja': '合計報酬', 'ko': '총 커미션',
+    'hi': 'कुल कमीशन', 'vi': 'Tổng hoa hồng', 'de': 'Gesamtprovision',
+    'fr': 'Commission totale', 'pt': 'Comissão total', 'nl': 'Totale commissie',
+    'fil': 'Kabuuang komisyon',
+  },
 };

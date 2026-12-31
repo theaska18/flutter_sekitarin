@@ -11,6 +11,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
+import '../widgets/inline_message.dart';
 
 /// Affiliate program: own code, share link, apply code, and commission stats.
 class AffiliateScreen extends StatefulWidget {
@@ -22,6 +23,7 @@ class AffiliateScreen extends StatefulWidget {
 
 class _AffiliateScreenState extends State<AffiliateScreen> {
   bool _loading = true;
+  bool _refreshing = false;
   String? _error;
   Map<String, dynamic> _data = {};
 
@@ -33,19 +35,36 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool fromPull = false}) async {
+    if (!mounted) return;
+    if (fromPull) {
+      setState(() => _refreshing = true);
+    } else if (_data.isEmpty) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    } else {
+      setState(() => _error = null);
+    }
     try {
       final data = await context.read<AuthStore>().api.get('affiliate');
       if (!mounted) return;
-      setState(() => _data = Map<String, dynamic>.from(data));
+      setState(() {
+        _data = Map<String, dynamic>.from(data);
+        _error = null;
+      });
     } catch (error) {
-      if (mounted) setState(() => _error = _t('Gagal memuat data affiliate.'));
+      if (mounted) {
+        setState(() => _error = _t('Gagal memuat data affiliate.'));
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _refreshing = false;
+        });
+      }
     }
   }
 
@@ -117,11 +136,372 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
   Widget build(BuildContext context) {
     final theme = FluentTheme.of(context);
     final accent = theme.accentColor;
+    final muted = theme.resources.textFillColorSecondary;
+    final cardColor = Color.alphaBlend(
+      theme.cardColor,
+      theme.resources.solidBackgroundFillColorBase,
+    );
+    final subColor = Color.alphaBlend(
+      theme.resources.controlFillColorDefault,
+      cardColor,
+    );
+    final borderColor = theme.resources.dividerStrokeColorDefault;
     final currency = '${_data['currency'] ?? 'IDR'}';
     final referrals = (_data['referrals'] as List? ?? [])
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
+    final applied = _data['applied'] is Map
+        ? Map<String, dynamic>.from(_data['applied'] as Map)
+        : null;
+
+    Widget card(Widget child) => Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: borderColor),
+          ),
+          child: child,
+        );
+
+    final heroCard = card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _t('Kode affiliate Anda'),
+            style: TextStyle(fontSize: 11.5, color: muted),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Expanded(
+                child: SelectableText(
+                  '${_data['code'] ?? ''}',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.5,
+                    fontFamily: 'monospace',
+                  ),
+                ),
+              ),
+              Tooltip(
+                message: _t('Salin'),
+                child: SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: IconButton(
+                    iconButtonMode: IconButtonMode.small,
+                    onPressed: _copyCode,
+                    icon: const Icon(FluentIcons.copy, size: 17),
+                    style: ButtonStyle(
+                      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                      backgroundColor: WidgetStatePropertyAll(
+                        accent.normal.withValues(alpha: 0.12),
+                      ),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${_t('Komisi')}: ${_data['commission_percent'] ?? 0}% ${_t('dari komisi platform per order selesai')}',
+            style: TextStyle(fontSize: 11.5, height: 1.35, color: muted),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              SizedBox(
+                height: 36,
+                child: FilledButton(
+                  onPressed: _share,
+                  style: const ButtonStyle(
+                    padding: WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(FluentIcons.share, size: 15),
+                      const SizedBox(width: 5),
+                      Text(
+                        _t('Bagikan tautan'),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: 36,
+                child: OutlinedButton(
+                  onPressed: _applyCode,
+                  style: const ButtonStyle(
+                    padding: WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(FluentIcons.edit, size: 15),
+                      const SizedBox(width: 5),
+                      Text(
+                        _t('Pakai kode affiliate'),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final statsRow = Row(
+      children: [
+        Expanded(
+          child: _stat(
+            _t('Diundang'),
+            '${_data['invited_count'] ?? 0}',
+            cardColor,
+            borderColor,
+            muted,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _stat(
+            _t('Order'),
+            '${_data['orders_count'] ?? 0}',
+            cardColor,
+            borderColor,
+            muted,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _stat(
+            _t('Total komisi'),
+            formatMoney(currency, (_data['total_earned'] as num?) ?? 0),
+            cardColor,
+            borderColor,
+            muted,
+          ),
+        ),
+      ],
+    );
+
+    final appliedBanner = applied == null
+        ? null
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: Color.alphaBlend(
+                accent.normal.withValues(alpha: 0.10),
+                cardColor,
+              ),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: accent.normal.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(FluentIcons.check_mark, size: 16, color: accent.normal),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    '${_t('Anda memakai kode')} ${applied['code']} · ${applied['commission_percent']}%',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+
+    final friendsSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            _t('Pengguna yang bergabung'),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
+        ),
+        if (referrals.isEmpty)
+          card(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+              child: Column(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: accent.normal.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      FluentIcons.people,
+                      size: 21,
+                      color: accent.normal,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _t('Belum ada pengguna yang bergabung dengan kode Anda.'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: muted),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          card(
+            Padding(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (var i = 0; i < referrals.length; i++) ...[
+                    if (i > 0) const Divider(),
+                    _referralRow(
+                      referrals[i],
+                      currency,
+                      muted,
+                      subColor,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+
+    final contentList = <Widget>[
+      if (appliedBanner != null) ...[
+        appliedBanner,
+        const SizedBox(height: 10),
+      ],
+      friendsSection,
+    ];
+
+    final body = _loading
+        ? const Center(child: ProgressRing())
+        : _error != null
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        InlineMessage(_error!, isError: true),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 38,
+                          child: OutlinedButton(
+                            onPressed: () => _load(),
+                            child: Text(_t('Coba lagi')),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            : _Refreshable(
+                onRefresh: () => _load(fromPull: true),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final wide = constraints.maxWidth >= 900 ||
+                        (constraints.maxWidth >= 640 &&
+                            constraints.maxWidth > constraints.maxHeight);
+                    final content = wide
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                flex: 5,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    heroCard,
+                                    const SizedBox(height: 8),
+                                    statsRow,
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                flex: 4,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: contentList,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              heroCard,
+                              const SizedBox(height: 8),
+                              statsRow,
+                              const SizedBox(height: 10),
+                              ...contentList,
+                            ],
+                          );
+                    return SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        12,
+                        8,
+                        12,
+                        16 + MediaQuery.viewPaddingOf(context).bottom,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: wide ? 1000 : 720,
+                          ),
+                          child: content,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              );
+
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -129,236 +509,114 @@ class _AffiliateScreenState extends State<AffiliateScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-
-        title: Text(_t('Program affiliate')),
+        title: Text(
+          _t('Program affiliate'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
-          Tooltip(
-            message: _t('Bagikan tautan'),
-            child: IconButton(
-              onPressed: _data.isEmpty ? null : _share,
-              icon: const Icon(FluentIcons.share),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 2),
+            child: Tooltip(
+              message: _t('Muat ulang'),
+              child: IconButton(
+                iconButtonMode: IconButtonMode.small,
+                onPressed: _refreshing
+                    ? null
+                    : () => _load(fromPull: true),
+                icon: _refreshing
+                    ? const SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: ProgressRing(strokeWidth: 2),
+                      )
+                    : const Icon(FluentIcons.refresh, size: 18),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: Tooltip(
+              message: _t('Bagikan tautan'),
+              child: IconButton(
+                iconButtonMode: IconButtonMode.small,
+                onPressed: _data.isEmpty ? null : _share,
+                icon: const Icon(FluentIcons.share, size: 18),
+              ),
             ),
           ),
         ],
       ),
-      body: _loading
-            ? const Center(child: ProgressRing())
-            : _error != null
-            ? Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(_error!),
-                    const SizedBox(height: 8),
-                    OutlinedButton(
-                      onPressed: _load,
-                      child: Text(UiText.t(context, 'Coba lagi')),
-                    ),
-                  ],
-                ),
-              )
-            : _Refreshable(
-                onRefresh: _load,
-                child: ListView(
-                  padding: const EdgeInsets.all(12),
-                  children: [
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _t('Kode affiliate Anda'),
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: theme.resources.textFillColorSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: SelectableText(
-                                    '${_data['code'] ?? ''}',
-                                    style: const TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.2,
-                                    ),
-                                  ),
-                                ),
-                                Tooltip(
-                                  message: _t('Salin'),
-                                  child: IconButton(
-                                    onPressed: _copyCode,
-                                    icon: const Icon(FluentIcons.copy, size: 18),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Text(
-                              '${_t('Komisi')}: ${_data['commission_percent'] ?? 0}% ${_t('dari komisi platform per order selesai')}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: theme.resources.textFillColorSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: FilledButton(
-                                    onPressed: _share,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(FluentIcons.share, size: 16),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          _t('Bagikan tautan'),
-                                          style: const TextStyle(fontSize: 12),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: _applyCode,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(
-                                          FluentIcons.edit,
-                                          size: 16,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          _t('Pakai kode affiliate'),
-                                          style: const TextStyle(fontSize: 12),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _stat(
-                            theme,
-                            _t('Diundang'),
-                            '${_data['invited_count'] ?? 0}',
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _stat(
-                            theme,
-                            _t('Order'),
-                            '${_data['orders_count'] ?? 0}',
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _stat(
-                            theme,
-                            _t('Total komisi'),
-                            formatMoney(
-                              currency,
-                              (_data['total_earned'] as num?) ?? 0,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_data['applied'] is Map) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: accent.normal.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '${_t('Anda memakai kode')} ${(_data['applied'] as Map)['code']} · ${(_data['applied'] as Map)['commission_percent']}%',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 14),
-                    Text(
-                      _t('Pengguna yang bergabung'),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    if (referrals.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        child: Text(
-                          _t(
-                            'Belum ada pengguna yang bergabung dengan kode Anda.',
-                          ),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: theme.resources.textFillColorSecondary,
-                          ),
-                        ),
-                      )
-                    else
-                      ...referrals.map(
-                        (r) => ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                          ),
-                          leading: const Icon(FluentIcons.contact, size: 20),
-                          title: Text(
-                            '${r['display_name'] ?? ''}${'${r['handle'] ?? ''}'.isEmpty ? '' : ' · @${r['handle']}'}',
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                          subtitle: Text(
-                            '${r['orders']} ${_t('order')} · ${formatMoney(currency, (r['earned'] as num?) ?? 0)}',
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+      body: body,
     );
   }
 
-  Widget _stat(FluentThemeData theme, String label, String value) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(fontSize: 10.5, color: theme.resources.textFillColorSecondary),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-            ),
-          ],
+  Widget _referralRow(
+    Map<String, dynamic> row,
+    String currency,
+    Color muted,
+    Color subColor,
+  ) {
+    final handle = '${row['handle'] ?? ''}';
+    final name = '${row['display_name'] ?? ''}';
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+      leading: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: subColor,
+          shape: BoxShape.circle,
         ),
+        child: const Icon(FluentIcons.contact, size: 16),
+      ),
+      title: Text(
+        '$name${handle.isEmpty ? '' : ' · @$handle'}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        '${row['orders']} ${_t('order')} · ${formatMoney(currency, (row['earned'] as num?) ?? 0)}',
+        style: TextStyle(fontSize: 10.5, color: muted),
+      ),
+    );
+  }
+
+  Widget _stat(
+    String label,
+    String value,
+    Color cardColor,
+    Color borderColor,
+    Color muted,
+  ) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: muted),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -472,20 +730,30 @@ class _TField extends StatelessWidget {
       controller: controller,
       focusNode: focusNode,
       placeholder: placeholder,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       prefix: prefixText == null && prefixIcon == null
           ? null
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (prefixIcon != null) prefixIcon!,
-                if (prefixText != null)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Text(prefixText!),
-                  ),
-              ],
+          : Padding(
+              padding: const EdgeInsetsDirectional.only(start: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (prefixIcon != null) prefixIcon!,
+                  if (prefixText != null)
+                    Padding(
+                      padding:
+                          const EdgeInsetsDirectional.only(start: 2, end: 4),
+                      child: Text(prefixText!),
+                    ),
+                ],
+              ),
             ),
-      suffix: suffixIcon,
+      suffix: suffixIcon == null
+          ? null
+          : Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: suffixIcon,
+            ),
       maxLines: maxLines,
       minLines: minLines,
       maxLength: maxLength,
@@ -510,7 +778,10 @@ class _TField extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (label != null) ...[
-          Text(label!, style: const TextStyle(fontSize: 12)),
+          Text(
+            label!,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 4),
         ],
         field,
