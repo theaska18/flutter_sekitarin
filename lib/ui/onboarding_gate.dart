@@ -95,11 +95,48 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  ButtonStyle _topButtonStyle(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    return ButtonStyle(
+      backgroundColor: WidgetStatePropertyAll(
+        theme.resources.controlFillColorDefault,
+      ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(
+            color: theme.resources.controlStrokeColorDefault
+                .withValues(alpha: 0.6),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _languageButton(BuildContext context) {
+    final theme = FluentTheme.of(context);
     return Tooltip(
       message: UiText.t(context, 'Bahasa'),
       child: IconButton(
-        icon: const Icon(FluentIcons.translate, size: 20),
+        icon: const Icon(FluentIcons.translate, size: 18),
+        style: ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(
+            theme.resources.controlFillColorDefault,
+          ),
+          foregroundColor: WidgetStatePropertyAll(
+            theme.resources.textFillColorPrimary,
+          ),
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+              side: BorderSide(
+                color: theme.resources.controlStrokeColorDefault
+                    .withValues(alpha: 0.6),
+              ),
+            ),
+          ),
+        ),
         onPressed: () async {
           final selected = await showLanguageSheet(context);
           if (selected != null) {
@@ -276,45 +313,70 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 2, 8, 0),
-              child: Row(
-                children: [
-                  Button(
-                    onPressed: () => widget.onDone(),
-                    style: const ButtonStyle(
-                      padding: WidgetStatePropertyAll(
-                        EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.fromLTRB(12, 4, 10, 0),
+              child: SizedBox(
+                height: 38,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      height: 38,
+                      child: Button(
+                        onPressed: () => widget.onDone(),
+                        style: _topButtonStyle(context).merge(
+                          const ButtonStyle(
+                            padding: WidgetStatePropertyAll(
+                              EdgeInsets.symmetric(horizontal: 12),
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          UiText.t(context, 'Masuk'),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
-                    child: Text(UiText.t(context, 'Masuk')),
-                  ),
-                  const Spacer(),
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: _languageButton(context),
-                  ),
-                  const SizedBox(width: 2),
-                  Button(
-                    onPressed: () {
-                      if (_page == pages.length - 1) {
-                        widget.onDone();
-                      } else {
-                        _controller.animateToPage(
-                          pages.length - 1,
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                        );
-                      }
-                    },
-                    style: const ButtonStyle(
-                      padding: WidgetStatePropertyAll(
-                        EdgeInsets.symmetric(horizontal: 10),
+                    const Spacer(),
+                    SizedBox(
+                      width: 38,
+                      height: 38,
+                      child: _languageButton(context),
+                    ),
+                    const SizedBox(width: 6),
+                    SizedBox(
+                      height: 38,
+                      child: Button(
+                        onPressed: () {
+                          if (_page == pages.length - 1) {
+                            widget.onDone();
+                          } else {
+                            _controller.animateToPage(
+                              pages.length - 1,
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOut,
+                            );
+                          }
+                        },
+                        style: _topButtonStyle(context).merge(
+                          const ButtonStyle(
+                            padding: WidgetStatePropertyAll(
+                              EdgeInsets.symmetric(horizontal: 12),
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          UiText.t(context, 'Lewati'),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
-                    child: Text(UiText.t(context, 'Lewati')),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             Expanded(
