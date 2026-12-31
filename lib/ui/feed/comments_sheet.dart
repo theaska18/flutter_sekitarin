@@ -317,14 +317,14 @@ class _CommentsSheetState extends State<CommentsSheet> {
     final theme = FluentTheme.of(context);
     final muted = theme.resources.textFillColorSecondary;
     return SizedBox(
-      height: 190,
+      height: 132,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 34, color: muted),
+              Icon(icon, size: 28, color: muted),
               const SizedBox(height: 8),
               Text(
                 message,
@@ -333,16 +333,32 @@ class _CommentsSheetState extends State<CommentsSheet> {
               ),
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: 12),
-                FilledButton(
+                SizedBox(
+                  height: 32,
+                  child: FilledButton(
+                  style: ButtonStyle(
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                  ),
                   onPressed: onAction,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(FluentIcons.refresh, size: 16),
-                      const SizedBox(width: 6),
-                      Text(actionLabel),
+                      const Icon(FluentIcons.refresh, size: 14),
+                      const SizedBox(width: 5),
+                      Text(
+                        actionLabel,
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     ],
                   ),
+                ),
                 ),
               ],
             ],
@@ -365,7 +381,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+            padding: const EdgeInsets.fromLTRB(14, 8, 6, 6),
             child: Row(
               children: [
                 Expanded(
@@ -376,23 +392,50 @@ class _CommentsSheetState extends State<CommentsSheet> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: 15.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
                 Tooltip(
                   message: UiText.t(context, 'Muat ulang'),
-                  child: IconButton(
-                    icon: const Icon(FluentIcons.refresh, size: 17),
-                    onPressed: _loading ? null : _load,
+                  child: SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: IconButton(
+                      icon: const Icon(FluentIcons.refresh, size: 16),
+                      onPressed: _loading ? null : _load,
+                      style: ButtonStyle(
+                        padding:
+                            const WidgetStatePropertyAll(EdgeInsets.zero),
+                        shape: WidgetStatePropertyAll(
+                          RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
+                const SizedBox(width: 2),
                 Tooltip(
                   message: UiText.t(context, 'Tutup'),
-                  child: IconButton(
-                    icon: const Icon(FluentIcons.cancel, size: 17),
-                    onPressed: () => Navigator.of(context).maybePop(),
+                  child: SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: IconButton(
+                      icon: const Icon(FluentIcons.cancel, size: 16),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      style: ButtonStyle(
+                        padding:
+                            const WidgetStatePropertyAll(EdgeInsets.zero),
+                        shape: WidgetStatePropertyAll(
+                          RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -433,20 +476,21 @@ class _CommentsSheetState extends State<CommentsSheet> {
             color: theme.resources.dividerStrokeColorDefault,
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_replyTo != null)
                   Container(
-                    margin: const EdgeInsets.only(bottom: 6),
-                    padding: const EdgeInsetsDirectional.only(start: 10),
-                    constraints: const BoxConstraints(minHeight: 44),
+                    margin: const EdgeInsets.only(bottom: 5),
+                    padding: const EdgeInsetsDirectional.only(start: 9),
+                    constraints: const BoxConstraints(minHeight: 34),
                     decoration: BoxDecoration(
-                      color: theme.resources.controlFillColorDefault.withValues(
-                        alpha: 0.6,
+                      color: Color.alphaBlend(
+                        theme.resources.controlFillColorDefault,
+                        theme.micaBackgroundColor,
                       ),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(6),
                       border: BorderDirectional(
                         start: BorderSide(color: accent, width: 2),
                       ),
@@ -482,9 +526,24 @@ class _CommentsSheetState extends State<CommentsSheet> {
                         ),
                         Tooltip(
                           message: UiText.t(context, 'Batal balas'),
-                          child: IconButton(
-                            icon: const Icon(FluentIcons.cancel, size: 18),
-                            onPressed: () => setState(() => _replyTo = null),
+                          child: SizedBox(
+                            width: 32,
+                            height: 32,
+                            child: IconButton(
+                              icon: const Icon(FluentIcons.cancel, size: 15),
+                              onPressed: () =>
+                                  setState(() => _replyTo = null),
+                              style: ButtonStyle(
+                                padding: const WidgetStatePropertyAll(
+                                  EdgeInsets.zero,
+                                ),
+                                shape: WidgetStatePropertyAll(
+                                  RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -493,27 +552,31 @@ class _CommentsSheetState extends State<CommentsSheet> {
                 Row(
                   children: [
                     Expanded(
-                      child: TextBox(
-                        controller: _controller,
-                        enabled: !_sending,
-                        textInputAction: TextInputAction.send,
-                        placeholder: _replyTo == null
-                            ? UiText.t(context, 'Tulis komentar…')
-                            : UiText.t(context, 'Balas {0}…', [
-                                '${_replyTo!['display_name'] ?? ''}',
-                              ]),
-                        onSubmitted: (_) => _send(),
+                      child: SizedBox(
+                        height: 36,
+                        child: TextBox(
+                          controller: _controller,
+                          enabled: !_sending,
+                          style: const TextStyle(fontSize: 12.5),
+                          textInputAction: TextInputAction.send,
+                          placeholder: _replyTo == null
+                              ? UiText.t(context, 'Tulis komentar…')
+                              : UiText.t(context, 'Balas {0}…', [
+                                  '${_replyTo!['display_name'] ?? ''}',
+                                ]),
+                          onSubmitted: (_) => _send(),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     ValueListenableBuilder<TextEditingValue>(
                       valueListenable: _controller,
                       builder: (context, value, _) {
                         final canSend =
                             value.text.trim().isNotEmpty && !_sending;
                         return SizedBox(
-                          width: 40,
-                          height: 40,
+                          width: 36,
+                          height: 36,
                           child: IconButton(
                             style: ButtonStyle(
                               backgroundColor: WidgetStatePropertyAll(

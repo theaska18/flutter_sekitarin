@@ -788,9 +788,12 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Future<void> _openComments(Map<String, dynamic> post) async {
+    final landscapeSheet =
+        MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
     await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
+      maxWidth: landscapeSheet ? 720 : 620,
       builder: (_) => CommentsSheet(post: post),
     );
     if (!mounted) return;

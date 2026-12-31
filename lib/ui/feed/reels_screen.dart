@@ -331,6 +331,10 @@ class _ReelsScreenState extends State<ReelsScreen> {
                                 await showAppSheet<void>(
                                   context: context,
                                   isScrollControlled: true,
+                                  maxWidth: MediaQuery.sizeOf(context).width >
+                                          MediaQuery.sizeOf(context).height
+                                      ? 720
+                                      : 620,
                                   builder: (_) => CommentsSheet(post: post),
                                 );
                               },
