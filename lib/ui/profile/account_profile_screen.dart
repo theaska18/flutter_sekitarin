@@ -282,7 +282,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
   String _orderLabel(BuildContext context, String? type) {
     if (_isDriverType(type)) return UiText.t(context, 'Order');
     return orderTypeForAccount(type) == 'food'
-        ? UiText.t(context, 'Pesan makanan')
+        ? UiText.t(context, 'Etalase')
         : UiText.t(context, 'Pesan jasa');
   }
 
@@ -346,7 +346,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
           )
         else
           Icon(
-            isDriver ? FluentIcons.taxi : FluentIcons.shopping_cart,
+            isDriver ? FluentIcons.taxi : FluentIcons.shop,
             size: 15,
           ),
         const SizedBox(width: 5),

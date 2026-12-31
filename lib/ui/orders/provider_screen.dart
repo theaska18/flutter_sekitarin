@@ -697,7 +697,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
             ),
             const SizedBox(width: 6),
             _compactAction(
-              icon: isDriver ? FluentIcons.taxi : FluentIcons.shopping_cart,
+              icon: isDriver ? FluentIcons.taxi : FluentIcons.shop,
               label: orderLabel,
               onTap: isDriver || orderServices.isNotEmpty ? _order : null,
               filled: true,
@@ -750,7 +750,7 @@ class _ProviderScreenState extends State<ProviderScreen> {
     final orderLabel = isDriver
         ? UiText.t(context, 'Order')
         : orderType == 'food'
-        ? UiText.t(context, 'Pesan makanan')
+        ? UiText.t(context, 'Etalase')
         : UiText.t(context, 'Pesan jasa');
     final orderServices = _services
         .where(

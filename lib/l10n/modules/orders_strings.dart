@@ -2067,6 +2067,24 @@ const Map<String, Map<String, String>> ordersStrings = {
     'nl': 'Eten bestellen',
     'fil': 'Umorder ng pagkain'
   },
+  'Etalase': {
+    'id': 'Etalase',
+    'en': 'Storefront',
+    'ms': 'Etalase',
+    'th': 'หน้าร้าน',
+    'es': 'Escaparate',
+    'zh': '展示柜',
+    'ar': 'واجهة المتجر',
+    'ja': 'ショーケース',
+    'ko': '진열대',
+    'hi': 'स्टोरफ्रंट',
+    'vi': 'Cửa hàng',
+    'de': 'Schaufenster',
+    'fr': 'Vitrine',
+    'pt': 'Vitrine',
+    'nl': 'Etalage',
+    'fil': 'Tindahan'
+  },
   'Pesan antar': {
     'id': 'Pesan antar',
     'en': 'Book a ride',
