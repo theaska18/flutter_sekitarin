@@ -115,7 +115,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final accent = theme.accentColor.normal;
     final muted = theme.resources.textFillColorSecondary;
     final linkStyle = TextStyle(
-      fontSize: 10.5,
+      fontSize: 11,
       color: accent,
       fontWeight: FontWeight.w600,
     );
@@ -125,7 +125,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       children: [
         Text(
           '${UiText.t(context, 'Dengan melanjutkan, Anda menyetujui')} ',
-          style: TextStyle(fontSize: 10.5, color: muted),
+          style: TextStyle(fontSize: 11, color: muted),
         ),
         GestureDetector(
           onTap: () => _open(AppConfig.privacyUrl),
@@ -136,7 +136,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
         Text(
           ' · ',
-          style: TextStyle(fontSize: 10.5, color: muted),
+          style: TextStyle(fontSize: 11, color: muted),
         ),
         GestureDetector(
           onTap: () => _open(AppConfig.termsUrl),
@@ -169,22 +169,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           page.title,
           textAlign: wide ? TextAlign.start : TextAlign.center,
           style: TextStyle(
-            fontSize: wide ? 30 : 24,
+            fontSize: wide ? 27 : 22,
             height: 1.15,
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Text(
           page.body,
           textAlign: wide ? TextAlign.start : TextAlign.center,
           style: TextStyle(
-            fontSize: wide ? 14.5 : 13.5,
-            height: 1.5,
+            fontSize: wide ? 13.5 : 12.5,
+            height: 1.4,
             color: muted,
           ),
         ),
-        const SizedBox(height: 22),
+        SizedBox(height: wide ? 14 : 16),
         Row(
           mainAxisAlignment:
               wide ? MainAxisAlignment.start : MainAxisAlignment.center,
@@ -210,9 +210,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
           ],
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: wide ? 12 : 14),
         SizedBox(
-          width: wide ? 340 : double.infinity,
+          width: double.infinity,
+          height: 44,
           child: FilledButton(
             onPressed: () {
               if (last) {
@@ -227,19 +228,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: Text(UiText.t(context, last ? 'Mulai' : 'Lanjut')),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         _privacyLinks(context, wide),
       ],
     );
   }
 
-  Widget _preview(BuildContext context, int index, bool wide) {
+  Widget _preview(
+    BuildContext context,
+    int index,
+    bool wide,
+    double height,
+  ) {
     final theme = FluentTheme.of(context);
     final accent = theme.accentColor.normal;
     return Container(
-      height: wide ? 360 : 240,
+      height: height,
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -270,15 +276,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 2, 6, 0),
+              padding: const EdgeInsets.fromLTRB(12, 2, 8, 0),
               child: Row(
                 children: [
                   Button(
                     onPressed: () => widget.onDone(),
+                    style: const ButtonStyle(
+                      padding: WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                    ),
                     child: Text(UiText.t(context, 'Masuk')),
                   ),
                   const Spacer(),
-                  _languageButton(context),
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: _languageButton(context),
+                  ),
+                  const SizedBox(width: 2),
                   Button(
                     onPressed: () {
                       if (_page == pages.length - 1) {
@@ -291,6 +307,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         );
                       }
                     },
+                    style: const ButtonStyle(
+                      padding: WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                    ),
                     child: Text(UiText.t(context, 'Lewati')),
                   ),
                 ],
@@ -304,23 +325,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 itemBuilder: (context, index) {
                   return LayoutBuilder(
                     builder: (context, constraints) {
-                      final wide = constraints.maxWidth >= 900;
-                      final preview = _preview(context, index, wide);
+                      final wide = constraints.maxWidth >= 640 &&
+                          constraints.maxWidth > constraints.maxHeight;
+                      final previewHeight = wide
+                          ? (constraints.maxHeight - 20).clamp(200.0, 340.0)
+                          : 208.0;
+                      final preview =
+                          _preview(context, index, wide, previewHeight);
                       final content = _pageContent(
                         context,
                         pages[index],
                         pages.length,
                         wide,
                       );
-                      final top = wide ? 24.0 : 8.0;
-                      const bottom = 24.0;
+                      final top = wide ? 8.0 : 4.0;
+                      const bottom = 14.0;
                       final minHeight =
                           constraints.maxHeight - top - bottom;
                       return SingleChildScrollView(
                         padding: EdgeInsets.fromLTRB(
-                          wide ? 40 : 24,
+                          wide ? 28 : 20,
                           top,
-                          wide ? 40 : 24,
+                          wide ? 28 : 20,
                           bottom,
                         ),
                         child: ConstrainedBox(
@@ -330,7 +356,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           child: Center(
                             child: ConstrainedBox(
                               constraints: BoxConstraints(
-                                maxWidth: wide ? 1080 : 560,
+                                maxWidth: wide ? 1040 : 520,
                               ),
                               child: wide
                                   ? Row(
@@ -338,14 +364,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           CrossAxisAlignment.center,
                                       children: [
                                         Expanded(child: preview),
-                                        const SizedBox(width: 56),
+                                        const SizedBox(width: 28),
                                         Expanded(child: content),
                                       ],
                                     )
                                   : Column(
                                       children: [
                                         preview,
-                                        const SizedBox(height: 26),
+                                        const SizedBox(height: 18),
                                         content,
                                       ],
                                     ),
@@ -417,7 +443,7 @@ class _ChatPreview extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Online',
+                  UiText.t(context, 'Online'),
                   style: TextStyle(fontSize: 9, color: accent),
                 ),
               ],
@@ -429,7 +455,7 @@ class _ChatPreview extends StatelessWidget {
           alignment: AlignmentDirectional.centerStart,
           child: _bubble(
             context,
-            'Halo, pesanan saya sudah siap?',
+            UiText.t(context, 'Halo, pesanan saya sudah siap?'),
             incoming: true,
           ),
         ),
@@ -438,7 +464,7 @@ class _ChatPreview extends StatelessWidget {
           alignment: AlignmentDirectional.centerEnd,
           child: _bubble(
             context,
-            'Siap kak, 10 menit lagi',
+            UiText.t(context, 'Siap kak, 10 menit lagi'),
             incoming: false,
             trailingIcon: FluentIcons.delivery_truck,
           ),
@@ -453,7 +479,7 @@ class _ChatPreview extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              'sedang mengetik…',
+              UiText.t(context, 'sedang mengetik…'),
               style: TextStyle(fontSize: 9, color: muted),
             ),
           ),
@@ -596,7 +622,7 @@ class _MapPreview extends StatelessWidget {
                 ],
               ),
               child: Text(
-                '2,1 km · 8 mnt',
+                UiText.t(context, '2,1 km · 8 mnt'),
                 style: TextStyle(
                   fontSize: 9,
                   fontWeight: FontWeight.w700,
@@ -655,7 +681,7 @@ class _OrderPreview extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  'Mengantar',
+                  UiText.t(context, 'Mengantar'),
                   style: TextStyle(
                     fontSize: 8.5,
                     fontWeight: FontWeight.w800,
@@ -666,14 +692,14 @@ class _OrderPreview extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          _row('Nasi goreng ×2', 'Rp 30.000', muted),
-          _row('Es teh ×1', 'Rp 5.000', muted),
+          _row(context, UiText.t(context, 'Nasi goreng ×2'), 'Rp 30.000', muted),
+          _row(context, UiText.t(context, 'Es teh ×1'), 'Rp 5.000', muted),
           const Divider(),
           Row(
             children: [
-              const Text(
-                'Total',
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+              Text(
+                UiText.t(context, 'Total'),
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
               ),
               const Spacer(),
               Text(
@@ -698,7 +724,7 @@ class _OrderPreview extends StatelessWidget {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
-                    'Lacak',
+                    UiText.t(context, 'Lacak'),
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
@@ -714,7 +740,7 @@ class _OrderPreview extends StatelessWidget {
     );
   }
 
-  Widget _row(String name, String price, Color muted) {
+  Widget _row(BuildContext context, String name, String price, Color muted) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
