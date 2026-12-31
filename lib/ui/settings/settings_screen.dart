@@ -607,7 +607,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             );
           },
         ),
-        const SizedBox(height: 10),
         _SectionTitle(l10n.sectionAccount),
         Card(
           padding: EdgeInsets.zero,
@@ -880,7 +879,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 10),
         _SectionTitle(l10n.sectionOther),
         Card(
           padding: EdgeInsets.zero,
@@ -1051,8 +1049,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: children,
           );
         }
-        // Split before the "Privasi & izin" section title (index 8).
-        final split = 8;
+        // Split before the "Privasi & izin" section title (index 7).
+        final split = 7;
         return ListView(
           padding: EdgeInsets.fromLTRB(
             12,
@@ -1099,7 +1097,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 5),
+      padding: const EdgeInsets.fromLTRB(4, 10, 4, 5),
       child: Text(
         text,
         style: TextStyle(
