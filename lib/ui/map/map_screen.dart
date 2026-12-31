@@ -1595,54 +1595,40 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   Future<void> _openPlace(Map<String, dynamic> place) async {
     final api = context.read<AuthStore>().api;
     final ratingFuture = api.get('accounts/${place['account_id']}/reviews');
-    final result = await showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final result = await showAppSheet(
+      context: context,
+      isScrollControlled: true,
+      maxWidth: screenSize.width > screenSize.height ? 720 : 620,
+      builder: (sheetContext) {
         final sheetScheme = _schemeOf(sheetContext);
         final type = place['type_code'] as String?;
         final isDriver =
-            type != null && (type.startsWith('driver_') || type == 'courier');
+            type != null &&
+            (type.startsWith('driver_') || type == 'courier');
         final isOwn = place['is_own'] == true;
         final media = MediaQuery.sizeOf(sheetContext);
-        return SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: media.height * 0.9),
-            child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                height: 34,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: sheetScheme.outlineVariant,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Tooltip(message: UiText.t(sheetContext, 'Lihat akun'), child: GestureDetector(onTap: () => Navigator.of(sheetContext).pop(
+        final landscape = media.width > media.height;
+        final info = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Tooltip(
+              message: UiText.t(sheetContext, 'Lihat akun'),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => Navigator.of(sheetContext).pop(
                   type == 'personal' ? 'profile' : 'view',
-                ), child: Row(
+                ),
+                child: Row(
                   children: [
                     AccountTypeAvatar(
                       account: place,
-                      radius: 27,
+                      radius: 22,
                       token: api.accessToken,
                       showStatusDot: true,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1655,8 +1641,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 18,
+                                    fontSize: 16.5,
                                     fontWeight: FontWeight.w700,
+                                    height: 1.2,
                                   ),
                                 ),
                               ),
@@ -1664,14 +1651,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                 const SizedBox(width: 4),
                                 Icon(
                                   FluentIcons.completed,
-                                  size: 18,
+                                  size: 16,
                                   color: sheetContext.sekitar.success,
                                 ),
                               ],
                               const SizedBox(width: 2),
                               Icon(
                                 FluentIcons.chevron_right,
-                                size: 19,
+                                size: 17,
                                 color: sheetScheme.onSurfaceVariant,
                               ),
                             ],
@@ -1680,18 +1667,29 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               '${place['handle']}'.isNotEmpty)
                             Text(
                               '@${place['handle']}',
-                              style: FluentTheme.of(sheetContext).typography.caption
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: FluentTheme.of(sheetContext)
+                                  .typography
+                                  .caption
                                   ?.copyWith(
+                                    fontSize: 11.5,
                                     color: _schemeOf(sheetContext)
                                         .onSurfaceVariant,
                                   ),
                             ),
+                          const SizedBox(height: 1),
                           Row(
                             children: [
                               Flexible(
                                 child: Text(
                                   '${businessTypeName(sheetContext, type, '${place['type_label'] ?? ''}')} · ${_distanceLabel(_distanceTo(place))} · ${_placeEtaLabel(sheetContext, _distanceTo(place))}',
-                                  style: FluentTheme.of(sheetContext).typography.caption,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: FluentTheme.of(sheetContext)
+                                      .typography
+                                      .caption
+                                      ?.copyWith(fontSize: 11.5),
                                 ),
                               ),
                               if (place['is_own'] == true) ...[
@@ -1709,7 +1707,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                   UiText.t(sheetContext, 'Tutup'),
                                   sheetContext.sekitar.muted,
                                 ),
-                              ] else if (type != null && type != 'personal') ...[
+                              ] else if (type != null &&
+                                  type != 'personal') ...[
                                 const SizedBox(width: 6),
                                 _sheetStatusBadge(
                                   sheetContext,
@@ -1731,57 +1730,65 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       ),
                     ),
                   ],
-                ))),
-              if (type != 'personal')
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: FutureBuilder<dynamic>(
-                    future: ratingFuture,
-                    builder: (ratingContext, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const SizedBox(
-                          height: 44,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: ProgressRing(strokeWidth: 2),
-                            ),
+                ),
+              ),
+            ),
+            if (type != 'personal')
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: FutureBuilder<dynamic>(
+                  future: ratingFuture,
+                  builder: (ratingContext, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const SizedBox(
+                        height: 26,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: ProgressRing(strokeWidth: 2),
                           ),
-                        );
-                      }
-                      final data = snapshot.data;
-                      final summary = data is Map && data['summary'] is Map
-                          ? data['summary'] as Map
-                          : null;
-                      final count = summary != null && summary['count'] is num
-                          ? (summary['count'] as num).toInt()
-                          : 0;
-                      final average =
-                          summary != null && summary['average'] is num
-                              ? (summary['average'] as num).toDouble()
-                              : 0.0;
-                      if (count <= 0) {
-                        return SizedBox(
-                          height: 44,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              UiText.t(ratingContext, 'Belum ada rating'),
-                              style: FluentTheme.of(ratingContext).typography.caption
-                                  ?.copyWith(fontSize: 12),
-                            ),
+                        ),
+                      );
+                    }
+                    final data = snapshot.data;
+                    final summary = data is Map && data['summary'] is Map
+                        ? data['summary'] as Map
+                        : null;
+                    final count = summary != null && summary['count'] is num
+                        ? (summary['count'] as num).toInt()
+                        : 0;
+                    final average =
+                        summary != null && summary['average'] is num
+                            ? (summary['average'] as num).toDouble()
+                            : 0.0;
+                    if (count <= 0) {
+                      return SizedBox(
+                        height: 20,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            UiText.t(ratingContext, 'Belum ada rating'),
+                            style: FluentTheme.of(ratingContext)
+                                .typography
+                                .caption
+                                ?.copyWith(fontSize: 11.5),
                           ),
-                        );
-                      }
-                      return Semantics(
-                        button: true,
-                        excludeSemantics: true,
-                        label:
-                            '${UiText.t(ratingContext, 'Rating')} ${average.toStringAsFixed(1)} ($count) · ${UiText.t(ratingContext, 'Lihat ulasan')}',
-                        child: GestureDetector(onTap: () => _showReviewsSheet(sheetContext, place, data), child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 44),
+                        ),
+                      );
+                    }
+                    return Semantics(
+                      button: true,
+                      excludeSemantics: true,
+                      label:
+                          '${UiText.t(ratingContext, 'Rating')} ${average.toStringAsFixed(1)} ($count) · ${UiText.t(ratingContext, 'Lihat ulasan')}',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () =>
+                            _showReviewsSheet(sheetContext, place, data),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 30),
                           child: Row(
                             children: [
                               for (var i = 1; i <= 5; i++)
@@ -1789,167 +1796,228 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                   i <= average.round()
                                       ? FluentIcons.favorite_star_fill
                                       : FluentIcons.favorite_star,
-                                  size: 17,
-                                  color: sheetContext.sekitar.warningBright,
+                                  size: 15,
+                                  color: sheetContext
+                                      .sekitar.warningBright,
                                 ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 5),
                               Text(
                                 average.toStringAsFixed(1),
                                 style: const TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 12.5,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const SizedBox(width: 4),
+                              const SizedBox(width: 3),
                               Text(
                                 '($count)',
-                                style:
-                                    FluentTheme.of(ratingContext).typography.caption,
+                                style: FluentTheme.of(ratingContext)
+                                    .typography
+                                    .caption
+                                    ?.copyWith(fontSize: 11.5),
                               ),
                               const Spacer(),
                               Text(
                                 UiText.t(ratingContext, 'Lihat ulasan'),
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: _schemeOf(ratingContext)
-                                      .primary,
+                                  color: _schemeOf(ratingContext).primary,
                                 ),
                               ),
-                              Icon(FluentIcons.chevron_right,
-                                  size: 16,
-                                  color: _schemeOf(ratingContext)
-                                      .primary),
+                              Icon(
+                                FluentIcons.chevron_right,
+                                size: 14,
+                                color: _schemeOf(ratingContext).primary,
+                              ),
                             ],
                           ),
-                        )),
-                      );
-                    },
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            if (place['bio'] != null &&
+                '${place['bio']}'.trim().isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                '${place['bio']}',
+                style: const TextStyle(fontSize: 12.5, height: 1.3),
+              ),
+            ],
+          ],
+        );
+
+        final actions = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                if (!isOwn) ...[
+                  Expanded(
+                    child: SizedBox(
+                      height: 36,
+                      child: OutlinedButton(
+                        onPressed: () =>
+                            Navigator.of(sheetContext).pop('chat'),
+                        child: _btnChild(
+                          const Icon(FluentIcons.chat, size: 16),
+                          Text(UiText.t(sheetContext, 'Chat')),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: SizedBox(
+                    height: 36,
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(sheetContext)
+                          .pop(isDriver && !isOwn ? 'order' : 'view'),
+                      child: _btnChild(
+                        isOwn
+                            ? const Icon(FluentIcons.shop, size: 16)
+                            : TypeGlyph.usesMotorbike(type)
+                                ? TypeGlyph(
+                                    type: type,
+                                    size: 16,
+                                    color: sheetScheme.onPrimary,
+                                  )
+                                : Icon(
+                                    isDriver
+                                        ? FluentIcons.taxi
+                                        : FluentIcons.shop,
+                                    size: 16,
+                                  ),
+                        Text(
+                          isOwn
+                              ? UiText.t(sheetContext, 'Lihat akun')
+                              : isDriver
+                                  ? UiText.t(sheetContext, 'Order')
+                                  : UiText.t(sheetContext, 'Lihat & pesan'),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              if (place['bio'] != null) ...[
-                const SizedBox(height: 12),
-                Text('${place['bio']}'),
               ],
-              const SizedBox(height: 12),
+            ),
+            if (!isOwn) ...[
+              const SizedBox(height: 6),
               Row(
                 children: [
-                  if (place['is_own'] != true) ...[
-                    Expanded(
-                      child: SizedBox(
-                        height: 36,
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.of(sheetContext)
-                              .pop('chat'),
-                          child: _btnChild(
-                            const Icon(FluentIcons.chat, size: 18),
-                            Text(UiText.t(sheetContext, 'Chat')),
+                  Expanded(
+                    child: SizedBox(
+                      height: 36,
+                      child: OutlinedButton(
+                        onPressed: () =>
+                            Navigator.of(sheetContext).pop('route'),
+                        child: _btnChild(
+                          const Icon(FluentIcons.map_directions, size: 16),
+                          Text(UiText.t(sheetContext, 'Rute ke sini')),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Tooltip(
+                    message: UiText.t(sheetContext, 'Simpan favorit'),
+                    child: SizedBox(
+                      height: 36,
+                      child: OutlinedButton(
+                        onPressed: () =>
+                            Navigator.of(sheetContext).pop('favorite'),
+                        child: _btnChild(
+                          const Icon(FluentIcons.add_bookmark, size: 15),
+                          Text(
+                            UiText.t(sheetContext, 'Simpan'),
+                            style: const TextStyle(fontSize: 12.5),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: SizedBox(
-                      height: 36,
-                      child: FilledButton(
-                        onPressed: () => Navigator.of(sheetContext)
-                            .pop(isDriver && !isOwn ? 'order' : 'view'),
-                        child: _btnChild(
-                          isOwn
-                              ? const Icon(FluentIcons.shop, size: 18)
-                              : TypeGlyph.usesMotorbike(type)
-                                  ? TypeGlyph(
-                                      type: type,
-                                      size: 16,
-                                      color: sheetScheme.onPrimary,
-                                    )
-                                  : Icon(
-                                      isDriver
-                                          ? FluentIcons.taxi
-                                          : FluentIcons.shop,
-                                      size: 16,
-                                    ),
-                          Text(
-                            isOwn
-                                ? UiText.t(sheetContext, 'Lihat akun')
-                                : isDriver
-                                    ? UiText.t(sheetContext, 'Order')
-                                    : UiText.t(sheetContext, 'Lihat & pesan'),
-                          ),
-                        ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: sheetScheme.outlineVariant
+                            .withValues(alpha: 0.8),
                       ),
+                    ),
+                    child: _SheetMenuButton(
+                      tooltip: UiText.t(sheetContext, 'Lainnya'),
+                      onSelected: (value) =>
+                          Navigator.of(sheetContext).pop(value),
+                      items: [
+                        ('share', UiText.t(sheetContext, 'Bagikan')),
+                        ('report', UiText.t(sheetContext, 'Laporkan')),
+                        ('block', UiText.t(sheetContext, 'Blokir')),
+                      ],
                     ),
                   ),
                 ],
               ),
-              if (place['is_own'] != true) ...[
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 36,
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.of(sheetContext)
-                              .pop('route'),
-                          child: _btnChild(
-                            const Icon(FluentIcons.map_directions, size: 18),
-                            Text(UiText.t(sheetContext, 'Rute ke sini')),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Tooltip(
-                      message: UiText.t(sheetContext, 'Simpan favorit'),
-                      child: SizedBox(
-                        height: 36,
-                        child: OutlinedButton(
-                          onPressed: () =>
-                              Navigator.of(sheetContext).pop('favorite'),
-                          child: _btnChild(
-                            const Icon(FluentIcons.add_bookmark, size: 15),
-                            Text(
-                              UiText.t(sheetContext, 'Simpan'),
-                              style: const TextStyle(fontSize: 12.5),
+            ],
+          ],
+        );
+
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: media.height * 0.9),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, landscape ? 10 : 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 26,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child: Container(
+                            width: 36,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: sheetScheme.outlineVariant,
+                              borderRadius: BorderRadius.circular(2),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: sheetScheme.outlineVariant
-                              .withValues(alpha: 0.8),
-                        ),
-                      ),
-                      child: _SheetMenuButton(
-                        tooltip: UiText.t(sheetContext, 'Lainnya'),
-                        onSelected: (value) =>
-                            Navigator.of(sheetContext).pop(value),
-                        items: [
-                          ('share', UiText.t(sheetContext, 'Bagikan')),
-                          ('report', UiText.t(sheetContext, 'Laporkan')),
-                          ('block', UiText.t(sheetContext, 'Blokir')),
-                        ],
-                      ),
-                    ),
+                  ),
+                  if (landscape)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: info),
+                        const SizedBox(width: 16),
+                        SizedBox(width: 292, child: actions),
+                      ],
+                    )
+                  else ...[
+                    info,
+                    const SizedBox(height: 8),
+                    actions,
                   ],
-                ),
-              ],
-            ],
-          ),
+                ],
+              ),
             ),
           ),
         );
-      });
+      },
+    );
     if (result == 'route' && mounted) {
       await _startDirection(place);
       return;
