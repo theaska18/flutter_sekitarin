@@ -252,7 +252,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
               onChanged: (checked) =>
                   _toggleMember(account, checked == true),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 24),
             _CircleAvatar(
               size: 32,
               backgroundColor:
