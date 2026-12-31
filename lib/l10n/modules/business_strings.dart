@@ -766,4 +766,23 @@ final Map<String, Map<String, String>> businessStrings = {
     'Maak een kanaal om aankondigingen naar volgers te sturen.',
     'Gumawa ng channel para magpadala ng mga anunsyo sa mga follower.',
   ),
+
+  'Produk tidak ditemukan': _entry(
+    'Produk tidak ditemukan',
+    'No products found',
+    'Produk tidak ditemukan',
+    'ไม่พบสินค้า',
+    'No se encontraron productos',
+    '未找到商品',
+    'لم يتم العثور على منتجات',
+    '商品が見つかりません',
+    '상품을 찾을 수 없습니다',
+    'कोई उत्पाद नहीं मिला',
+    'Không tìm thấy sản phẩm',
+    'Keine Produkte gefunden',
+    'Aucun produit trouvé',
+    'Nenhum produto encontrado',
+    'Geen producten gevonden',
+    'Walang nahanap na produk',
+  ),
 };

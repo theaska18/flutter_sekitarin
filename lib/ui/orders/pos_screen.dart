@@ -1065,9 +1065,11 @@ class _PosScreenState extends State<PosScreen> {
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
     final services = _filtered;
-    final wide = MediaQuery.sizeOf(context).width >= 800;
+    final mediaSize = MediaQuery.sizeOf(context);
+    final wide = mediaSize.width >= 800 ||
+        (mediaSize.width >= 640 && mediaSize.width > mediaSize.height);
     final grid = GridView.builder(
-      padding: EdgeInsets.fromLTRB(8, 6, 8, wide ? 8 : 6),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 188,
         mainAxisExtent: 88,
@@ -1265,14 +1267,21 @@ class _PosScreenState extends State<PosScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        formatMoney(_currency, _total),
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              formatMoney(_currency, _total),
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       payloadChip('cash', 'Tunai'),
                       payloadChip('transfer', 'Transfer'),
                     ],
@@ -1341,11 +1350,15 @@ class _PosScreenState extends State<PosScreen> {
                                         size: 17,
                                       ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  '${UiText.t(context, 'Bayar')} · ${formatMoney(_currency, _total)}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 12.5),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      '${UiText.t(context, 'Bayar')} · ${formatMoney(_currency, _total)}',
+                                      maxLines: 1,
+                                      style: const TextStyle(fontSize: 12.5),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -1362,6 +1375,117 @@ class _PosScreenState extends State<PosScreen> {
       ),
     );
 
+    Widget searchBar() => Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+          child: _TField(
+            controller: _search,
+            onChanged: (value) => setState(() => _query = value),
+            style: const TextStyle(fontSize: 13),
+            placeholder: UiText.t(context, 'Cari produk'),
+            prefixIcon: const Icon(FluentIcons.search, size: 17),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    iconButtonMode: IconButtonMode.small,
+                    style: const ButtonStyle(
+                      padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                    ),
+                    icon: Icon(
+                      FluentIcons.clear,
+                      size: 15,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    onPressed: () {
+                      _search.clear();
+                      setState(() => _query = '');
+                    },
+                  ),
+          ),
+        );
+
+    Widget offlineBanner() {
+      if (_network?.online != false) return const SizedBox.shrink();
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(8, 5, 8, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          UiText.t(context, 'Mode offline: transaksi disimpan lokal.'),
+          style: TextStyle(fontSize: 11, color: scheme.onErrorContainer),
+        ),
+      );
+    }
+
+    Widget emptyProducts() {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  _query.trim().isEmpty
+                      ? FluentIcons.package
+                      : FluentIcons.search,
+                  size: 22,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(height: 9),
+              Text(
+                UiText.t(context, 'Produk tidak ditemukan'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              if (_query.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 34,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      _search.clear();
+                      setState(() => _query = '');
+                    },
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(FluentIcons.clear, size: 15),
+                        const SizedBox(width: 5),
+                        Text(
+                          UiText.t(context, 'Hapus filter'),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    final products = services.isEmpty ? emptyProducts() : grid;
+
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -1369,7 +1493,6 @@ class _PosScreenState extends State<PosScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1385,11 +1508,12 @@ class _PosScreenState extends State<PosScreen> {
           Tooltip(
             message: UiText.t(context, 'Pesanan ditahan'),
             child: IconButton(
+              iconButtonMode: IconButtonMode.small,
               onPressed: _openHeld,
               icon: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  const Icon(FluentIcons.playlist_music),
+                  const Icon(FluentIcons.playlist_music, size: 18),
                   if (_held.isNotEmpty)
                     Positioned(
                       top: -5,
@@ -1422,8 +1546,9 @@ class _PosScreenState extends State<PosScreen> {
           Tooltip(
             message: UiText.t(context, 'Laporan shift'),
             child: IconButton(
+              iconButtonMode: IconButtonMode.small,
               onPressed: _openShiftReport,
-              icon: const Icon(FluentIcons.report_document),
+              icon: const Icon(FluentIcons.report_document, size: 18),
             ),
           ),
           if (_pending.isNotEmpty)
@@ -1442,68 +1567,30 @@ class _PosScreenState extends State<PosScreen> {
       ),
       body: _loading
           ? const Center(child: ProgressRing())
-          : Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                  child: _TField(
-                    controller: _search,
-                    onChanged: (value) => setState(() => _query = value),
-                    style: const TextStyle(fontSize: 13),
-                    placeholder: UiText.t(context, 'Cari produk'),
-                    prefixIcon: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search, size: 17)),
-                    suffixIcon: _query.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(FluentIcons.cancel, size: 17),
-                            onPressed: () {
-                              _search.clear();
-                              setState(() => _query = '');
-                            },
-                          ),
-                  ),
-                ),
-                if (_network?.online == false)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.fromLTRB(8, 5, 8, 0),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.errorContainer,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      UiText.t(
-                        context,
-                        'Mode offline: transaksi disimpan lokal.',
-                      ),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: scheme.onErrorContainer,
+          : wide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        children: [
+                          searchBar(),
+                          offlineBanner(),
+                          Expanded(child: products),
+                        ],
                       ),
                     ),
-                  ),
-                Expanded(
-                  child: wide
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: grid),
-                            SizedBox(width: 310, child: cartPanel),
-                          ],
-                        )
-                      : Column(
-                          children: [
-                            Expanded(child: grid),
-                            cartPanel,
-                          ],
-                        ),
+                    SizedBox(width: 320, child: cartPanel),
+                  ],
+                )
+              : Column(
+                  children: [
+                    searchBar(),
+                    offlineBanner(),
+                    Expanded(child: products),
+                    cartPanel,
+                  ],
                 ),
-              ],
-            ),
     );
   }
 
@@ -1599,19 +1686,27 @@ class _LocalScheme {
 
   Color get primary => _t.accentColor.normal;
   Color get onPrimary => _t.accentColor.basedOnLuminance();
-  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
+  Color get primaryContainer => Color.alphaBlend(
+        _t.accentColor.normal.withValues(alpha: 0.16),
+        surface,
+      );
   Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
   Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.10);
   Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
   Color get tertiary => context.sekitar.accent;
   Color get onSurface => _t.resources.textFillColorPrimary;
   Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
-  Color get surface => _t.micaBackgroundColor;
-  Color get surfaceContainer => _t.cardColor;
-  Color get surfaceContainerLow =>
-      _t.resources.cardBackgroundFillColorSecondary;
-  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
-  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
+  Color get surface => Color.alphaBlend(
+        _t.cardColor,
+        _t.resources.solidBackgroundFillColorBase,
+      );
+  Color get surfaceContainer => surface;
+  Color get surfaceContainerLow => surface;
+  Color get surfaceContainerHigh => surface;
+  Color get surfaceContainerHighest => Color.alphaBlend(
+        _t.resources.controlFillColorDefault,
+        surface,
+      );
   Color get outline => _t.resources.controlStrokeColorDefault;
   Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
   Color get error => context.sekitar.danger;
@@ -1687,20 +1782,30 @@ class _TField extends StatelessWidget {
       controller: controller,
       focusNode: focusNode,
       placeholder: placeholder,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       prefix: prefixText == null && prefixIcon == null
           ? null
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (prefixIcon != null) prefixIcon!,
-                if (prefixText != null)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Text(prefixText!),
-                  ),
-              ],
+          : Padding(
+              padding: const EdgeInsetsDirectional.only(start: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (prefixIcon != null) prefixIcon!,
+                  if (prefixText != null)
+                    Padding(
+                      padding:
+                          const EdgeInsetsDirectional.only(start: 2, end: 4),
+                      child: Text(prefixText!),
+                    ),
+                ],
+              ),
             ),
-      suffix: suffixIcon,
+      suffix: suffixIcon == null
+          ? null
+          : Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: suffixIcon,
+            ),
       maxLines: maxLines,
       minLines: minLines,
       maxLength: maxLength,
@@ -1725,7 +1830,10 @@ class _TField extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (label != null) ...[
-          Text(label!, style: const TextStyle(fontSize: 12)),
+          Text(
+            label!,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 4),
         ],
         field,
