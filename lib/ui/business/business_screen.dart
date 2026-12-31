@@ -6215,6 +6215,8 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final dark = FluentTheme.of(context).brightness == Brightness.dark;
     final status = '${order['status']}';
     final cancelled = status == 'cancelled';
+    final isPos = order['is_pos'] == true ||
+        '${order['notes'] ?? ''}'.contains('[POS#');
     final statusColor = _marketStatusColor(status, dark: dark);
     final provider = order['provider'] is Map
         ? Map<String, dynamic>.from(order['provider'] as Map)
@@ -6314,26 +6316,27 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
                 trailing: paymentBadge,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Wrap(
-                spacing: 4,
-                runSpacing: 2,
-                children: [
-                  if (!cancelled)
+            if (!isPos)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 2,
+                  children: [
+                    if (!cancelled)
+                      _orderActionButton(
+                        icon: FluentIcons.map_directions,
+                        label: UiText.t(context, 'Rute'),
+                        onPressed: () => _openMarketRoute(order),
+                      ),
                     _orderActionButton(
-                      icon: FluentIcons.map_directions,
-                      label: UiText.t(context, 'Rute'),
-                      onPressed: () => _openMarketRoute(order),
+                      icon: FluentIcons.chat,
+                      label: UiText.t(context, 'Chat'),
+                      onPressed: () => _openMarketChat(order),
                     ),
-                  _orderActionButton(
-                    icon: FluentIcons.chat,
-                    label: UiText.t(context, 'Chat'),
-                    onPressed: () => _openMarketChat(order),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),
