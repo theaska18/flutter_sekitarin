@@ -813,12 +813,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               runSpacing: 6,
               children: [
                 SizedBox(
-                  height: 44,
+                  height: 38,
                   child: FilledButton(
                     onPressed: _openCreatePost,
                     style: ButtonStyle(
                       padding: const WidgetStatePropertyAll(
-                        EdgeInsets.symmetric(horizontal: 12),
+                        EdgeInsets.symmetric(horizontal: 10),
                       ),
                       shape: WidgetStatePropertyAll(
                         RoundedRectangleBorder(
@@ -829,21 +829,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(FluentIcons.add, size: 15),
-                        const SizedBox(width: 6),
-                        Text(UiText.t(context, 'Buat post')),
+                        const Icon(FluentIcons.add, size: 14),
+                        const SizedBox(width: 5),
+                        Text(
+                          UiText.t(context, 'Buat post'),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
                 if (auth.accounts.length > 1)
                   SizedBox(
-                    height: 44,
+                    height: 38,
                     child: Button(
                       onPressed: _switchAccount,
                       style: ButtonStyle(
                         padding: const WidgetStatePropertyAll(
-                          EdgeInsets.symmetric(horizontal: 12),
+                          EdgeInsets.symmetric(horizontal: 10),
                         ),
                         shape: WidgetStatePropertyAll(
                           RoundedRectangleBorder(
@@ -854,13 +860,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(FluentIcons.switch_user, size: 15),
-                          const SizedBox(width: 6),
+                          const Icon(FluentIcons.switch_user, size: 14),
+                          const SizedBox(width: 5),
                           Text(
                             otherBusiness
                                 ? UiText.t(context, 'Ganti ke bisnis')
                                 : UiText.t(context, 'Ganti akun'),
-                            style: const TextStyle(fontSize: 12.5),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ],
                       ),
@@ -929,11 +938,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(FluentIcons.add, size: 15),
-                  const SizedBox(width: 6),
+                  const Icon(FluentIcons.add, size: 14),
+                  const SizedBox(width: 5),
                   Text(
                     UiText.t(context, 'Buat post'),
-                    style: const TextStyle(fontSize: 12.5),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -1216,7 +1228,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
-          const SizedBox(width: 2),
+          const SizedBox(width: 4),
           _ProfileMenuButton(
             tooltip: UiText.t(context, 'Menu profil'),
             entries: [
@@ -1358,6 +1370,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               }
             },
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: LayoutBuilder(
