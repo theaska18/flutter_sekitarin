@@ -18,6 +18,12 @@ import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/inline_message.dart';
 import '../theme.dart';
 
+const EdgeInsets _fieldPadding = EdgeInsets.symmetric(
+  horizontal: 10,
+  vertical: 10,
+);
+const TextStyle _fieldStyle = TextStyle(fontSize: 14);
+
 enum _HandleStatus { none, checking, available, taken }
 
 class RegisterScreen extends StatefulWidget {
@@ -298,7 +304,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Widget _fieldLabel(BuildContext context, String text) => Padding(
         padding: const EdgeInsets.only(bottom: 4),
-        child: Text(text, style: const TextStyle(fontSize: 12)),
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        ),
       );
 
   Widget _buildForm(
@@ -335,16 +344,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ? palette.warningBright
             : palette.success;
 
+    Widget prefixIcon(IconData icon) => Padding(
+          padding: const EdgeInsetsDirectional.only(start: 10, end: 6),
+          child: Icon(icon, size: 18),
+        );
+    const suffixPad = EdgeInsetsDirectional.only(end: 6);
+
     final nameField = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _fieldLabel(context, UiText.t(context, 'Nama')),
         TextFormBox(
+          padding: _fieldPadding,
+          style: _fieldStyle,
           controller: _name,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.name],
-          prefix: const Icon(FluentIcons.contact),
+          prefix: prefixIcon(FluentIcons.contact),
           validator: (value) => (value == null || value.trim().isEmpty)
               ? UiText.t(context, 'Nama wajib diisi')
               : null,
@@ -356,29 +373,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         _fieldLabel(context, UiText.t(context, 'Username')),
         TextFormBox(
+          padding: _fieldPadding,
+          style: _fieldStyle,
           controller: _username,
           textInputAction: TextInputAction.next,
           onChanged: _onUsernameChanged,
           prefix: const Padding(
-            padding: EdgeInsetsDirectional.only(start: 2, end: 2),
+            padding: EdgeInsetsDirectional.only(start: 10, end: 6),
             child: Text('@'),
           ),
-          suffix: _handleStatus == _HandleStatus.checking
-              ? const Padding(
-                  padding: EdgeInsets.all(8),
-                  child: SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: ProgressRing(strokeWidth: 2),
-                  ),
-                )
-              : _handleStatus == _HandleStatus.available
-                  ? Icon(FluentIcons.completed,
-                      color: palette.success, size: 20)
-                  : _handleStatus == _HandleStatus.taken
-                      ? Icon(FluentIcons.cancel,
-                          color: palette.danger, size: 20)
-                      : null,
+          suffix: _handleStatus == _HandleStatus.none
+              ? null
+              : Padding(
+                  padding: suffixPad,
+                  child: _handleStatus == _HandleStatus.checking
+                      ? const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: ProgressRing(strokeWidth: 2),
+                          ),
+                        )
+                      : _handleStatus == _HandleStatus.available
+                          ? Icon(FluentIcons.completed,
+                              color: palette.success, size: 18)
+                          : Icon(FluentIcons.cancel,
+                              color: palette.danger, size: 18),
+                ),
           validator: (value) {
             if (!validUsername(value ?? '')) {
               return UiText.t(context, 'Username tidak valid');
@@ -408,10 +430,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         _fieldLabel(context, UiText.t(context, 'Kode undangan (opsional)')),
         TextFormBox(
+          padding: _fieldPadding,
+          style: _fieldStyle,
           controller: _referral,
           textCapitalization: TextCapitalization.characters,
           textInputAction: TextInputAction.next,
-          prefix: const Icon(FluentIcons.add_friend),
+          prefix: prefixIcon(FluentIcons.add_friend),
         ),
         if (!compactLandscape)
           Padding(
@@ -431,11 +455,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         _fieldLabel(context, UiText.t(context, 'Email')),
         TextFormBox(
+          padding: _fieldPadding,
+          style: _fieldStyle,
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.email],
-          prefix: const Icon(FluentIcons.mail),
+          prefix: prefixIcon(FluentIcons.mail),
           validator: (value) {
             final text = value?.trim() ?? '';
             if (text.isEmpty || !text.contains('@')) {
@@ -460,23 +486,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         _fieldLabel(context, UiText.t(context, 'Password')),
         TextFormBox(
+          padding: _fieldPadding,
+          style: _fieldStyle,
           controller: _password,
           obscureText: !_showPassword,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.newPassword],
           onChanged: (_) => setState(() {}),
-          prefix: const Icon(FluentIcons.lock),
-          suffix: Tooltip(
-            message: _showPassword
-                ? UiText.t(context, 'Sembunyikan password')
-                : UiText.t(context, 'Lihat password'),
-            child: IconButton(
-              iconButtonMode: IconButtonMode.small,
-              onPressed: () =>
-                  setState(() => _showPassword = !_showPassword),
-              icon: Icon(_showPassword
-                  ? FluentIcons.hide
-                  : FluentIcons.eye_shadow),
+          prefix: prefixIcon(FluentIcons.lock),
+          suffix: Padding(
+            padding: suffixPad,
+            child: Tooltip(
+              message: _showPassword
+                  ? UiText.t(context, 'Sembunyikan password')
+                  : UiText.t(context, 'Lihat password'),
+              child: IconButton(
+                iconButtonMode: IconButtonMode.small,
+                onPressed: () =>
+                    setState(() => _showPassword = !_showPassword),
+                icon: Icon(
+                  _showPassword ? FluentIcons.hide : FluentIcons.eye_shadow,
+                  size: 18,
+                ),
+              ),
             ),
           ),
           validator: (value) => (value == null || value.length < 8)
@@ -527,22 +559,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         _fieldLabel(context, UiText.t(context, 'Ulangi password')),
         TextFormBox(
+          padding: _fieldPadding,
+          style: _fieldStyle,
           controller: _confirm,
           obscureText: !_showConfirm,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.newPassword],
-          prefix: const Icon(FluentIcons.password_field),
-          suffix: Tooltip(
-            message: _showConfirm
-                ? UiText.t(context, 'Sembunyikan password')
-                : UiText.t(context, 'Lihat password'),
-            child: IconButton(
-              iconButtonMode: IconButtonMode.small,
-              onPressed: () =>
-                  setState(() => _showConfirm = !_showConfirm),
-              icon: Icon(_showConfirm
-                  ? FluentIcons.hide
-                  : FluentIcons.eye_shadow),
+          prefix: prefixIcon(FluentIcons.password_field),
+          suffix: Padding(
+            padding: suffixPad,
+            child: Tooltip(
+              message: _showConfirm
+                  ? UiText.t(context, 'Sembunyikan password')
+                  : UiText.t(context, 'Lihat password'),
+              child: IconButton(
+                iconButtonMode: IconButtonMode.small,
+                onPressed: () =>
+                    setState(() => _showConfirm = !_showConfirm),
+                icon: Icon(
+                  _showConfirm ? FluentIcons.hide : FluentIcons.eye_shadow,
+                  size: 18,
+                ),
+              ),
             ),
           ),
           validator: (value) => value == _password.text
@@ -555,10 +593,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final consentRow = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Checkbox(
-          checked: _accepted,
-          onChanged: (value) => setState(() => _accepted = value == true),
+        SizedBox(
+          width: 24,
+          height: 24,
+          child: Checkbox(
+            checked: _accepted,
+            onChanged: (value) => setState(() => _accepted = value == true),
+          ),
         ),
+        const SizedBox(width: 8),
         Expanded(
           child: Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -567,7 +610,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onTap: () => setState(() => _accepted = !_accepted),
                 child: Text(
                   '${UiText.t(context, 'Saya setuju dengan')} ',
-                  style: TextStyle(fontSize: 11, color: muted),
+                  style: TextStyle(fontSize: 11.5, color: muted),
                 ),
               ),
               GestureDetector(
@@ -575,19 +618,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Text(
                   UiText.t(context, 'Kebijakan Privasi'),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: accent,
                   ),
                 ),
               ),
-              Text(' · ', style: TextStyle(fontSize: 11, color: muted)),
+              Text(' · ', style: TextStyle(fontSize: 11.5, color: muted)),
               GestureDetector(
                 onTap: () => _open(AppConfig.termsUrl),
                 child: Text(
                   UiText.t(context, 'Syarat & Ketentuan'),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: accent,
                   ),
