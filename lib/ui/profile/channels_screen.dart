@@ -787,6 +787,7 @@ class _ChannelScreenState extends State<ChannelScreen> {
 
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               '${_channel['name'] ?? ''}',

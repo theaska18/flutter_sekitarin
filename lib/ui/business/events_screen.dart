@@ -1251,6 +1251,7 @@ class _EventAttendeesScreenState extends State<EventAttendeesScreen> {
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(_t('Peserta event'), style: const TextStyle(fontSize: 16)),
             Text(

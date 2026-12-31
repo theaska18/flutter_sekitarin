@@ -119,6 +119,7 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
         appBar: AppBar(
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(_t('Pembayaran')),
               if (_host != null)

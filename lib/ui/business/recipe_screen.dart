@@ -778,6 +778,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
         leading: businessBackButton(context),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               _t('Resep & HPP'),

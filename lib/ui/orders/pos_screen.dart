@@ -1664,6 +1664,7 @@ class _PosScreenState extends State<PosScreen> {
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(UiText.t(context, 'Kasir')),
             if (_pending.isNotEmpty)
