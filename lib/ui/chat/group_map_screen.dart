@@ -130,7 +130,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
     _mapController.fitCamera(
       CameraFit.bounds(
         bounds: LatLngBounds.fromPoints(points),
-        padding: const EdgeInsets.fromLTRB(48, 150, 48, 190),
+        padding: const EdgeInsets.fromLTRB(44, 96, 44, 130),
         maxZoom: 17,
       ),
     );
@@ -361,18 +361,19 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                 Positioned(
                   left: 12,
                   right: 12,
-                  top: 8,
-                  child: Center(
+                  top: 6,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
+                      constraints: const BoxConstraints(maxWidth: 360),
                       child: realtimeOn
-                      ? _Surface(color: _schemeOf(context).surface, elevation: 2, shadowColor: const Color(0x42000000), borderRadius: BorderRadius.circular(10), child: GestureDetector(onTap: _showMembers, child: Padding(
-                              padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+                      ? _Surface(color: _schemeOf(context).surface, elevation: 2, shadowColor: const Color(0x42000000), borderRadius: BorderRadius.circular(8), child: GestureDetector(onTap: _showMembers, child: Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 4, 6, 4),
                               child: Row(
                                 children: [
                                   Icon(
                                     FluentIcons.people,
-                                    size: 16,
+                                    size: 15,
                                     color:
                                         _schemeOf(context).primary,
                                   ),
@@ -387,7 +388,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 11.5,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
