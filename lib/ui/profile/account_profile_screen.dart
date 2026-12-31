@@ -26,6 +26,7 @@ import 'follow_list_screen.dart';
 import '../theme.dart';
 import '../widgets/type_glyph.dart';
 import '../widgets/fluent/app_messenger.dart';
+import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_scaffold.dart';
 
 /// Read-only profile for another account. Mirrors the post grid on the
@@ -50,6 +51,8 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
   List<Map<String, dynamic>> _posts = [];
   int? _postsTotal;
   Map<String, dynamic>? _live;
+  Map<String, dynamic>? _reviewSummary;
+  List<Map<String, dynamic>> _reviews = [];
   bool _loading = true;
   String? _error;
   bool _chatBusy = false;
@@ -149,12 +152,17 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
         api.get('accounts/${widget.accountId}'),
         api.get('accounts/${widget.accountId}/posts', query: {'limit': '50'}),
         fetchActiveLiveForAccount(api, widget.accountId),
+        api
+            .get('accounts/${widget.accountId}/reviews')
+            .then<dynamic>((value) => value)
+            .catchError((_) => null),
       ]);
       if (!mounted) return;
       final account = results[0] is Map ? results[0]['account'] : null;
       final posts = results[1] is Map ? results[1]['data'] : null;
       final total = results[1] is Map ? results[1]['total'] : null;
       final live = results[2];
+      final reviewData = results[3];
       final parsedPosts = posts is List
           ? posts
                 .whereType<Map>()
@@ -167,6 +175,16 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
         _posts = parsedPosts;
         _postsTotal = total is num ? total.toInt() : parsedPosts.length;
         _live = live is Map ? Map<String, dynamic>.from(live) : null;
+        _reviewSummary =
+            reviewData is Map && reviewData['summary'] is Map
+                ? Map<String, dynamic>.from(reviewData['summary'] as Map)
+                : null;
+        _reviews = reviewData is Map && reviewData['data'] is List
+            ? (reviewData['data'] as List)
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
+            : <Map<String, dynamic>>[];
       });
     } catch (error) {
       if (mounted) setState(() => _error = apiErrorMessage(context, error));
@@ -527,6 +545,207 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
               style: style,
               child: label,
             ),
+    );
+  }
+
+  Widget _starsRow(double average, {double size = 13}) {
+    final color = context.sekitar.warningBright;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 1; i <= 5; i++)
+          Icon(
+            i <= average.round()
+                ? FluentIcons.favorite_star_fill
+                : FluentIcons.favorite_star,
+            size: size,
+            color: color,
+          ),
+      ],
+    );
+  }
+
+  Future<void> _showReviewsSheet(BuildContext context) async {
+    final media = MediaQuery.sizeOf(context);
+    await showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final theme = FluentTheme.of(sheetContext);
+        final muted = theme.resources.textFillColorSecondary;
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: media.height * 0.7),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(FluentIcons.favorite_star, size: 16),
+                      const SizedBox(width: 6),
+                      Text(
+                        UiText.t(sheetContext, 'Rating'),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (_reviews.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Text(
+                        UiText.t(sheetContext, 'Belum ada ulasan'),
+                        style: TextStyle(fontSize: 12.5, color: muted),
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        padding: EdgeInsets.zero,
+                        itemCount: _reviews.length,
+                        separatorBuilder: (_, __) => Divider(
+                          size: 1,
+                          style: DividerThemeData(
+                            thickness: 0.5,
+                            decoration: BoxDecoration(
+                              color: theme.resources.dividerStrokeColorDefault,
+                            ),
+                          ),
+                        ),
+                        itemBuilder: (context, index) {
+                          final review = _reviews[index];
+                          final rating =
+                              (review['rating'] as num? ?? 0).toDouble();
+                          final body = '${review['body'] ?? ''}'.trim();
+                          final when = review['created_at'] != null
+                              ? timeAgoShort(review['created_at'])
+                              : '';
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${review['display_name'] ?? ''}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    if (when.isNotEmpty)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: 6,
+                                        ),
+                                        child: Text(
+                                          when,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            color: muted,
+                                          ),
+                                        ),
+                                      ),
+                                    _starsRow(rating, size: 12),
+                                  ],
+                                ),
+                                if (body.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    body,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      height: 1.3,
+                                      color: muted,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _ratingRow(BuildContext context, String type) {
+    if (type.isEmpty || type == 'personal') return const SizedBox.shrink();
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
+    final count = (_reviewSummary?['count'] as num? ?? 0).toInt();
+    final average = (_reviewSummary?['average'] as num? ?? 0).toDouble();
+    if (count <= 0) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+          UiText.t(context, 'Belum ada rating'),
+          style: TextStyle(fontSize: 11.5, color: muted),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Semantics(
+        button: true,
+        label:
+            '${UiText.t(context, 'Rating')} ${average.toStringAsFixed(1)} ($count) · ${UiText.t(context, 'Lihat ulasan')}',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _showReviewsSheet(context),
+          child: Row(
+            children: [
+              _starsRow(average, size: 14),
+              const SizedBox(width: 5),
+              Text(
+                average.toStringAsFixed(1),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 3),
+              Text(
+                '($count)',
+                style: TextStyle(fontSize: 11.5, color: muted),
+              ),
+              const Spacer(),
+              Text(
+                UiText.t(context, 'Lihat ulasan'),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: _schemeOf(context).primary,
+                ),
+              ),
+              Icon(
+                FluentIcons.chevron_right,
+                size: 14,
+                color: _schemeOf(context).primary,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -901,6 +1120,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
               ),
             ],
             _businessInfo(context, account, type),
+            _ratingRow(context, type),
             const SizedBox(height: 10),
             Row(
               children: [
