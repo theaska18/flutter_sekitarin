@@ -11,6 +11,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
 import '../widgets/fluent/app_scaffold.dart';
+import '../widgets/inline_message.dart';
 import '../orders/order_payment_screen.dart';
 
 Future<DateTime?> _pickFluentDate(
@@ -98,7 +99,9 @@ class EventsScreen extends StatefulWidget {
 
 class _EventsScreenState extends State<EventsScreen> {
   bool _loading = true;
+  bool _refreshing = false;
   int _tab = 0;
+  String? _error;
   List<Map<String, dynamic>> _events = [];
   List<Map<String, dynamic>> _tickets = [];
 
@@ -110,12 +113,27 @@ class _EventsScreenState extends State<EventsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool fromPull = false}) async {
+    if (!mounted) return;
+    if (fromPull) {
+      setState(() {
+        _refreshing = true;
+        _error = null;
+      });
+    } else if (_events.isEmpty && _tickets.isEmpty) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    } else {
+      setState(() => _error = null);
+    }
     try {
       final api = context.read<AuthStore>().api;
-      final ev = await api.get('events');
-      final tk = await api.get('me/events');
+      final results = await Future.wait([api.get('events'), api.get('me/events')]);
       if (!mounted) return;
+      final ev = results[0];
+      final tk = results[1];
       setState(() {
         _events = (ev['data'] as List? ?? [])
             .whereType<Map>()
@@ -125,11 +143,19 @@ class _EventsScreenState extends State<EventsScreen> {
             .whereType<Map>()
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
+        _error = null;
       });
     } catch (error) {
-      if (mounted) showErrorSnack(context, error);
+      if (mounted) {
+        setState(() => _error = apiErrorMessage(context, error));
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _refreshing = false;
+        });
+      }
     }
   }
 
@@ -149,7 +175,22 @@ class _EventsScreenState extends State<EventsScreen> {
               Text(_fmtEventDate('${event['start_at'] ?? ''}'),
                   style: const TextStyle(fontSize: 11.5)),
               const SizedBox(height: 8),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(_t('Jumlah tiket'), style: const TextStyle(fontSize: 12)), const SizedBox(height: 4), TextBox(controller: qty, keyboardType: TextInputType.number)]),
+              Text(
+                _t('Jumlah tiket'),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              TextBox(
+                controller: qty,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                style: const TextStyle(fontSize: 14),
+                prefix: const Padding(
+                  padding: EdgeInsetsDirectional.only(start: 10, end: 6),
+                  child: Icon(FluentIcons.ticket, size: 18),
+                ),
+              ),
             ],
           ),
         ),
@@ -256,20 +297,477 @@ class _EventsScreenState extends State<EventsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = _Scheme(context);
+    final theme = FluentTheme.of(context);
+    final accent = theme.accentColor.normal;
+    final muted = theme.resources.textFillColorSecondary;
+    final palette = context.sekitar;
+    final success = palette.success;
+    final danger = palette.danger;
+    final cardColor = Color.alphaBlend(
+      theme.cardColor,
+      theme.resources.solidBackgroundFillColorBase,
+    );
+    final borderColor = theme.resources.dividerStrokeColorDefault;
+    final bottomPad = 16 + MediaQuery.viewPaddingOf(context).bottom;
+
+    Widget card(Widget child, {EdgeInsetsGeometry? padding}) => Container(
+          padding: padding ?? const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: borderColor),
+          ),
+          child: child,
+        );
+
+    Widget emptyState({
+      required IconData icon,
+      required String title,
+      required String hint,
+      required VoidCallback onRetry,
+    }) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(24, 12, 24, bottomPad + 16),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 23, color: accent),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  hint,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.35,
+                    color: muted,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 36,
+                  child: OutlinedButton(
+                    onPressed: onRetry,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(FluentIcons.refresh, size: 15),
+                        const SizedBox(width: 5),
+                        Text(
+                          _t('Muat ulang'),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget eventCard(Map<String, dynamic> e) {
+      final host = e['host'] is Map ? e['host'] as Map : {};
+      final reminded = e['is_reminded'] == true;
+      final dist = e['distance_m'] is num
+          ? ' · ${formatDistance((e['distance_m'] as num).toDouble())}'
+          : '';
+      final price = (e['price'] as num? ?? 0);
+      final location = '${e['location_name'] ?? ''}';
+      return card(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${e['title'] ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: reminded ? _t('Diingatkan') : _t('Ingatkan saya'),
+                  child: SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: IconButton(
+                      iconButtonMode: IconButtonMode.small,
+                      style: const ButtonStyle(
+                        padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                      ),
+                      icon: Icon(
+                        reminded
+                            ? FluentIcons.ringer_active
+                            : FluentIcons.ringer_off,
+                        size: 17,
+                        color: reminded ? accent : muted,
+                      ),
+                      onPressed: () => _toggleReminder(e),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Text(
+                  price > 0
+                      ? formatMoney('${e['currency'] ?? 'IDR'}', price)
+                      : _t('Gratis'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: accent,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 1),
+            Text(
+              '${_fmtEventDate('${e['start_at'] ?? ''}')}'
+              '${location.isEmpty ? '' : ' · $location'}$dist',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: muted),
+            ),
+            if ('${e['description'] ?? ''}'.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  '${e['description']}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, height: 1.3),
+                ),
+              ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${host['display_name'] ?? ''} · ${e['registered_count'] ?? 0}'
+                    '${e['capacity'] != null ? '/${e['capacity']}' : ''} ${_t('terdaftar')}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10.5, color: muted),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                SizedBox(
+                  height: 30,
+                  child: FilledButton(
+                    onPressed: () => _register(e),
+                    style: const ButtonStyle(
+                      padding: WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                    ),
+                    child: Text(
+                      _t('Daftar'),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget ticketCard(Map<String, dynamic> t) {
+      final active = '${t['status']}' == 'registered';
+      final total = (t['total'] as num? ?? 0).toDouble();
+      final paid = '${t['payment_status'] ?? 'unpaid'}' == 'paid';
+      final unpaid = active && total > 0 && !paid;
+      final checkedIn = t['checked_in_at'] != null;
+      final statusText = !active
+          ? _t('Dibatalkan')
+          : unpaid
+              ? _t('Belum dibayar')
+              : (total > 0 && paid)
+                  ? _t('Lunas')
+                  : null;
+      final statusColor = !active
+          ? muted
+          : unpaid
+              ? danger
+              : (total > 0 && paid)
+                  ? success
+                  : muted;
+      final meta = [
+        '${t['code'] ?? ''}',
+        _fmtEventDate('${t['start_at'] ?? ''}'),
+        if (checkedIn) _t('Sudah check-in'),
+      ].where((part) => part.trim().isNotEmpty).join(' · ');
+      return card(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: (active ? accent : muted).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Icon(
+                    FluentIcons.ticket,
+                    size: 15,
+                    color: active ? accent : muted,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${t['event_title'] ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (statusText != null) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      statusText,
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              meta,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10.5, color: muted),
+            ),
+            if (active) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (unpaid) ...[
+                    SizedBox(
+                      height: 30,
+                      child: FilledButton(
+                        onPressed: () => _payTicket(t),
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                        ),
+                        child: Text(
+                          _t('Bayar'),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Tooltip(
+                    message: _t('Batalkan'),
+                    child: SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: IconButton(
+                        iconButtonMode: IconButtonMode.small,
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                        ),
+                        icon: Icon(
+                          FluentIcons.cancel,
+                          size: 17,
+                          color: danger,
+                        ),
+                        onPressed: () => _cancelTicket(t),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    Widget responsiveList(
+      List<Widget> items, {
+      EdgeInsets padding = EdgeInsets.zero,
+    }) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 640 ? 2 : 1;
+          final sidePadding = constraints.maxWidth > 1000
+              ? (constraints.maxWidth - 1000) / 2
+              : 12.0;
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              sidePadding,
+              4,
+              sidePadding,
+              bottomPad,
+            ),
+            children: [
+              if (items.isEmpty)
+                const SizedBox.shrink()
+              else
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    for (final item in items)
+                      SizedBox(
+                        width: columns == 2
+                            ? (constraints.maxWidth - sidePadding * 2 - 10) / 2
+                            : constraints.maxWidth - sidePadding * 2,
+                        child: item,
+                      ),
+                  ],
+                ),
+            ],
+          );
+        },
+      );
+    }
+
+    Widget currentContent() {
+      if (_loading) return const Center(child: ProgressRing());
+      if (_error != null) {
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  InlineMessage(_error!, isError: true),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 38,
+                    child: OutlinedButton(
+                      onPressed: _refreshing ? null : _load,
+                      child: Text(_t('Coba lagi')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+      if (_tab == 0) {
+        if (_events.isEmpty) {
+          return emptyState(
+            icon: FluentIcons.event,
+            title: _t('Belum ada event.'),
+            hint: _t('Event komunitas di sekitar Anda akan muncul di sini.'),
+            onRetry: _refreshing ? () {} : _load,
+          );
+        }
+        return responsiveList(
+          [for (final e in _events) eventCard(e)],
+        );
+      }
+      if (_tickets.isEmpty) {
+        return emptyState(
+          icon: FluentIcons.ticket,
+          title: _t('Belum ada tiket.'),
+          hint: _t('Tiket event yang Anda daftar akan muncul di sini.'),
+          onRetry: _refreshing ? () {} : _load,
+        );
+      }
+      return responsiveList(
+        [for (final t in _tickets) ticketCard(t)],
+      );
+    }
+
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
+          iconButtonMode: IconButtonMode.small,
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(_t('Event sekitar'), maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(
+          _t('Event sekitar'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
-          Tooltip(
-            message: UiText.t(context, 'Muat ulang'),
-            child: IconButton(
-              icon: const Icon(FluentIcons.refresh),
-              onPressed: _load,
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: Tooltip(
+              message: _t('Muat ulang'),
+              child: IconButton(
+                iconButtonMode: IconButtonMode.small,
+                onPressed: _refreshing
+                    ? null
+                    : () => _load(fromPull: true),
+                icon: _refreshing
+                    ? const SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: ProgressRing(strokeWidth: 2),
+                      )
+                    : const Icon(FluentIcons.refresh, size: 18),
+              ),
             ),
           ),
         ],
@@ -279,219 +777,55 @@ class _EventsScreenState extends State<EventsScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-              child: Row(
-                children: [
-                  ToggleButton(
-                    checked: _tab == 0,
-                    onChanged: (_) => setState(() => _tab = 0),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(FluentIcons.event, size: 16),
-                        const SizedBox(width: 4),
-                        Text(_t('Event')),
-                      ],
-                    ),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1000),
+                  child: Row(
+                    children: [
+                      ToggleButton(
+                        checked: _tab == 0,
+                        onChanged: (_) => setState(() => _tab = 0),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(FluentIcons.event, size: 16),
+                            const SizedBox(width: 5),
+                            Text(
+                              _t('Event'),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      ToggleButton(
+                        checked: _tab == 1,
+                        onChanged: (_) => setState(() => _tab = 1),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(FluentIcons.ticket, size: 16),
+                            const SizedBox(width: 5),
+                            Text(
+                              _t('Tiket saya'),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  ToggleButton(
-                    checked: _tab == 1,
-                    onChanged: (_) => setState(() => _tab = 1),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(FluentIcons.ticket,
-                            size: 16),
-                        const SizedBox(width: 4),
-                        Text(_t('Tiket saya')),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-            Expanded(
-              child: _loading
-                  ? const Center(child: ProgressRing())
-                  : _tab == 0
-                      ? (_events.isEmpty
-                          ? ListView(children: [
-                              Padding(
-                                padding: const EdgeInsets.all(30),
-                                child: Center(child: Text(_t('Belum ada event.'))),
-                              )
-                            ])
-                          : ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(10, 2, 10, 20),
-                              itemCount: _events.length,
-                              itemBuilder: (context, i) {
-                                final e = _events[i];
-                                final host = e['host'] is Map ? e['host'] as Map : {};
-                                final dist = e['distance_m'] is num
-                                    ? ' · ${formatDistance((e['distance_m'] as num).toDouble())}'
-                                    : '';
-                                return Card(
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  padding: EdgeInsets.zero,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(10),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text('${e['title'] ?? ''}',
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                      fontSize: 13.5,
-                                                      fontWeight: FontWeight.w700)),
-                                            ),
-                                            Builder(builder: (context) {
-                                              final reminded =
-                                                  e['is_reminded'] == true;
-                                              return Tooltip(
-                                                message: reminded
-                                                    ? _t('Diingatkan')
-                                                    : _t('Ingatkan saya'),
-                                                child: IconButton(
-                                                  icon: Icon(
-                                                    reminded
-                                                        ? FluentIcons.ringer_active
-                                                        : FluentIcons.ringer_off,
-                                                    size: 18,
-                                                    color: reminded
-                                                        ? scheme.primary
-                                                        : scheme.onSurfaceVariant,
-                                                  ),
-                                                  onPressed: () =>
-                                                      _toggleReminder(e),
-                                                ),
-                                              );
-                                            }),
-                                            Text(
-                                              (e['price'] as num? ?? 0) > 0
-                                                  ? formatMoney('${e['currency'] ?? 'IDR'}',
-                                                      (e['price'] as num?) ?? 0)
-                                                  : _t('Gratis'),
-                                              style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: scheme.primary),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          '${_fmtEventDate('${e['start_at'] ?? ''}')}'
-                                          '${'${e['location_name'] ?? ''}'.isEmpty ? '' : ' · ${e['location_name']}'}$dist',
-                                          style: TextStyle(
-                                              fontSize: 11.5,
-                                              color: scheme.onSurfaceVariant),
-                                        ),
-                                        if ('${e['description'] ?? ''}'.trim().isNotEmpty)
-                                          Padding(
-                                            padding: const EdgeInsets.only(top: 3),
-                                            child: Text('${e['description']}',
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(fontSize: 12)),
-                                          ),
-                                        const SizedBox(height: 6),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                '${host['display_name'] ?? ''} · ${e['registered_count'] ?? 0}'
-                                                '${e['capacity'] != null ? '/${e['capacity']}' : ''} ${_t('terdaftar')}',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                    fontSize: 10.5,
-                                                    color: scheme.onSurfaceVariant),
-                                              ),
-                                            ),
-                                            Button(
-                                              onPressed: () => _register(e),
-                                              child: Text(_t('Daftar'),
-                                                  style: const TextStyle(fontSize: 11.5)),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ))
-                      : (_tickets.isEmpty
-                          ? ListView(children: [
-                              Padding(
-                                padding: const EdgeInsets.all(30),
-                                child: Center(child: Text(_t('Belum ada tiket.'))),
-                              )
-                            ])
-                          : ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(10, 2, 10, 20),
-                              itemCount: _tickets.length,
-                              itemBuilder: (context, i) {
-                                final t = _tickets[i];
-                                final active = '${t['status']}' == 'registered';
-                                final total = (t['total'] as num? ?? 0).toDouble();
-                                final paid = '${t['payment_status'] ?? 'unpaid'}' == 'paid';
-                                final unpaid = active && total > 0 && !paid;
-                                return Card(
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  padding: EdgeInsets.zero,
-                                  child: ListTile(
-                                    contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 2),
-                                    title: Text('${t['event_title'] ?? ''}',
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700)),
-                                    subtitle: Text(
-                                      '${t['code']} · ${_fmtEventDate('${t['start_at'] ?? ''}')}'
-                                      '${active ? '' : ' · ${_t('Dibatalkan')}'}'
-                                      '${unpaid ? ' · ${_t('Belum dibayar')}' : (total > 0 && paid ? ' · ${_t('Lunas')}' : '')}'
-                                      '${t['checked_in_at'] != null ? ' · ${_t('Sudah check-in')}' : ''}',
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: unpaid
-                                              ? scheme.error
-                                              : t['checked_in_at'] != null || paid
-                                                  ? scheme.primary
-                                                  : null),
-                                    ),
-                                    trailing: active
-                                        ? Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              if (unpaid)
-                                                Button(
-                                                  onPressed: () => _payTicket(t),
-                                                  child: Text(_t('Bayar'),
-                                                      style: const TextStyle(
-                                                          fontSize: 11)),
-                                                ),
-                                              Tooltip(
-                                                message: _t('Batalkan'),
-                                                child: IconButton(
-                                                  icon: Icon(FluentIcons.cancel,
-                                                      size: 18, color: scheme.error),
-                                                  onPressed: () => _cancelTicket(t),
-                                                ),
-                                              ),
-                                            ],
-                                          )
-                                        : null,
-                                  ),
-                                );
-                              },
-                            )),
-            ),
+            Expanded(child: currentContent()),
           ],
         ),
       ),
