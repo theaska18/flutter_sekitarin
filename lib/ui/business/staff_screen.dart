@@ -1504,10 +1504,7 @@ class _StaffScreenState extends State<StaffScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      body: ColoredBox(
-        color: scheme.surface,
-        child: body(),
-      ),
+      body: body(),
     );
   }
 }

@@ -1084,10 +1084,7 @@ class _OutletsScreenState extends State<OutletsScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      body: ColoredBox(
-        color: scheme.surface,
-        child: body(),
-      ),
+      body: body(),
     );
   }
 }
