@@ -169,16 +169,39 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _languageButton(BuildContext context) {
-    return Tooltip(
-      message: UiText.t(context, 'Bahasa'),
-      child: IconButton(
-        icon: const Icon(FluentIcons.translate, size: 20),
-        onPressed: () async {
-          final selected = await showLanguageSheet(context);
-          if (selected != null) {
-            await LocaleController.instance.select(selected);
-          }
-        },
+    final theme = FluentTheme.of(context);
+    return SizedBox(
+      width: 38,
+      height: 38,
+      child: Tooltip(
+        message: UiText.t(context, 'Bahasa'),
+        child: IconButton(
+          icon: const Icon(FluentIcons.translate, size: 18),
+          style: ButtonStyle(
+            backgroundColor: WidgetStatePropertyAll(
+              theme.resources.controlFillColorDefault,
+            ),
+            foregroundColor: WidgetStatePropertyAll(
+              theme.resources.textFillColorPrimary,
+            ),
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(
+                  color: theme.resources.controlStrokeColorDefault
+                      .withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+          ),
+          onPressed: () async {
+            final selected = await showLanguageSheet(context);
+            if (selected != null) {
+              await LocaleController.instance.select(selected);
+            }
+          },
+        ),
       ),
     );
   }
@@ -223,67 +246,89 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _brandPanel(BuildContext context, FluentThemeData theme, AppLocalizations l10n) {
     final accent = theme.accentColor.normal;
     final muted = theme.resources.textFillColorSecondary;
-    Widget feature(IconData icon, String label) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 18, color: accent),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxHeight < 480;
+        Widget feature(IconData icon, String label) => Padding(
+              padding: EdgeInsets.only(bottom: compact ? 8 : 12),
+              child: Row(
+                mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+                children: [
+                  Container(
+                    width: compact ? 26 : 34,
+                    height: compact ? 26 : 34,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: compact ? 14 : 18, color: accent),
+                  ),
+                  SizedBox(width: compact ? 8 : 12),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: compact ? 12.5 : 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Text(
-                label,
-                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+            );
+        final features = [
+          (FluentIcons.chat, UiText.t(context, 'Chat')),
+          (FluentIcons.map_pin, UiText.t(context, 'Peta')),
+          (FluentIcons.shop, UiText.t(context, 'Bisnis')),
+          (FluentIcons.receipt_processing, UiText.t(context, 'Order')),
+        ];
+        return Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                accent.withValues(alpha: 0.16),
+                Colors.transparent,
+              ],
+            ),
+          ),
+          padding: EdgeInsets.all(compact ? 18 : 40),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ByderrLogo(height: compact ? 42 : 58),
+                  SizedBox(height: compact ? 8 : 18),
+                  Text(
+                    l10n.tagline,
+                    style: TextStyle(
+                      fontSize: compact ? 13 : 15.5,
+                      height: 1.4,
+                      color: muted,
+                    ),
+                  ),
+                  SizedBox(height: compact ? 10 : 24),
+                  if (compact)
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 4,
+                      children: [
+                        for (final item in features) feature(item.$1, item.$2),
+                      ],
+                    )
+                  else
+                    for (final item in features) feature(item.$1, item.$2),
+                  SizedBox(height: compact ? 8 : 24),
+                  _footer(context, start: true),
+                ],
               ),
-            ],
+            ),
           ),
         );
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accent.withValues(alpha: 0.16),
-            Colors.transparent,
-          ],
-        ),
-      ),
-      padding: const EdgeInsets.all(48),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const ByderrLogo(height: 60),
-              const SizedBox(height: 20),
-              Text(
-                l10n.tagline,
-                style: TextStyle(
-                  fontSize: 16,
-                  height: 1.5,
-                  color: muted,
-                ),
-              ),
-              const SizedBox(height: 28),
-              feature(FluentIcons.chat, UiText.t(context, 'Chat')),
-              feature(FluentIcons.map_pin, UiText.t(context, 'Peta')),
-              feature(FluentIcons.shop, UiText.t(context, 'Bisnis')),
-              feature(FluentIcons.receipt_processing, UiText.t(context, 'Order')),
-              const SizedBox(height: 30),
-              _footer(context, start: true),
-            ],
-          ),
-        ),
-      ),
+      },
     );
   }
 
@@ -310,8 +355,8 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Stack(
           children: [
             PositionedDirectional(
-              top: 2,
-              end: 4,
+              top: 6,
+              end: 10,
               child: _languageButton(context),
             ),
             LayoutBuilder(
@@ -445,7 +490,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             ),
           ],
-          const SizedBox(height: 24),
+          SizedBox(height: wide ? 4 : 24),
           _fieldLabel(context, l10n.email),
           TextFormBox(
             controller: _email,
@@ -461,7 +506,7 @@ class _LoginScreenState extends State<LoginScreen> {
               return null;
             },
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: wide ? 8 : 14),
           _fieldLabel(context, l10n.password),
           TextFormBox(
             controller: _password,
@@ -514,47 +559,100 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
           Align(
             alignment: Alignment.centerRight,
+            child: SizedBox(
+              height: 32,
+              child: Button(
+                onPressed: _busy
+                    ? null
+                    : () => Navigator.of(context).push(
+                          FluentPageRoute<void>(
+                            builder: (_) => ForgotPasswordScreen(
+                              initialEmail: _email.text.trim(),
+                            ),
+                          ),
+                        ),
+                style: ButtonStyle(
+                  backgroundColor:
+                      const WidgetStatePropertyAll(Colors.transparent),
+                  foregroundColor: WidgetStatePropertyAll(
+                    theme.accentColor.normal,
+                  ),
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 6),
+                  ),
+                  shape: WidgetStatePropertyAll(
+                    RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                      side: BorderSide.none,
+                    ),
+                  ),
+                ),
+                child: Text(
+                  l10n.forgotPassword,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            InlineMessage(_error!, isError: true),
+          ],
+          SizedBox(height: wide ? 8 : 14),
+          SizedBox(
+            height: 44,
+            child: FilledButton(
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: ProgressRing(strokeWidth: 2),
+                    )
+                  : Text(l10n.signIn),
+            ),
+          ),
+          SizedBox(height: wide ? 6 : 10),
+          SizedBox(
+            height: 40,
             child: Button(
               onPressed: _busy
                   ? null
                   : () => Navigator.of(context).push(
                         FluentPageRoute<void>(
-                          builder: (_) => ForgotPasswordScreen(
-                            initialEmail: _email.text.trim(),
-                          ),
+                          builder: (_) => const RegisterScreen(),
                         ),
                       ),
-              child: Text(l10n.forgotPassword),
+              style: ButtonStyle(
+                backgroundColor:
+                    const WidgetStatePropertyAll(Colors.transparent),
+                foregroundColor: WidgetStatePropertyAll(
+                  theme.accentColor.normal,
+                ),
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 8),
+                ),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    side: BorderSide.none,
+                  ),
+                ),
+              ),
+              child: Text(
+                l10n.noAccountRegister,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            InlineMessage(_error!, isError: true),
-          ],
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: ProgressRing(strokeWidth: 2),
-                  )
-                : Text(l10n.signIn),
-          ),
-          const SizedBox(height: 12),
-          Button(
-            onPressed: _busy
-                ? null
-                : () => Navigator.of(context).push(
-                      FluentPageRoute<void>(
-                        builder: (_) => const RegisterScreen(),
-                      ),
-                    ),
-            child: Text(l10n.noAccountRegister),
-          ),
           if (!wide) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             _footer(context),
           ],
         ],
@@ -574,13 +672,14 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Stack(
           children: [
             PositionedDirectional(
-              top: 2,
-              end: 4,
+              top: 6,
+              end: 10,
               child: _languageButton(context),
             ),
             LayoutBuilder(
               builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 900;
+                final wide = constraints.maxWidth >= 640 &&
+                    constraints.maxWidth > constraints.maxHeight;
                 final form = _buildForm(
                   context,
                   auth,
@@ -606,12 +705,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     Expanded(
                       child: Center(
                         child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(32),
+                          padding: const EdgeInsets.fromLTRB(16, 52, 16, 8),
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 440),
                             child: Container(
                               padding:
-                                  const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                                  const EdgeInsets.fromLTRB(16, 14, 16, 12),
                               decoration: BoxDecoration(
                                 color: theme.cardColor,
                                 borderRadius: BorderRadius.circular(8),
