@@ -3383,34 +3383,76 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       ));
     if (radius == null || !mounted) return;
     final progress = ValueNotifier<(int, int)>((0, 0));
-    if (mounted) {
-      showAppDialog(context: context, barrierDismissible: false, builder: (dialogContext) => PopScope(
-          canPop: false,
-          child: AppAlertDialog(title: Text(UiText.t(dialogContext, 'Unduh peta offline')), content: ValueListenableBuilder<(int, int)>(
-              valueListenable: progress,
-              builder: (context, value, _) {
-                final total = value.$2;
-                final ratio = total > 0 ? value.$1 / total : null;
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      total > 0
-                          ? UiText.t(context, 'Mengunduh peta… {0}%', [
-                              '${(ratio! * 100).round()}',
-                            ])
-                          : UiText.t(context, 'Menyiapkan peta…'),
-                      style: const TextStyle(fontSize: 12.5),
+    final cancelled = ValueNotifier<bool>(false);
+    var finished = false;
+    BuildContext? dialogContext;
+    final dialogFuture = showAppDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dctx) {
+        dialogContext = dctx;
+        return AppAlertDialog(
+          title: Text(UiText.t(dctx, 'Unduh peta offline')),
+          content: ValueListenableBuilder<(int, int)>(
+            valueListenable: progress,
+            builder: (context, value, _) {
+              final total = value.$2;
+              final ratio = total > 0 ? value.$1 / total : null;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    total > 0
+                        ? UiText.t(context, 'Mengunduh peta… {0}%', [
+                            '${(ratio! * 100).round()}',
+                          ])
+                        : UiText.t(context, 'Menyiapkan peta…'),
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 10),
+                  ProgressBar(
+                    value: ratio == null
+                        ? null
+                        : (ratio.clamp(0.0, 1.0) * 100),
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: SizedBox(
+                      height: 30,
+                      child: Button(
+                        onPressed: () {
+                          cancelled.value = true;
+                          Navigator.of(dctx).pop();
+                        },
+                        style: ButtonStyle(
+                          padding: const WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          shape: WidgetStatePropertyAll(
+                            RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          UiText.t(dctx, 'Batal'),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    ProgressBar(value: ratio == null ? null : (ratio.clamp(0.0, 1.0) * 100)),
-                  ],
-                );
-              },
-            )),
-        ));
-    }
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
+    dialogFuture.whenComplete(() {
+      if (!finished) cancelled.value = true;
+    });
     var count = 0;
     try {
       count = await OfflineTileCache.prefetchArea(
@@ -3418,11 +3460,19 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         lng: center.longitude,
         radiusKm: radius,
         onProgress: (done, total) => progress.value = (done, total),
+        isCancelled: () => cancelled.value,
       );
     } catch (_) {}
-    if (mounted) Navigator.of(context, rootNavigator: true).maybePop();
-    progress.dispose();
-    if (!mounted) return;
+    finished = true;
+    final wasCancelled = cancelled.value;
+    if (mounted && !wasCancelled && dialogContext != null) {
+      try {
+        Navigator.of(dialogContext!, rootNavigator: true).pop();
+      } catch (_) {}
+    }
+    // Keep the notifiers alive until the dialog route has finished its
+    // closing animation; disposing here caused "used after dispose" crashes.
+    if (!mounted || wasCancelled) return;
     showAppToast(context, count > 0
               ? UiText.t(context, 'Peta offline tersimpan ({0} tile).', [
                   '$count',

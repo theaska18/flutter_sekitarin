@@ -118,6 +118,7 @@ class OfflineTileCache {
     required double lng,
     required double radiusKm,
     void Function(int done, int total)? onProgress,
+    bool Function()? isCancelled,
   }) async {
     final zooms = radiusKm <= 1.5
         ? const [12, 13, 14, 15, 16, 17]
@@ -157,7 +158,8 @@ class OfflineTileCache {
     const concurrency = 6;
     var cursor = 0;
     Future<void> worker() async {
-      while (cursor < selected.length) {
+      while (cursor < selected.length &&
+          !(isCancelled?.call() ?? false)) {
         final index = cursor++;
         final (z, x, y) = selected[index];
         final (url, fallback) = tileUrlsFor(z, x, y);
@@ -169,13 +171,14 @@ class OfflineTileCache {
             await readOrFetch(fallback);
           }
         }
+        if (isCancelled?.call() ?? false) break;
         done++;
         onProgress?.call(done, selected.length);
       }
     }
 
     await Future.wait([for (var i = 0; i < concurrency; i++) worker()]);
-    return selected.length;
+    return done;
   }
 
   static String _subdomain(int x, int y) => ((x + y) % 4).toString();
