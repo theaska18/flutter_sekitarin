@@ -323,55 +323,170 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showAppSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 20),
-        child: Column(
+      builder: (sheetContext) {
+        final l10n = AppLocalizations.of(sheetContext);
+        final theme = FluentTheme.of(sheetContext);
+        final muted = theme.resources.textFillColorSecondary;
+        final accent = theme.accentColor.normal;
+        final cardColor = Color.alphaBlend(
+          theme.cardColor,
+          theme.resources.solidBackgroundFillColorBase,
+        );
+        final borderColor = theme.resources.dividerStrokeColorDefault;
+        final version =
+            '${l10n.appName} · v${UpdateService.instance.installedVersion} '
+            '(build ${UpdateService.instance.installedBuild})';
+        return Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 14),
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                UiText.t(sheetContext, 'Tentang aplikasi'),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
+              Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 6),
+                child: Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: borderColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                'ByDerr Beta · v${UpdateService.instance.installedVersion} '
-                '(build ${UpdateService.instance.installedBuild})',
-                style: const TextStyle(fontSize: 12),
-              ),
-              const SizedBox(height: 10),
-              const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(FluentIcons.shield),
-                title: Text(UiText.t(sheetContext, 'Kebijakan privasi')),
-                onPressed: () => launchUrl(
-                  Uri.parse(AppConfig.privacyUrl),
-                  mode: LaunchMode.externalApplication,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.asset(
+                        'assets/brand/app_icon.png',
+                        width: 34,
+                        height: 34,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            UiText.t(sheetContext, 'Tentang aplikasi'),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            version,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11, color: muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(FluentIcons.document),
-                title: Text(UiText.t(sheetContext, 'Syarat & Ketentuan')),
-                onPressed: () => launchUrl(
-                  Uri.parse(AppConfig.termsUrl),
-                  mode: LaunchMode.externalApplication,
+              Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: borderColor),
                 ),
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(FluentIcons.help),
-                title: Text(UiText.t(sheetContext, 'Bantuan')),
-                subtitle: const Text('support@byderr.com'),
-                onPressed: _contactSupport,
+                child: Column(
+                  children: [
+                    ListTile(
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 10),
+                      leading: Icon(
+                        FluentIcons.shield,
+                        size: 18,
+                        color: accent,
+                      ),
+                      title: Text(
+                        UiText.t(sheetContext, 'Kebijakan privasi'),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      trailing: Icon(
+                        FluentIcons.open_in_new_window,
+                        size: 14,
+                        color: muted,
+                      ),
+                      onPressed: () => launchUrl(
+                        Uri.parse(AppConfig.privacyUrl),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 10),
+                      leading: Icon(
+                        FluentIcons.document,
+                        size: 18,
+                        color: accent,
+                      ),
+                      title: Text(
+                        UiText.t(sheetContext, 'Syarat & Ketentuan'),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      trailing: Icon(
+                        FluentIcons.open_in_new_window,
+                        size: 14,
+                        color: muted,
+                      ),
+                      onPressed: () => launchUrl(
+                        Uri.parse(AppConfig.termsUrl),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 10),
+                      leading: Icon(
+                        FluentIcons.help,
+                        size: 18,
+                        color: accent,
+                      ),
+                      title: Text(
+                        UiText.t(sheetContext, 'Bantuan'),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'support@byderr.com',
+                        style: TextStyle(fontSize: 10.5, color: muted),
+                      ),
+                      trailing: Icon(
+                        FluentIcons.chevron_right,
+                        size: 16,
+                        color: muted,
+                      ),
+                      onPressed: _contactSupport,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-      ),
+        );
+      },
     );
   }
 
