@@ -91,6 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
         totp: _totpRequired ? _totp.text : null,
       );
     } on ApiException catch (error) {
+      if (!mounted) return;
       setState(() {
         if (error.code == 'totp_required') {
           _totpRequired = true;

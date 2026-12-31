@@ -100,13 +100,14 @@ class AppBar extends StatelessWidget implements PreferredSizeWidget {
     final theme = FluentTheme.of(context);
     final fg = foregroundColor ?? theme.resources.textFillColorPrimary;
     final bg = backgroundColor ?? theme.micaBackgroundColor.withValues(alpha: 0.94);
+    final navigator = leading == null ? Navigator.maybeOf(context) : null;
     final effectiveLeading = leading ??
-        (Navigator.of(context).canPop()
+        (navigator != null && navigator.canPop()
             ? Tooltip(
                 message: FluentLocalizations.of(context).backButtonTooltip,
                 child: IconButton(
                   icon: const Icon(FluentIcons.back, size: 18),
-                  onPressed: () => Navigator.of(context).maybePop(),
+                  onPressed: () => navigator.maybePop(),
                 ),
               )
             : null);
