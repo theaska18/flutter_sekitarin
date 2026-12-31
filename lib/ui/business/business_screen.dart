@@ -4939,7 +4939,11 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
     final id = order['conversation_id'];
     if (id is! int) return;
     try {
-      final data = await context.read<AuthStore>().api.get('conversations/$id');
+      final driverAccountId = order['driver_account_id'];
+      final data = await context.read<AuthStore>().api.get(
+            'conversations/$id',
+            accountId: driverAccountId is int ? '$driverAccountId' : null,
+          );
       final conversation = data is Map && data['conversation'] is Map
           ? Map<String, dynamic>.from(data['conversation'] as Map)
           : null;
@@ -4951,7 +4955,9 @@ class _BusinessChatOrdersState extends State<_BusinessChatOrders>
         );
         if (mounted) _load();
       }
-    } catch (_) {}
+    } catch (error) {
+      if (mounted) showErrorSnack(context, error);
+    }
   }
 
   Widget _filterChips() {
