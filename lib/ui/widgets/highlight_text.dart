@@ -16,6 +16,7 @@ class HighlightText extends StatelessWidget {
     this.maxLines,
     this.overflow = TextOverflow.clip,
     this.textAlign,
+    this.mentionStyle,
   });
 
   final String text;
@@ -28,33 +29,65 @@ class HighlightText extends StatelessWidget {
   final TextOverflow overflow;
   final TextAlign? textAlign;
 
+  /// Optional style for @handle / @all mentions in chat bubbles.
+  final TextStyle? mentionStyle;
+
   static List<InlineSpan> spans(
     String text,
     String query, {
     TextStyle? highlightStyle,
+    TextStyle? mentionStyle,
   }) {
+    if (mentionStyle != null) {
+      final mentionRe = RegExp(r'(?<![A-Za-z0-9._-])@[A-Za-z0-9._-]+');
+      final result = <InlineSpan>[];
+      var index = 0;
+      for (final match in mentionRe.allMatches(text)) {
+        if (match.start > index) {
+          result.addAll(
+            spans(
+              text.substring(index, match.start),
+              query,
+              highlightStyle: highlightStyle,
+            ),
+          );
+        }
+        result.add(TextSpan(text: match.group(0), style: mentionStyle));
+        index = match.end;
+      }
+      if (index < text.length) {
+        result.addAll(
+          spans(
+            text.substring(index),
+            query,
+            highlightStyle: highlightStyle,
+          ),
+        );
+      }
+      return result.isEmpty ? [TextSpan(text: text)] : result;
+    }
     final needle = query.trim();
     if (needle.isEmpty) return [TextSpan(text: text)];
     final lowerText = text.toLowerCase();
     final lowerNeedle = needle.toLowerCase();
-    final spans = <InlineSpan>[];
+    final out = <InlineSpan>[];
     var index = 0;
     while (index < text.length) {
       final found = lowerText.indexOf(lowerNeedle, index);
       if (found < 0) {
-        spans.add(TextSpan(text: text.substring(index)));
+        out.add(TextSpan(text: text.substring(index)));
         break;
       }
       if (found > index) {
-        spans.add(TextSpan(text: text.substring(index, found)));
+        out.add(TextSpan(text: text.substring(index, found)));
       }
-      spans.add(TextSpan(
+      out.add(TextSpan(
         text: text.substring(found, found + needle.length),
         style: highlightStyle,
       ));
       index = found + needle.length;
     }
-    return spans.isEmpty ? [TextSpan(text: text)] : spans;
+    return out.isEmpty ? [TextSpan(text: text)] : out;
   }
 
   @override
@@ -69,7 +102,12 @@ class HighlightText extends StatelessWidget {
     return Text.rich(
       TextSpan(
         text: '',
-        children: spans(text, query ?? '', highlightStyle: highlight),
+        children: spans(
+          text,
+          query ?? '',
+          highlightStyle: highlight,
+          mentionStyle: mentionStyle,
+        ),
       ),
       style: style,
       maxLines: maxLines,

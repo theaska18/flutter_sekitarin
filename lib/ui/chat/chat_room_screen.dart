@@ -8861,6 +8861,17 @@ class _MessageBubble extends StatelessWidget {
             ? scheme.onPrimaryContainer.withValues(alpha: 0.7)
             : const Color(0xB3FFFFFF))
         : scheme.onSurfaceVariant;
+    final mentionStyle = mine
+        ? TextStyle(
+            fontWeight: FontWeight.w800,
+            color: bubbleTextColor,
+            backgroundColor: bubbleTextColor.withValues(alpha: 0.18),
+          )
+        : TextStyle(
+            fontWeight: FontWeight.w800,
+            color: scheme.primary,
+            backgroundColor: scheme.primary.withValues(alpha: 0.10),
+          );
     final deleted = message['deleted_at'] != null;
     final type = '${message['type'] ?? 'text'}';
     final mediaId = message['media_id'];
@@ -9217,6 +9228,7 @@ class _MessageBubble extends StatelessWidget {
                       child: HighlightText(
                         segment.text.trim(),
                         query: searchQuery ?? '',
+                        mentionStyle: mentionStyle,
                         style: TextStyle(
                           color: bubbleTextColor,
                           fontSize: 14.5,
@@ -9237,6 +9249,7 @@ class _MessageBubble extends StatelessWidget {
             final textContent = HighlightText(
               effective,
               query: searchQuery ?? '',
+              mentionStyle: mentionStyle,
               style: TextStyle(
                 color: bubbleTextColor,
                 fontSize: 14.5,
