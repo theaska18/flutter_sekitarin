@@ -10,7 +10,6 @@ import 'package:fluent_ui/fluent_ui.dart';
 import '../widgets/fluent/app_scaffold.dart';
 import '../widgets/fluent/app_dialogs.dart';
 import '../widgets/fluent/app_messenger.dart';
-import '../theme.dart';
 
 /// Lists the accounts the signed-in user blocked, with an unblock action.
 ///
@@ -107,136 +106,267 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
     }
   }
 
+  Widget _row(BuildContext context, Map<String, dynamic> account, String? token) {
+    final theme = FluentTheme.of(context);
+    final type = account['type_code'] as String?;
+    final panel = Color.alphaBlend(theme.cardColor, theme.micaBackgroundColor);
+    final primary = theme.accentColor.defaultBrushFor(theme.brightness);
+    return Container(
+      height: 46,
+      padding: const EdgeInsetsDirectional.only(start: 8, end: 8),
+      child: Row(
+        children: [
+          AccountTypeAvatar(
+            account: account,
+            radius: 17,
+            token: token,
+            showStatusDot: false,
+            backgroundColor:
+                Color.alphaBlend(typeColor(context, type).withValues(alpha: 0.16), panel),
+            foregroundColor: typeColor(context, type),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${account['display_name'] ?? account['handle'] ?? ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  '@${account['handle'] ?? ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: theme.resources.textFillColorSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            height: 32,
+            child: Button(
+              onPressed: () => _unblock(account),
+              style: ButtonStyle(
+                backgroundColor: WidgetStatePropertyAll(
+                  Color.alphaBlend(
+                    primary.withValues(alpha: 0.12),
+                    panel,
+                  ),
+                ),
+                foregroundColor: WidgetStatePropertyAll(primary),
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 10),
+                ),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                ),
+              ),
+              child: _btnChild(
+                const Icon(FluentIcons.unlock, size: 14),
+                Text(
+                  UiText.t(context, 'Buka blokir'),
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _listPanel(BuildContext context, String? token) {
+    final theme = FluentTheme.of(context);
+    final panel = Color.alphaBlend(theme.cardColor, theme.micaBackgroundColor);
+    final outline = theme.resources.dividerStrokeColorDefault;
+    final children = <Widget>[];
+    for (var i = 0; i < _rows.length; i++) {
+      if (i > 0) {
+        children.add(Divider(
+          size: 1,
+          style: DividerThemeData(
+            thickness: 0.5,
+            decoration: BoxDecoration(color: outline),
+          ),
+        ));
+      }
+      children.add(_row(context, _rows[i], token));
+    }
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: Container(
+            decoration: BoxDecoration(
+              color: panel,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: outline),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(mainAxisSize: MainAxisSize.min, children: children),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyState(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Color.alphaBlend(
+                  theme.resources.controlFillColorDefault,
+                  theme.micaBackgroundColor,
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(FluentIcons.blocked, size: 24, color: muted),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              UiText.t(context, 'Belum ada kontak yang diblokir'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              UiText.t(
+                context,
+                'Akun yang Anda blokir akan tampil di sini.',
+              ),
+              style: TextStyle(fontSize: 12, color: muted),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _errorState(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              FluentIcons.cloud,
+              size: 38,
+              color: theme.resources.textFillColorSecondary,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 32,
+              child: FilledButton(
+                onPressed: () {
+                  setState(() {
+                    _loading = true;
+                    _error = null;
+                  });
+                  _load();
+                },
+                style: ButtonStyle(
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  shape: WidgetStatePropertyAll(
+                    RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                ),
+                child: Text(
+                  UiText.t(context, 'Coba lagi'),
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scheme = _schemeOf(context);
+    final theme = FluentTheme.of(context);
     final token = context.read<AuthStore>().api.accessToken;
-    return AppScaffold(appBar: AppBar(leading: Tooltip(
+    return AppScaffold(
+      backgroundColor: theme.micaBackgroundColor,
+      appBar: AppBar(
+        leading: Tooltip(
           message: backButtonTooltip(context),
           child: IconButton(
             icon: const Icon(FluentIcons.back),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
-        ), title: Row(
+        ),
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(FluentIcons.blocked, size: 20),
-            const SizedBox(width: 8),
-            Text('${UiText.t(context, 'Kontak diblokir')} (${_rows.length})'),
+            const Icon(FluentIcons.blocked, size: 18),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                '${UiText.t(context, 'Kontak diblokir')} (${_rows.length})',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
-        )), body: _FluentRefresh(onRefresh: _load, child: _loading
+        ),
+      ),
+      body: _FluentRefresh(
+        onRefresh: _load,
+        child: _loading
             ? const Center(child: ProgressRing())
             : _error != null
-                ? ListView(
-                    children: [
-                      const SizedBox(height: 140),
-                      Center(child: Text(_error!)),
-                    ],
-                  )
+                ? _errorState(context)
                 : _rows.isEmpty
-                    ? ListView(
-                        children: [
-                          const SizedBox(height: 120),
-                          Icon(
-                            FluentIcons.blocked,
-                            size: 48,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(height: 12),
-                          Center(
-                            child: Text(
-                              UiText.t(context, 'Belum ada kontak yang diblokir'),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Center(
-                            child: Text(
-                              UiText.t(
-                                context,
-                                'Akun yang Anda blokir akan tampil di sini.',
-                              ),
-                              style: const TextStyle(fontSize: 12),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ],
-                      )
-                    : ListView.separated(
+                    ? _emptyState(context)
+                    : ListView(
                         padding: EdgeInsets.zero,
-                        itemCount: _rows.length,
-                        separatorBuilder: (_, __) =>
-                            const Divider(size: 1, style: DividerThemeData(thickness: 0.5)),
-                        itemBuilder: (context, index) {
-                          final account = _rows[index];
-                          final type = account['type_code'] as String?;
-                          return ListTile(contentPadding:
-                                const EdgeInsets.only(left: 10, right: 2), leading: AccountTypeAvatar(
-                              account: account,
-                              radius: 20,
-                              token: token,
-                              showStatusDot: false,
-                              backgroundColor:
-                                  typeColor(context, type).withValues(alpha: 0.15),
-                              foregroundColor: typeColor(context, type),
-                            ), title: Text(
-                              '${account['display_name'] ?? account['handle'] ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
-                            ), subtitle: Text(
-                              '@${account['handle'] ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ), trailing: Button(style: _buttonStyle(
-                                minimumSize: const Size(0, 44),
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 10),
-                              ), onPressed: () => _unblock(account), child: _btnChild(const Icon(FluentIcons.unlock, size: 18), Text(UiText.t(context, 'Buka blokir')))));
-                        },
-                      )));
+                        children: [_listPanel(context, token)],
+                      ),
+      ),
+    );
   }
 }
-
-class _Cs {
-  _Cs(BuildContext context) : _t = FluentTheme.of(context) {
-    _p = context.sekitar;
-  }
-  final FluentThemeData _t;
-  late final SekitarColors _p;
-  Color get primary => _t.accentColor.normal;
-  Color get onPrimary => _t.accentColor.basedOnLuminance();
-  Color get primaryContainer => _t.accentColor.normal.withValues(alpha: 0.16);
-  Color get onPrimaryContainer => _t.resources.textFillColorPrimary;
-  Color get secondary => _t.accentColor.normal;
-  Color get secondaryContainer => _t.accentColor.normal.withValues(alpha: 0.12);
-  Color get onSecondaryContainer => _t.resources.textFillColorPrimary;
-  Color get tertiary => _p.accent;
-  Color get tertiaryContainer => _p.accent.withValues(alpha: 0.14);
-  Color get onTertiaryContainer => _t.resources.textFillColorPrimary;
-  Color get surface => _t.micaBackgroundColor;
-  Color get onSurface => _t.resources.textFillColorPrimary;
-  Color get onSurfaceVariant => _t.resources.textFillColorSecondary;
-  Color get surfaceContainer => _t.cardColor;
-  Color get surfaceContainerLow => _t.resources.cardBackgroundFillColorSecondary;
-  Color get surfaceContainerHigh => _t.resources.cardBackgroundFillColorDefault;
-  Color get surfaceContainerHighest => _t.resources.controlFillColorSecondary;
-  Color get outline => _t.resources.controlStrokeColorDefault;
-  Color get outlineVariant => _t.resources.dividerStrokeColorDefault;
-  Color get error => _p.danger;
-  Color get onError => Colors.white;
-  Color get errorContainer => _p.dangerContainer;
-  Color get onErrorContainer => _p.onDangerContainer;
-  Color get shadow => _t.shadowColor;
-  Color get inverseSurface => _t.brightness == Brightness.dark ? const Color(0xFFE8E8E8) : const Color(0xFF2B2B2B);
-  Color get onInverseSurface => _t.brightness == Brightness.dark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
-}
-
-_Cs _schemeOf(BuildContext context) => _Cs(context);
-
 
 ButtonStyle _buttonStyle({
   Size? minimumSize, EdgeInsetsGeometry? padding,
