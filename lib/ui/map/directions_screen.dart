@@ -2002,46 +2002,6 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     return DateFormat('HH:mm').format(arrival);
   }
 
-  Widget _trafficBadge(BuildContext context, _Cs scheme) {
-    final level = _liveTrafficLevel ?? trafficLevel();
-    final label = level == 2
-        ? UiText.t(context, 'Padat')
-        : level == 1
-            ? UiText.t(context, 'Ramai')
-            : UiText.t(context, 'Lancar');
-    final color = level == 2
-        ? context.sekitar.danger
-        : level == 1
-            ? context.sekitar.warningStrong
-            : context.sekitar.success;
-    final sourceLabel = _liveTraffic
-        ? UiText.t(context, 'Data lalu lintas live')
-        : UiText.t(context, 'Perkiraan jam sibuk');
-    return Tooltip(message: sourceLabel, child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withValues(alpha: 0.4)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(FluentIcons.warning, size: 12, color: color),
-            const SizedBox(width: 4),
-            Text(
-              '${UiText.t(context, 'Lalu lintas')}: $label${_liveTraffic ? ' · ${UiText.t(context, 'live')}' : ''}',
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ));
-  }
-
   String get _etaLabel {
     if (_seconds <= 0) return '—';
     final minutes = (_seconds / 60).round();
@@ -2370,337 +2330,300 @@ class _DirectionsScreenState extends State<DirectionsScreen>
           ),
           if (!_pip)
             Positioned(
-              left: 12,
-              right: 12,
-              top: MediaQuery.of(context).padding.top + 8,
+              left: 10,
+              right: 10,
+              top: MediaQuery.of(context).padding.top + 6,
               child: Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: landscape ? 460 : 560,
+                    maxWidth: landscape ? 560 : 560,
                   ),
                   child: _Surface(
-                    elevation: landscape ? 2 : 3,
+                    elevation: 3,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                       side: BorderSide(
-                        color: scheme.outlineVariant.withValues(alpha: 0.55),
-                        width: 0.7,
+                        color: scheme.outlineVariant.withValues(alpha: 0.7),
+                        width: 0.8,
                       ),
                     ),
                     color: scheme.surface,
                     child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    10,
-                    8,
-                    10,
-                    landscape ? 8 : 10,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                      padding: EdgeInsets.fromLTRB(
+                        8,
+                        landscape ? 6 : 7,
+                        8,
+                        landscape ? 6 : 8,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _iconBtn(tooltip: UiText.t(context, 'Kembali'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                width: 40, height: 40), padding: EdgeInsets.zero, iconSize: 19, onPressed: () => Navigator.of(context).pop(), icon: const Icon(FluentIcons.back)),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _currentTarget.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15,
-                                    color: scheme.onSurface,
-                                  ),
-                                ),
-                                Text(
-                                  _navigating
-                                      ? UiText.t(context, 'Navigasi aktif')
-                                      : UiText.t(context, 'Rute siap'),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: _navigating
-                                        ? context.sekitar.success
-                                        : scheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                if (widget.nextTarget != null &&
-                                    !_switchedToNext)
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          UiText.t(
-                                            context,
-                                            'Lanjut ke {0} setelah tiba',
-                                            [widget.nextTarget!.name],
-                                          ),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
+                          Row(
+                            children: [
+                              _iconBtn(
+                                tooltip: UiText.t(context, 'Kembali'),
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints.tightFor(
+                                    width: 38, height: 38),
+                                padding: EdgeInsets.zero,
+                                iconSize: 18,
+                                onPressed: () => Navigator.of(context).pop(),
+                                icon: const Icon(FluentIcons.back),
+                              ),
+                              const SizedBox(width: 2),
+                              Expanded(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _currentTarget.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14.5,
+                                        height: 1.15,
+                                        color: scheme.onSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 1),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          _navigating
+                                              ? UiText.t(
+                                                  context, 'Navigasi aktif')
+                                              : UiText.t(context, 'Rute siap'),
                                           style: TextStyle(
                                             fontSize: 10.5,
-                                            height: 1.25,
-                                            color: scheme.onSurfaceVariant,
+                                            color: _navigating
+                                                ? context.sekitar.success
+                                                : scheme.primary,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                              ],
-                            ),
-                          ),
-                          if (_routeChoices.length > 1)
-                            _iconBtn(tooltip: UiText.t(context, 'Rute alternatif'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                  width: 40, height: 40), padding: EdgeInsets.zero, iconSize: 19, onPressed: _showRouteChoices, icon: const Icon(FluentIcons.branch_fork)),
-                          if (_navigating)
-                            _iconBtn(tooltip: UiText.t(context, 'Suara'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                  width: 40, height: 40), padding: EdgeInsets.zero, iconSize: 19, onPressed: () {
-                                setState(() => _voiceOn = !_voiceOn);
-                                if (!_voiceOn) _tts.stop();
-                              }, icon: Icon(
-                                _voiceOn
-                                    ? FluentIcons.volume3
-                                    : FluentIcons.volume_disabled,
-                              )),
-                          if (!_navigating)
-                            Tooltip(
-                              message: UiText.t(context, 'Opsi rute'),
-                              child: ToggleButton(
-                                checked: _avoidTolls,
-                                onChanged: (value) async {
-                                  setState(() => _avoidTolls = value);
-                                  await _refetchRoute();
-                                  if (!mounted || !value) return;
-                                  final fallbackRoute = _route.length == 2;
-                                  if (fallbackRoute) {
-                                    setState(() => _avoidTolls = false);
-                                    showErrorSnack(
-                                      context,
-                                      UiText.t(context,
-                                          'Rute tanpa tol tidak tersedia. Memakai rute biasa.'),
-                                    );
-                                    await _refetchRoute();
-                                  }
-                                },
-                                child: const Icon(FluentIcons.filter_settings, size: 21),
-                              ),
-                            ),
-                          if (!_navigating && _steps.isNotEmpty)
-                            _iconBtn(tooltip: UiText.t(context, 'Langkah rute'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                  width: 40, height: 40), padding: EdgeInsets.zero, iconSize: 19, onPressed: _showStepsSheet, icon: const Icon(FluentIcons.list)),
-                          _iconBtn(tooltip: UiText.t(context, 'Fokus rute'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
-                                width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: _recenter, icon: const Icon(FluentIcons.focus)),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Container(
-                            width: 10,
-                            height: 10,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF1A73E8),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            UiText.t(context, 'Titik awal'),
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            child: Icon(
-                              FluentIcons.chevron_right,
-                              size: 10,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          SizedBox(
-                            width: 10,
-                            height: 13,
-                            child: CustomPaint(
-                              painter: _GMapDestinationPinPainter(),
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              '${UiText.t(context, 'Tujuan')}: ${_currentTarget.name}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          _metric(
-                            UiText.t(context, 'Jarak'),
-                            _distanceLabel,
-                            scheme.primary,
-                          ),
-                          const SizedBox(width: 18),
-                          _metric(
-                            UiText.t(context, 'Perkiraan'),
-                            _etaLabel,
-                            scheme.primary,
-                          ),
-                          const SizedBox(width: 18),
-                          _metric(
-                            UiText.t(context, 'Tiba'),
-                            _arrivalLabel,
-                            scheme.primary,
-                          ),
-                          const Spacer(),
-                          if (_loading || _routing)
-                            const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: ProgressRing(strokeWidth: 2),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          _trafficBadge(context, scheme),
-                          const SizedBox(width: 8),
-                          Text(
-                            UiText.t(context, 'Mampir'),
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: SizedBox(
-                              height: 30,
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 2,
-                                ),
-                                itemCount: _poiCategories.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(width: 2),
-                                itemBuilder: (context, index) {
-                                  final category = _poiCategories[index];
-                                  return Button(
-                                    onPressed: () => _openStopBy(
-                                      UiText.t(context, category.$1),
-                                      category.$2,
-                                      category.$3,
-                                    ),
-                                    style: _buttonStyle(
-                                      backgroundColor: Colors.transparent,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 3,
-                                      ),
-                                      shape: const StadiumBorder(),
-                                    ),
-                                    child: _btnChild(
-                                      Icon(
-                                        category.$2,
-                                        size: 14,
-                                        color: scheme.primary,
-                                      ),
-                                      Text(
-                                        UiText.t(context, category.$1),
-                                        style: const TextStyle(fontSize: 10.5),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (_stops.isNotEmpty)
-                        SizedBox(
-                          height: 30,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            children: [
-                              for (var i = 0; i < _stops.length; i++)
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                      end: 6),
-                                  child: _Surface(
-                                    color: context.sekitar.muted.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: Padding(
-                                      padding: const EdgeInsetsDirectional.only(start: 10, end: 2),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                      '${i + 1}. ${_stops[i].name}',
-                                      style: const TextStyle(fontSize: 10.5),
-                                    ),
-                                          _iconBtn(icon: const Icon(FluentIcons.cancel, size: 14), iconSize: 14, onPressed: () => _removeStop(i)),
+                                        if (!_navigating) ...[
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: _trafficDot(
+                                                context, scheme),
+                                          ),
                                         ],
-                                      ),
+                                        if (widget.nextTarget != null &&
+                                            !_switchedToNext) ...[
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: Text(
+                                              UiText.t(
+                                                context,
+                                                'Lanjut ke {0} setelah tiba',
+                                                [widget.nextTarget!.name],
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                color:
+                                                    scheme.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
+                                  ],
+                                ),
+                              ),
+                              if (_routeChoices.length > 1)
+                                _iconBtn(
+                                  tooltip:
+                                      UiText.t(context, 'Rute alternatif'),
+                                  visualDensity: VisualDensity.compact,
+                                  constraints: const BoxConstraints.tightFor(
+                                      width: 38, height: 38),
+                                  padding: EdgeInsets.zero,
+                                  iconSize: 18,
+                                  onPressed: _showRouteChoices,
+                                  icon: const Icon(FluentIcons.branch_fork),
+                                ),
+                              if (_navigating)
+                                _iconBtn(
+                                  tooltip: UiText.t(context, 'Suara'),
+                                  visualDensity: VisualDensity.compact,
+                                  constraints: const BoxConstraints.tightFor(
+                                      width: 38, height: 38),
+                                  padding: EdgeInsets.zero,
+                                  iconSize: 18,
+                                  onPressed: () {
+                                    setState(() => _voiceOn = !_voiceOn);
+                                    if (!_voiceOn) _tts.stop();
+                                  },
+                                  icon: Icon(
+                                    _voiceOn
+                                        ? FluentIcons.volume3
+                                        : FluentIcons.volume_disabled,
                                   ),
+                                ),
+                              if (!_navigating)
+                                Tooltip(
+                                  message: UiText.t(context, 'Opsi rute'),
+                                  child: ToggleButton(
+                                    checked: _avoidTolls,
+                                    onChanged: (value) async {
+                                      setState(() => _avoidTolls = value);
+                                      await _refetchRoute();
+                                      if (!mounted || !value) return;
+                                      final fallbackRoute = _route.length == 2;
+                                      if (fallbackRoute) {
+                                        setState(() => _avoidTolls = false);
+                                        showErrorSnack(
+                                          context,
+                                          UiText.t(
+                                              context,
+                                              'Rute tanpa tol tidak tersedia. Memakai rute biasa.'),
+                                        );
+                                        await _refetchRoute();
+                                      }
+                                    },
+                                    child: const Icon(
+                                        FluentIcons.filter_settings,
+                                        size: 19),
+                                  ),
+                                ),
+                              if (!_navigating && _steps.isNotEmpty)
+                                _iconBtn(
+                                  tooltip: UiText.t(context, 'Langkah rute'),
+                                  visualDensity: VisualDensity.compact,
+                                  constraints: const BoxConstraints.tightFor(
+                                      width: 38, height: 38),
+                                  padding: EdgeInsets.zero,
+                                  iconSize: 18,
+                                  onPressed: _showStepsSheet,
+                                  icon: const Icon(FluentIcons.list),
                                 ),
                             ],
                           ),
-                        ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          _error!,
-                          style: TextStyle(fontSize: 11, color: scheme.error),
-                        ),
-                      ],
-                      if (_fallback) ...[
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Icon(
-                              FluentIcons.warning,
-                              size: 14,
-                              color: context.sekitar.warningStrong,
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                UiText.t(
-                                  context,
-                                  'Rute perkiraan — OSRM tidak tersedia. Mencoba ulang…',
+                          const SizedBox(height: 4),
+                          _legendRow(context, scheme),
+                          const SizedBox(height: 4),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              _metric(
+                                UiText.t(context, 'Jarak'),
+                                _distanceLabel,
+                                scheme.primary,
+                              ),
+                              const SizedBox(width: 16),
+                              _metric(
+                                UiText.t(context, 'Perkiraan'),
+                                _etaLabel,
+                                scheme.primary,
+                              ),
+                              const SizedBox(width: 16),
+                              _metric(
+                                UiText.t(context, 'Tiba'),
+                                _arrivalLabel,
+                                scheme.primary,
+                              ),
+                              const Spacer(),
+                              if (_loading || _routing)
+                                const Padding(
+                                  padding: EdgeInsets.only(bottom: 8),
+                                  child: SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: ProgressRing(strokeWidth: 2),
+                                  ),
                                 ),
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: context.sekitar.warningStrong,
-                                ),
+                              _mampirButton(context, scheme),
+                            ],
+                          ),
+                          if (_stops.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            SizedBox(
+                              height: 28,
+                              child: ListView(
+                                scrollDirection: Axis.horizontal,
+                                children: [
+                                  for (var i = 0; i < _stops.length; i++)
+                                    Padding(
+                                      padding:
+                                          const EdgeInsetsDirectional.only(
+                                              end: 6),
+                                      child: _Surface(
+                                        color: context
+                                            .sekitar.muted
+                                            .withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(14),
+                                        child: Padding(
+                                          padding:
+                                              const EdgeInsetsDirectional.only(
+                                                  start: 10, end: 2),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                '${i + 1}. ${_stops[i].name}',
+                                                style: const TextStyle(
+                                                    fontSize: 10.5),
+                                              ),
+                                              _iconBtn(
+                                                icon: const Icon(
+                                                    FluentIcons.cancel,
+                                                    size: 14),
+                                                iconSize: 14,
+                                                onPressed: () =>
+                                                    _removeStop(i),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                           ],
-                        ),
-                      ],
-                    ],
+                          if (_error != null) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              _error!,
+                              style: TextStyle(
+                                  fontSize: 11, color: scheme.error),
+                            ),
+                          ],
+                          if (_fallback) ...[
+                            const SizedBox(height: 5),
+                            Row(
+                              children: [
+                                Icon(
+                                  FluentIcons.warning,
+                                  size: 14,
+                                  color: context.sekitar.warningStrong,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    UiText.t(
+                                      context,
+                                      'Rute perkiraan — OSRM tidak tersedia. Mencoba ulang…',
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: context.sekitar.warningStrong,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
-                )),
                 ),
               ),
             ),
@@ -2792,15 +2715,16 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             )
           else if (!_pip)
             Positioned(
-              left: 20,
-              right: 20,
-              bottom: 20 + bottomPad,
+              left: landscape ? null : 20,
+              right: landscape ? 16 : 20,
+              bottom: (landscape ? 16 : 16) + bottomPad,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: landscape ? 360 : 560),
+                  constraints:
+                      BoxConstraints(maxWidth: landscape ? 210 : 360),
                   child: SizedBox(
-                    width: double.infinity,
-                    height: landscape ? 42 : 44,
+                    width: landscape ? 210 : double.infinity,
+                    height: 42,
                     child: FilledButton(
                       onPressed: _loading ? null : _startNavigation,
                       style: _buttonStyle(
@@ -2809,7 +2733,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           vertical: 8,
                         ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                       child: _btnChild(
@@ -2917,6 +2841,199 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       ));
   }
 
+  Widget _trafficDot(BuildContext context, _Cs scheme) {
+    final level = _liveTrafficLevel ?? trafficLevel();
+    final label = level == 2
+        ? UiText.t(context, 'Padat')
+        : level == 1
+            ? UiText.t(context, 'Ramai')
+            : UiText.t(context, 'Lancar');
+    final color = level == 2
+        ? context.sekitar.danger
+        : level == 1
+            ? context.sekitar.warningStrong
+            : context.sekitar.success;
+    final full = '${UiText.t(context, 'Lalu lintas')}: $label'
+        '${_liveTraffic ? ' · ${UiText.t(context, 'live')}' : ''}';
+    final sourceLabel = _liveTraffic
+        ? UiText.t(context, 'Data lalu lintas live')
+        : UiText.t(context, 'Perkiraan jam sibuk');
+    return Tooltip(
+      message: '$full\n$sourceLabel',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _legendRow(BuildContext context, _Cs scheme) {
+    return Row(
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: const BoxDecoration(
+            color: Color(0xFF1A73E8),
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          UiText.t(context, 'Titik awal'),
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          child: Icon(
+            FluentIcons.chevron_right,
+            size: 10,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        SizedBox(
+          width: 9,
+          height: 12,
+          child: CustomPaint(
+            painter: _GMapDestinationPinPainter(),
+          ),
+        ),
+        const SizedBox(width: 5),
+        Expanded(
+          child: Text(
+            '${UiText.t(context, 'Tujuan')}: ${_currentTarget.name}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _mampirButton(BuildContext context, _Cs scheme) {
+    return Tooltip(
+      message: UiText.t(context, 'Mampir'),
+      child: Button(
+        onPressed: _showStopByCategories,
+        style: _buttonStyle(
+          backgroundColor: scheme.primary.withValues(alpha: 0.08),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: BorderSide(color: scheme.primary.withValues(alpha: 0.25)),
+          ),
+        ),
+        child: _btnChild(
+          Icon(FluentIcons.flag, size: 13, color: scheme.primary),
+          Text(
+            UiText.t(context, 'Mampir'),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: scheme.primary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showStopByCategories() async {
+    await showAppSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(FluentIcons.flag,
+                      size: 17, color: _schemeOf(sheetContext).primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      UiText.t(sheetContext, 'Mampir'),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final category in _poiCategories)
+                    Button(
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        _openStopBy(
+                          UiText.t(context, category.$1),
+                          category.$2,
+                          category.$3,
+                        );
+                      },
+                      style: ButtonStyle(
+                        padding: const WidgetStatePropertyAll(
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                        shape: WidgetStatePropertyAll(
+                          RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                      child: _btnChild(
+                        Icon(category.$2, size: 16),
+                        Text(
+                          UiText.t(context, category.$1),
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _metric(String label, String value, Color color) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2924,14 +3041,16 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         Text(
           label,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 9.5,
+            height: 1.15,
             color: _schemeOf(context).onSurfaceVariant,
           ),
         ),
         Text(
           value,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: 15,
+            height: 1.2,
             fontWeight: FontWeight.w700,
             color: color,
           ),
