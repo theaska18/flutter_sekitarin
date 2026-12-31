@@ -2488,6 +2488,24 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Vertical toolbar on phones; compact 2x2 grid in landscape so the map
+  /// keeps as much vertical space as possible.
+  Widget _mapToolbarLayout(
+    BuildContext context, {
+    required bool landscape,
+    required List<Widget> buttons,
+  }) {
+    if (!landscape) {
+      return Column(mainAxisSize: MainAxisSize.min, children: buttons);
+    }
+    return SizedBox(
+      width: 72,
+      child: Wrap(
+        children: buttons,
+      ),
+    );
+  }
+
   Widget _mapToolButton(
     BuildContext context, {
     required String tooltip,
@@ -2543,6 +2561,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // Floating pill navigation overlays the map on phones only; tablets use
     // the side rail instead of a bottom bar.
     final mediaSize = MediaQuery.sizeOf(context);
+    final landscape = mediaSize.width > mediaSize.height;
     final navInset = MediaQuery.viewPaddingOf(context).bottom;
     final selfMarkerSize = (42 * _markerScale).clamp(24, 42).toDouble();
     if (_lastConsent != consent) {
@@ -3145,9 +3164,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(2),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+                child: _mapToolbarLayout(
+                  context,
+                  landscape: landscape,
+                  buttons: [
                     _mapToolButton(
                       context,
                       tooltip: UiText.t(context, 'Cari driver otomatis'),
@@ -3197,7 +3217,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         if (!_resultsVisible)
           Positioned(
             left: 12,
-            top: 118,
+            top: landscape ? 100 : 118,
             child: _Surface(
               elevation: 2,
               color: scheme.surface,
@@ -3210,9 +3230,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(2),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+                child: _mapToolbarLayout(
+                  context,
+                  landscape: landscape,
+                  buttons: [
                     _mapToolButton(
                       context,
                       tooltip: UiText.t(context, 'Perbesar'),
