@@ -61,11 +61,43 @@ class PinKeypad extends StatelessWidget {
     required this.onDigit,
     required this.onBackspace,
     this.enabled = true,
+    this.keyWidth = 74,
+    this.keyHeight = 52,
+    this.fontSize = 22,
+    this.iconSize = 20,
   });
 
   final ValueChanged<String> onDigit;
   final VoidCallback onBackspace;
   final bool enabled;
+  final double keyWidth;
+  final double keyHeight;
+  final double fontSize;
+  final double iconSize;
+
+  ButtonStyle _keyStyle(BuildContext context, Color color) {
+    final theme = FluentTheme.of(context);
+    return ButtonStyle(
+      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+      backgroundColor: WidgetStateProperty.resolveWith((states) {
+        if (!enabled) return theme.resources.controlFillColorDisabled;
+        if (states.isPressed) {
+          return theme.accentColor.normal.withValues(alpha: 0.14);
+        }
+        return theme.resources.controlFillColorDefault;
+      }),
+      foregroundColor: WidgetStatePropertyAll(color),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: theme.resources.controlStrokeColorDefault
+                .withValues(alpha: 0.45),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _key(BuildContext context, String digit) {
     final theme = FluentTheme.of(context);
@@ -73,8 +105,8 @@ class PinKeypad extends StatelessWidget {
         ? theme.resources.textFillColorPrimary
         : theme.resources.textFillColorDisabled;
     return SizedBox(
-      width: 82,
-      height: 62,
+      width: keyWidth,
+      height: keyHeight,
       child: Button(
         onPressed: enabled
             ? () {
@@ -82,20 +114,13 @@ class PinKeypad extends StatelessWidget {
                 onDigit(digit);
               }
             : null,
-        style: ButtonStyle(
-          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-          foregroundColor: WidgetStatePropertyAll(color),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(38)),
-          ),
-        ),
+        style: _keyStyle(context, color),
         child: Center(
           child: Text(
             digit,
             style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w500,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w600,
               color: color,
             ),
           ),
@@ -110,8 +135,8 @@ class PinKeypad extends StatelessWidget {
         ? theme.resources.textFillColorPrimary
         : theme.resources.textFillColorDisabled;
     return SizedBox(
-      width: 82,
-      height: 62,
+      width: keyWidth,
+      height: keyHeight,
       child: Button(
         onPressed: enabled
             ? () {
@@ -119,18 +144,11 @@ class PinKeypad extends StatelessWidget {
                 onBackspace();
               }
             : null,
-        style: ButtonStyle(
-          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-          foregroundColor: WidgetStatePropertyAll(color),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(38)),
-          ),
-        ),
+        style: _keyStyle(context, color),
         child: Center(
           child: Icon(
             FluentIcons.clear,
-            size: 24,
+            size: iconSize,
             color: color,
           ),
         ),
@@ -140,26 +158,30 @@ class PinKeypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const gap = 4.0;
+    Widget row(List<Widget> keys) => Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < keys.length; i++) ...[
+              if (i > 0) const SizedBox(width: gap),
+              keys[i],
+            ],
+          ],
+        );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final row in [
-          ['1', '2', '3'],
-          ['4', '5', '6'],
-          ['7', '8', '9'],
-        ])
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [for (final d in row) _key(context, d)],
-          ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const SizedBox(width: 82, height: 62),
-            _key(context, '0'),
-            _backspace(context),
-          ],
-        ),
+        row([_key(context, '1'), _key(context, '2'), _key(context, '3')]),
+        const SizedBox(height: gap),
+        row([_key(context, '4'), _key(context, '5'), _key(context, '6')]),
+        const SizedBox(height: gap),
+        row([_key(context, '7'), _key(context, '8'), _key(context, '9')]),
+        const SizedBox(height: gap),
+        row([
+          SizedBox(width: keyWidth, height: keyHeight),
+          _key(context, '0'),
+          _backspace(context),
+        ]),
       ],
     );
   }

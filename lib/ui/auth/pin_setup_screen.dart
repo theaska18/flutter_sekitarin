@@ -226,65 +226,176 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
         ),
         body: SafeArea(
           top: false,
-          child: Column(
-            children: [
-              const Spacer(),
-              Icon(FluentIcons.lock, size: 40, color: accent),
-              const SizedBox(height: 16),
-              Text(
-                confirming ? l10n.pinConfirmLabel : l10n.pinLabel,
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Text(
-                  l10n.pinSetupBody,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: muted),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Text(
-                  l10n.pinDeviceNote,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.35,
-                    color: muted,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final landscape = constraints.maxWidth >= 640 &&
+                  constraints.maxWidth > constraints.maxHeight;
+              final status = _saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: ProgressRing(strokeWidth: 2),
+                    )
+                  : _errorText != null
+                      ? Text(
+                          _errorText!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: palette.danger,
+                          ),
+                        )
+                      : null;
+              final info = Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    FluentIcons.lock,
+                    size: landscape ? 28 : 32,
+                    color: accent,
+                  ),
+                  SizedBox(height: landscape ? 8 : 12),
+                  Text(
+                    confirming ? l10n.pinConfirmLabel : l10n.pinLabel,
+                    style: TextStyle(
+                      fontSize: landscape ? 18 : 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.pinSetupBody,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.35,
+                      color: muted,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    l10n.pinDeviceNote,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: landscape ? 10.5 : 11,
+                      height: 1.35,
+                      color: muted,
+                    ),
+                  ),
+                  SizedBox(height: landscape ? 12 : 18),
+                  PinDots(filled: _entry.length, error: _errorText != null),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 20,
+                    child: Center(child: status),
+                  ),
+                ],
+              );
+              final logout = SizedBox(
+                height: 36,
+                child: Button(
+                  onPressed: _saving
+                      ? null
+                      : () => context.read<AuthStore>().logout(),
+                  style: ButtonStyle(
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    backgroundColor: WidgetStatePropertyAll(
+                      theme.resources.controlFillColorDefault,
+                    ),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        side: BorderSide(
+                          color: theme.resources.controlStrokeColorDefault
+                              .withValues(alpha: 0.6),
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    l10n.signOut,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              PinDots(filled: _entry.length, error: _errorText != null),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 20,
-                child: _errorText != null
-                    ? Text(
-                        _errorText!,
-                        style: TextStyle(fontSize: 13, color: palette.danger),
-                      )
-                    : null,
-              ),
-              const Spacer(),
-              PinKeypad(
-                enabled: !_saving,
-                onDigit: _onDigit,
-                onBackspace: _onBackspace,
-              ),
-              const SizedBox(height: 40),
-              Button(
-                onPressed: _saving
-                    ? null
-                    : () => context.read<AuthStore>().logout(),
-                child: Text(l10n.signOut),
-              ),
-              const SizedBox(height: 12),
-            ],
+              );
+              if (landscape) {
+                return Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      8,
+                      20,
+                      12 + MediaQuery.viewPaddingOf(context).bottom,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 20),
+                              child: info,
+                            ),
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              PinKeypad(
+                                enabled: !_saving,
+                                keyWidth: 64,
+                                keyHeight: 44,
+                                fontSize: 20,
+                                iconSize: 19,
+                                onDigit: _onDigit,
+                                onBackspace: _onBackspace,
+                              ),
+                              const SizedBox(height: 8),
+                              logout,
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  8,
+                  20,
+                  12 + MediaQuery.viewPaddingOf(context).bottom,
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight - 20).clamp(
+                      0.0,
+                      double.infinity,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      info,
+                      const SizedBox(height: 12),
+                      PinKeypad(
+                        enabled: !_saving,
+                        onDigit: _onDigit,
+                        onBackspace: _onBackspace,
+                      ),
+                      const SizedBox(height: 10),
+                      logout,
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
