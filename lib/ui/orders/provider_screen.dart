@@ -305,32 +305,435 @@ class _ProviderScreenState extends State<ProviderScreen> {
     required VoidCallback? onTap,
     bool filled = false,
   }) {
+    final theme = FluentTheme.of(context);
     final child = Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        iconWidget ?? Icon(icon, size: 17),
-        const SizedBox(height: 1),
+        iconWidget ?? Icon(icon, size: 16),
         Text(
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 11, height: 1.1),
+          style: const TextStyle(fontSize: 10.5, height: 1.1),
         ),
       ],
     );
-    const style = ButtonStyle(
-      padding: WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+    final style = ButtonStyle(
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: filled
+              ? BorderSide.none
+              : BorderSide(color: theme.resources.dividerStrokeColorDefault),
+        ),
+      ),
+      foregroundColor: WidgetStatePropertyAll(
+        filled
+            ? theme.accentColor.basedOnLuminance()
+            : theme.resources.textFillColorPrimary,
       ),
     );
     return Expanded(
       child: SizedBox(
-        height: 46,
+        height: 38,
         child: filled
             ? FilledButton(onPressed: onTap, style: style, child: child)
             : OutlinedButton(onPressed: onTap, style: style, child: child),
       ),
+    );
+  }
+
+  Widget _galleryTab(BuildContext context) {
+    if (_posts.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 18),
+        child: Center(
+          child: Text(
+            UiText.t(context, 'Belum ada post'),
+            style: TextStyle(
+              fontSize: 12.5,
+              color: FluentTheme.of(context).resources.textFillColorSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+    final token = context.read<AuthStore>().api.accessToken;
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 4,
+        mainAxisSpacing: 4,
+      ),
+      itemCount: _posts.take(9).length,
+      itemBuilder: (context, index) {
+        final post = _posts[index];
+        final media = post['media'] is List ? post['media'] as List : const [];
+        final first = media.isNotEmpty && media.first is Map
+            ? media.first as Map
+            : null;
+        final mediaId = first?['media_id'];
+        return GestureDetector(
+          onTap: () => Navigator.of(context).push(
+            FluentPageRoute<void>(
+              builder: (_) => PostDetailScreen(
+                postId: post['post_id'] as int,
+                initial: post,
+              ),
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: mediaId is int
+                ? AppNetworkImage(
+                    url: '${AppConfig.absoluteUrl('/api/v1/media/$mediaId')}',
+                    headers: {
+                      if (token != null) 'Authorization': 'Bearer $token',
+                    },
+                    fit: BoxFit.cover,
+                    lowQuality: true,
+                    thumbnailWidth: 240,
+                  )
+                : Container(
+                    color: Color.alphaBlend(
+                      FluentTheme.of(context).resources.controlFillColorDefault,
+                      FluentTheme.of(context).micaBackgroundColor,
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(FluentIcons.document),
+                  ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _ratingTab(BuildContext context, double average, int reviewCount) {
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (reviewCount > 0) ...[
+              _stars(average),
+              const SizedBox(width: 6),
+              Text(
+                '${average.toStringAsFixed(1)} · $reviewCount',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+            ] else
+              Text(
+                UiText.t(context, 'Belum ada ulasan'),
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+            const Spacer(),
+            if (_canReview)
+              SizedBox(
+                height: 30,
+                child: Button(
+                  onPressed: _review,
+                  style: ButtonStyle(
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    UiText.t(
+                      context,
+                      _myReview == null ? 'Beri ulasan' : 'Ubah ulasan',
+                    ),
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (_reviews.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          for (final review in _reviews.take(5))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${review['display_name'] ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      _stars(
+                        (review['rating'] as num? ?? 0).toDouble(),
+                        size: 12,
+                      ),
+                    ],
+                  ),
+                  if (review['body'] != null)
+                    Text(
+                      '${review['body']}',
+                      style: TextStyle(fontSize: 11.5, color: muted),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _profileSection(
+    BuildContext context,
+    Map<String, dynamic> account, {
+    required String currency,
+    required bool verified,
+    required bool isDriver,
+    required String orderLabel,
+    required String serviceHeading,
+    required List<Map<String, dynamic>> orderServices,
+    required List<String> weekdays,
+    required Color panel,
+  }) {
+    final theme = FluentTheme.of(context);
+    final muted = theme.resources.textFillColorSecondary;
+    final scheme = _schemeOf(context);
+    final outline = theme.resources.dividerStrokeColorDefault;
+    final type = account['type_code'] as String?;
+    final services = <Widget>[
+      for (final service in _services)
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+          leading: Icon(
+            service['kind'] == 'ride'
+                ? FluentIcons.car
+                : service['kind'] == 'product'
+                ? FluentIcons.eat_drink
+                : FluentIcons.repair,
+            size: 18,
+          ),
+          title: Text(
+            '${service['name'] ?? ''}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12.5),
+          ),
+          subtitle: service['description'] == null
+              ? null
+              : Text(
+                  '${service['description']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11),
+                ),
+          trailing: Text(
+            formatMoney(currency, (service['price'] as num?) ?? 0),
+            maxLines: 1,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+          ),
+        ),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: panel,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: outline),
+          ),
+          padding: const EdgeInsets.all(9),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AccountTypeAvatar(
+                    account: account,
+                    radius: 22,
+                    token: context.read<AuthStore>().api.accessToken,
+                    showStatusDot: true,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                '${account['display_name'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.15,
+                                ),
+                              ),
+                            ),
+                            if (verified) ...[
+                              const SizedBox(width: 4),
+                              Icon(
+                                FluentIcons.verified_brand,
+                                size: 16,
+                                color: context.sekitar.success,
+                              ),
+                            ],
+                          ],
+                        ),
+                        Text(
+                          '@${account['handle'] ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, color: muted),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          businessTypeName(
+                            context,
+                            type,
+                            '${account['type_label'] ?? ''}',
+                          ),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: theme.accentColor.normal,
+                          ),
+                        ),
+                        if ('${account['bio'] ?? ''}'.trim().isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            '${account['bio']}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.5, color: muted),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if ('${account['address'] ?? ''}'.trim().isNotEmpty) ...[
+                const SizedBox(height: 7),
+                Row(
+                  children: [
+                    Icon(FluentIcons.map_pin, size: 14, color: muted),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        '${account['address']}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11.5, color: muted),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              if (account['hours'] is List &&
+                  (account['hours'] as List).isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 5,
+                  runSpacing: 3,
+                  children: [
+                    for (final hour in account['hours'] as List)
+                      if (hour is Map && hour['is_closed'] != true)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Color.alphaBlend(
+                              theme.resources.controlFillColorDefault,
+                              panel,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${weekdays[hour['weekday'] as int? ?? 0]} '
+                            '${hour['open_time']}-${hour['close_time']}',
+                            style: const TextStyle(fontSize: 9.5),
+                          ),
+                        ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            _compactAction(
+              icon: FluentIcons.chat,
+              label: UiText.t(context, 'Chat'),
+              onTap: _chat,
+            ),
+            const SizedBox(width: 6),
+            _compactAction(
+              icon: isDriver ? FluentIcons.taxi : FluentIcons.shopping_cart,
+              label: orderLabel,
+              onTap: isDriver || orderServices.isNotEmpty ? _order : null,
+              filled: true,
+            ),
+            if (account['location'] is Map) ...[
+              const SizedBox(width: 6),
+              _compactAction(
+                icon: FluentIcons.map_directions,
+                iconWidget: RouteArrowIcon(
+                  size: 16,
+                  color: scheme.primary,
+                ),
+                label: UiText.t(context, 'Rute'),
+                onTap: () => _openRoute(account),
+              ),
+            ],
+          ],
+        ),
+        if (!isDriver && _services.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            serviceHeading,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            decoration: BoxDecoration(
+              color: panel,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: outline),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: services),
+          ),
+        ],
+      ],
     );
   }
 
@@ -367,14 +770,66 @@ class _ProviderScreenState extends State<ProviderScreen> {
     final verified = account?['verified'] == true;
     final average = (_reviewSummary?['average'] as num? ?? 0).toDouble();
     final reviewCount = (_reviewSummary?['count'] as num? ?? 0).toInt();
+    final theme = FluentTheme.of(context);
+    final panel = Color.alphaBlend(theme.cardColor, theme.micaBackgroundColor);
+    final media = MediaQuery.sizeOf(context);
+    final wide = media.width > media.height || media.width >= 700;
+    final tabs = Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 34,
+            child: ToggleButton(
+              checked: _tab == 0,
+              onChanged: (_) => setState(() => _tab = 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(FluentIcons.picture_library, size: 15),
+                  const SizedBox(width: 5),
+                  Text(
+                    UiText.t(context, 'Galeri'),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: SizedBox(
+            height: 34,
+            child: ToggleButton(
+              checked: _tab == 1,
+              onChanged: (_) => setState(() => _tab = 1),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(FluentIcons.favorite_star, size: 15),
+                  const SizedBox(width: 5),
+                  Text(
+                    UiText.t(context, 'Rating'),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    final tabContent = _tab == 0
+        ? _galleryTab(context)
+        : _ratingTab(context, average, reviewCount);
     return AppScaffold(
+      backgroundColor: theme.micaBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
           iconButtonMode: IconButtonMode.small,
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-
         title: Text(
           account?['display_name'] as String? ??
               widget.initialName ??
@@ -385,435 +840,93 @@ class _ProviderScreenState extends State<ProviderScreen> {
       ),
       body: _loading
           ? const Center(child: ProgressRing())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 22),
-              children: [
-                if (account == null)
-                  Center(child: Text(UiText.t(context, 'Akun tidak ditemukan')))
-                else ...[
-                  Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+          : account == null
+          ? Center(child: Text(UiText.t(context, 'Akun tidak ditemukan')))
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final profile = _profileSection(
+                  context,
+                  account,
+                  currency: currency,
+                  verified: verified,
+                  isDriver: isDriver,
+                  orderLabel: orderLabel,
+                  serviceHeading: serviceHeading,
+                  orderServices: orderServices,
+                  weekdays: weekdays,
+                  panel: panel,
+                );
+                if (wide) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 960),
+                        child: SizedBox(
+                          height: constraints.maxHeight - 18,
+                          child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              AccountTypeAvatar(
-                                account: account,
-                                radius: 28,
-                                token: context
-                                    .read<AuthStore>()
-                                    .api
-                                    .accessToken,
-                                showStatusDot: true,
+                              SizedBox(
+                                width: 310,
+                                child: SingleChildScrollView(child: profile),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
-                                    Row(
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            '${account['display_name'] ?? ''}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w800,
-                                              height: 1.1,
-                                            ),
+                                    tabs,
+                                    const SizedBox(height: 6),
+                                    Expanded(
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: panel,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: theme.resources
+                                                .dividerStrokeColorDefault,
                                           ),
                                         ),
-                                        if (verified) ...[
-                                          const SizedBox(width: 4),
-                                          Icon(
-                                            FluentIcons.verified_brand,
-                                            size: 18,
-                                            color: context.sekitar.success,
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '@${account['handle'] ?? ''}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: FluentTheme.of(
-                                          context,
-                                        ).resources.textFillColorSecondary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      businessTypeName(
-                                        context,
-                                        type,
-                                        '${account['type_label'] ?? ''}',
-                                      ),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: FluentTheme.of(
-                                          context,
-                                        ).accentColor.normal,
-                                      ),
-                                    ),
-                                    if ('${account['bio'] ?? ''}'
-                                        .trim()
-                                        .isNotEmpty) ...[
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        '${account['bio']}',
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: FluentTheme.of(
-                                            context,
-                                          ).resources.textFillColorSecondary,
+                                        padding: const EdgeInsets.all(8),
+                                        child: SingleChildScrollView(
+                                          child: tabContent,
                                         ),
                                       ),
-                                    ],
+                                    ),
                                   ],
                                 ),
                               ),
                             ],
                           ),
-                          if ('${account['address'] ?? ''}'
-                              .trim()
-                              .isNotEmpty) ...[
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                const Icon(FluentIcons.map_pin, size: 15),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    '${account['address']}',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: FluentTheme.of(
-                                        context,
-                                      ).resources.textFillColorSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          if (account['hours'] is List &&
-                              (account['hours'] as List).isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              children: [
-                                for (final hour in account['hours'] as List)
-                                  if (hour is Map && hour['is_closed'] != true)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: _schemeOf(
-                                          context,
-                                        ).surfaceContainerHigh,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Text(
-                                        '${weekdays[hour['weekday'] as int? ?? 0]} '
-                                        '${hour['open_time']}-${hour['close_time']}',
-                                        style: const TextStyle(fontSize: 10),
-                                      ),
-                                    ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      _compactAction(
-                        icon: FluentIcons.chat,
-                        label: UiText.t(context, 'Chat'),
-                        onTap: _chat,
-                      ),
-                      const SizedBox(width: 6),
-                      _compactAction(
-                        icon: isDriver
-                            ? FluentIcons.taxi
-                            : FluentIcons.shopping_cart,
-                        label: orderLabel,
-                        onTap: isDriver || orderServices.isNotEmpty
-                            ? _order
-                            : null,
-                        filled: true,
-                      ),
-                      if (account['location'] is Map) ...[
-                        const SizedBox(width: 6),
-                        _compactAction(
-                          icon: FluentIcons.map_directions,
-                          iconWidget: RouteArrowIcon(
-                            size: 17,
-                            color: _schemeOf(context).primary,
-                          ),
-                          label: UiText.t(context, 'Rute'),
-                          onTap: () => _openRoute(account),
                         ),
-                      ],
-                    ],
-                  ),
-                  if (!isDriver && _services.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      serviceHeading,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Card(
-                      margin: EdgeInsets.zero,
-                      child: Column(
-                        children: [
-                          for (final service in _services)
-                            ListTile(
-                              leading: Icon(
-                                service['kind'] == 'ride'
-                                    ? FluentIcons.car
-                                    : service['kind'] == 'product'
-                                    ? FluentIcons.eat_drink
-                                    : FluentIcons.repair,
-                                size: 20,
-                              ),
-                              title: Text(
-                                '${service['name'] ?? ''}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              subtitle: service['description'] == null
-                                  ? null
-                                  : Text(
-                                      '${service['description']}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                              trailing: Text(
-                                formatMoney(
-                                  currency,
-                                  (service['price'] as num?) ?? 0,
-                                ),
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                        ],
+                  );
+                }
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 20),
+                  children: [
+                    profile,
+                    const SizedBox(height: 8),
+                    tabs,
+                    const SizedBox(height: 6),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: panel,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: theme.resources.dividerStrokeColorDefault,
+                        ),
                       ),
+                      padding: const EdgeInsets.all(8),
+                      child: tabContent,
                     ),
                   ],
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ToggleButton(
-                          checked: _tab == 0,
-                          onChanged: (_) => setState(() => _tab = 0),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                FluentIcons.picture_library,
-                                size: 17,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(UiText.t(context, 'Galeri')),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: ToggleButton(
-                          checked: _tab == 1,
-                          onChanged: (_) => setState(() => _tab = 1),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(FluentIcons.favorite_star, size: 17),
-                              const SizedBox(width: 5),
-                              Text(UiText.t(context, 'Rating')),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  if (_tab == 0) ...[
-                    if (_posts.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        child: Center(
-                          child: Text(UiText.t(context, 'Belum ada post')),
-                        ),
-                      )
-                    else
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              crossAxisSpacing: 4,
-                              mainAxisSpacing: 4,
-                            ),
-                        itemCount: _posts.take(9).length,
-                        itemBuilder: (context, index) {
-                          final post = _posts[index];
-                          final media = post['media'] is List
-                              ? post['media'] as List
-                              : const [];
-                          final first = media.isNotEmpty && media.first is Map
-                              ? media.first as Map
-                              : null;
-                          final mediaId = first?['media_id'];
-                          return GestureDetector(
-                            onTap: () => Navigator.of(context).push(
-                              FluentPageRoute<void>(
-                                builder: (_) => PostDetailScreen(
-                                  postId: post['post_id'] as int,
-                                  initial: post,
-                                ),
-                              ),
-                            ),
-                            child: mediaId is int
-                                ? AppNetworkImage(
-                                    url:
-                                        '${AppConfig.absoluteUrl('/api/v1/media/$mediaId')}',
-                                    headers: {
-                                      if (context
-                                              .read<AuthStore>()
-                                              .api
-                                              .accessToken !=
-                                          null)
-                                        'Authorization':
-                                            'Bearer ${context.read<AuthStore>().api.accessToken}',
-                                    },
-                                    fit: BoxFit.cover,
-                                    lowQuality: true,
-                                    thumbnailWidth: 240,
-                                  )
-                                : Container(
-                                    color: _schemeOf(
-                                      context,
-                                    ).surfaceContainerHighest,
-                                    alignment: Alignment.center,
-                                    child: const Icon(FluentIcons.document),
-                                  ),
-                          );
-                        },
-                      ),
-                  ] else ...[
-                    Row(
-                      children: [
-                        if (reviewCount > 0) ...[
-                          _stars(average),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${average.toStringAsFixed(1)} · $reviewCount',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: FluentTheme.of(
-                                context,
-                              ).resources.textFillColorSecondary,
-                            ),
-                          ),
-                        ] else
-                          Text(
-                            UiText.t(context, 'Belum ada ulasan'),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: FluentTheme.of(
-                                context,
-                              ).resources.textFillColorSecondary,
-                            ),
-                          ),
-                        const Spacer(),
-                        if (_canReview)
-                          Button(
-                            onPressed: _review,
-                            child: Text(
-                              UiText.t(
-                                context,
-                                _myReview == null
-                                    ? 'Beri ulasan'
-                                    : 'Ubah ulasan',
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (_reviews.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      for (final review in _reviews.take(5))
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      '${review['display_name'] ?? ''}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                  _stars(
-                                    (review['rating'] as num? ?? 0).toDouble(),
-                                    size: 12,
-                                  ),
-                                ],
-                              ),
-                              if (review['body'] != null)
-                                Text(
-                                  '${review['body']}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: FluentTheme.of(
-                                      context,
-                                    ).resources.textFillColorSecondary,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ],
-                ],
-              ],
+                );
+              },
             ),
     );
   }
