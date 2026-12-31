@@ -411,9 +411,10 @@ class _PosScreenState extends State<PosScreen> {
         ? Map<String, dynamic>.from(report['summary'] as Map)
         : <String, dynamic>{};
     final rows = report['orders'] is List ? report['orders'] as List : const [];
-    await showAppSheet(
+    await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
+      maxWidth: 640,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
           Future<void> refresh() async {
@@ -430,79 +431,324 @@ class _PosScreenState extends State<PosScreen> {
             } catch (_) {}
           }
 
+          Future<void> voidOrder(Map<String, dynamic> order) async {
+            final reason = TextEditingController();
+            final ok = await showAppDialog<bool>(
+              context: context,
+              builder: (dialogContext) => AppAlertDialog(
+                title: Text(UiText.t(dialogContext, 'Void transaksi?')),
+                content: _TField(
+                  controller: reason,
+                  label: UiText.t(dialogContext, 'Alasan void'),
+                ),
+                actions: [
+                  Button(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    child: Text(UiText.t(dialogContext, 'Batal')),
+                  ),
+                  AppDangerButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    child: Text(UiText.t(dialogContext, 'Void')),
+                  ),
+                ],
+              ),
+            );
+            final note = reason.text.trim();
+            reason.dispose();
+            if (ok != true || !mounted) return;
+            try {
+              await context.read<AuthStore>().api.post(
+                    'orders/pos/${order['order_id']}/void',
+                    {'reason': note},
+                    '${widget.accountId}',
+                  );
+              await refresh();
+              if (mounted) {
+                showAppToast(
+                  context,
+                  UiText.t(context, 'Transaksi di-void.'),
+                );
+              }
+            } catch (error) {
+              if (mounted) showErrorSnack(context, error);
+            }
+          }
+
           final sum = report?['summary'] is Map
               ? Map<String, dynamic>.from(report!['summary'] as Map)
               : summary;
           final list = report?['orders'] is List
               ? report!['orders'] as List
               : rows;
+          final theme = FluentTheme.of(sheetContext);
+          final accent = theme.accentColor.normal;
+          final muted = theme.resources.textFillColorSecondary;
+          final danger = context.sekitar.danger;
+          final cardColor = Color.alphaBlend(
+            theme.cardColor,
+            theme.resources.solidBackgroundFillColorBase,
+          );
+          final subColor = Color.alphaBlend(
+            theme.resources.controlFillColorDefault,
+            cardColor,
+          );
+          final borderColor = theme.resources.dividerStrokeColorDefault;
+          final media = MediaQuery.sizeOf(sheetContext);
+          final landscape = media.width > media.height;
+          final kb = MediaQuery.viewInsetsOf(sheetContext).bottom;
+          final desired = media.height * (landscape ? 0.86 : 0.72);
+          final available = media.height * 0.9 - kb;
+          final height = desired <= available
+              ? desired
+              : (available < 220 ? 220.0 : available);
+          final bottomPad = 10 + MediaQuery.viewPaddingOf(sheetContext).bottom;
+
+          Widget statRow(List<Widget> cards) {
+            final children = <Widget>[];
+            for (var i = 0; i < cards.length; i++) {
+              if (i > 0) children.add(const SizedBox(width: 6));
+              children.add(Expanded(child: cards[i]));
+            }
+            return Row(children: children);
+          }
+
+          final cards = <Widget>[
+            _shiftCard(
+              sheetContext,
+              UiText.t(sheetContext, 'Total'),
+              formatMoney(_currency, sum['total'] as num? ?? 0),
+              '${sum['orders'] ?? 0} order',
+            ),
+            _shiftCard(
+              sheetContext,
+              UiText.t(sheetContext, 'Tunai'),
+              formatMoney(_currency, sum['cash_total'] as num? ?? 0),
+              '${sum['cash_count'] ?? 0} order',
+            ),
+            _shiftCard(
+              sheetContext,
+              UiText.t(sheetContext, 'Transfer'),
+              formatMoney(_currency, sum['transfer_total'] as num? ?? 0),
+              '${sum['transfer_count'] ?? 0} order',
+            ),
+            _shiftCard(
+              sheetContext,
+              UiText.t(sheetContext, 'Void'),
+              formatMoney(_currency, sum['void_total'] as num? ?? 0),
+              '${sum['void_count'] ?? 0}',
+            ),
+          ];
+
+          Widget orderCard(Map<String, dynamic> order) {
+            final voided = '${order['status']}' == 'cancelled';
+            final method = '${order['payment_method']}' == 'cash'
+                ? UiText.t(sheetContext, 'Tunai')
+                : UiText.t(sheetContext, 'Transfer');
+            return Container(
+              padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: borderColor),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${order['code'] ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            decoration: voided
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          '$method · ${timeAgo('${order['created_at'] ?? ''}')}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 10.5, color: muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        formatMoney(
+                          _currency,
+                          order['total'] as num? ?? 0,
+                        ),
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          decoration: voided
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      if (voided)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: danger.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            UiText.t(sheetContext, 'Void'),
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: danger,
+                            ),
+                          ),
+                        )
+                      else
+                        SizedBox(
+                          height: 28,
+                          child: OutlinedButton(
+                            onPressed: () => voidOrder(order),
+                            style: ButtonStyle(
+                              padding: const WidgetStatePropertyAll(
+                                EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                              foregroundColor: WidgetStatePropertyAll(danger),
+                              shape: WidgetStatePropertyAll(
+                                RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6),
+                                  side: BorderSide(
+                                    color: danger.withValues(alpha: 0.35),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            child: Text(
+                              UiText.t(sheetContext, 'Void'),
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          }
+
           return SafeArea(
             top: false,
             bottom: false,
             child: SizedBox(
-              height: MediaQuery.sizeOf(sheetContext).height * 0.7,
+              height: height,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                    child: Text(
-                      '${UiText.t(sheetContext, 'Laporan shift')} · ${report?['date'] ?? ''}',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                    padding: const EdgeInsets.only(top: 6, bottom: 4),
+                    child: Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: borderColor,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 6, 6),
                     child: Row(
                       children: [
-                        Expanded(
-                          child: _shiftCard(
-                            sheetContext,
-                            UiText.t(sheetContext, 'Total'),
-                            formatMoney(_currency, sum['total'] as num? ?? 0),
-                            '${sum['orders'] ?? 0} order',
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            FluentIcons.report_document,
+                            size: 16,
+                            color: accent,
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         Expanded(
-                          child: _shiftCard(
-                            sheetContext,
-                            UiText.t(sheetContext, 'Tunai'),
-                            formatMoney(
-                              _currency,
-                              sum['cash_total'] as num? ?? 0,
-                            ),
-                            '${sum['cash_count'] ?? 0} order',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                UiText.t(sheetContext, 'Laporan shift'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                '${report?['date'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: muted,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _shiftCard(
-                            sheetContext,
-                            UiText.t(sheetContext, 'Transfer'),
-                            formatMoney(
-                              _currency,
-                              sum['transfer_total'] as num? ?? 0,
-                            ),
-                            '${sum['transfer_count'] ?? 0} order',
+                        Tooltip(
+                          message: UiText.t(sheetContext, 'Muat ulang'),
+                          child: IconButton(
+                            iconButtonMode: IconButtonMode.small,
+                            onPressed: refresh,
+                            icon: const Icon(FluentIcons.refresh, size: 17),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _shiftCard(
-                            sheetContext,
-                            UiText.t(sheetContext, 'Void'),
-                            formatMoney(
-                              _currency,
-                              sum['void_total'] as num? ?? 0,
-                            ),
-                            '${sum['void_count'] ?? 0}',
-                          ),
+                        IconButton(
+                          iconButtonMode: IconButtonMode.small,
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: const Icon(FluentIcons.cancel, size: 17),
                         ),
                       ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        if (constraints.maxWidth >= 500) {
+                          return statRow(cards);
+                        }
+                        return Column(
+                          children: [
+                            statRow(cards.sublist(0, 2)),
+                            const SizedBox(height: 6),
+                            statRow(cards.sublist(2, 4)),
+                          ],
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -510,140 +756,51 @@ class _PosScreenState extends State<PosScreen> {
                   Expanded(
                     child: list.isEmpty
                         ? Center(
-                            child: Text(
-                              UiText.t(
-                                sheetContext,
-                                'Belum ada transaksi hari ini.',
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 46,
+                                    height: 46,
+                                    decoration: BoxDecoration(
+                                      color: subColor,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      FluentIcons.report_document,
+                                      size: 21,
+                                      color: muted,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    UiText.t(
+                                      sheetContext,
+                                      'Belum ada transaksi hari ini.',
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: muted,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           )
                         : ListView.separated(
+                            padding: EdgeInsets.fromLTRB(12, 8, 12, bottomPad),
                             itemCount: list.length,
-                            separatorBuilder: (_, __) => const Divider(),
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 6),
                             itemBuilder: (context, index) {
                               final raw = list[index];
                               if (raw is! Map) return const SizedBox.shrink();
-                              final order = Map<String, dynamic>.from(raw);
-                              final voided =
-                                  '${order['status']}' == 'cancelled';
-                              return ListTile(
-                                title: Text(
-                                  '${order['code'] ?? ''}',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    decoration: voided
-                                        ? TextDecoration.lineThrough
-                                        : null,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  '${'${order['payment_method']}' == 'cash' ? UiText.t(context, 'Tunai') : UiText.t(context, 'Transfer')} · ${timeAgo('${order['created_at'] ?? ''}')}',
-                                  style: const TextStyle(fontSize: 11),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      formatMoney(
-                                        _currency,
-                                        order['total'] as num? ?? 0,
-                                      ),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        decoration: voided
-                                            ? TextDecoration.lineThrough
-                                            : null,
-                                      ),
-                                    ),
-                                    if (!voided)
-                                      Button(
-                                        onPressed: () async {
-                                          final reason =
-                                              TextEditingController();
-                                          final ok = await showAppDialog(
-                                            context: context,
-                                            builder: (dialogContext) =>
-                                                AppAlertDialog(
-                                                  title: Text(
-                                                    UiText.t(
-                                                      dialogContext,
-                                                      'Void transaksi?',
-                                                    ),
-                                                  ),
-                                                  content: _TField(
-                                                    controller: reason,
-                                                    label: UiText.t(
-                                                      dialogContext,
-                                                      'Alasan void',
-                                                    ),
-                                                  ),
-                                                  actions: [
-                                                    Button(
-                                                      onPressed: () =>
-                                                          Navigator.of(
-                                                            dialogContext,
-                                                          ).pop(false),
-                                                      child: Text(
-                                                        UiText.t(
-                                                          dialogContext,
-                                                          'Batal',
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    FilledButton(
-                                                      onPressed: () =>
-                                                          Navigator.of(
-                                                            dialogContext,
-                                                          ).pop(true),
-                                                      child: Text(
-                                                        UiText.t(
-                                                          dialogContext,
-                                                          'Void',
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                          );
-                                          final note = reason.text.trim();
-                                          reason.dispose();
-                                          if (ok != true || !mounted) return;
-                                          try {
-                                            await context
-                                                .read<AuthStore>()
-                                                .api
-                                                .post(
-                                                  'orders/pos/${order['order_id']}/void',
-                                                  {'reason': note},
-                                                  '${widget.accountId}',
-                                                );
-                                            await refresh();
-                                            if (mounted) {
-                                              showAppToast(
-                                                context,
-                                                UiText.t(
-                                                  context,
-                                                  'Transaksi di-void.',
-                                                ),
-                                              );
-                                            }
-                                          } catch (error) {
-                                            if (mounted) {
-                                              showErrorSnack(context, error);
-                                            }
-                                          }
-                                        },
-                                        child: Text(
-                                          UiText.t(context, 'Void'),
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            color: _schemeOf(context).error,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
+                              return orderCard(
+                                Map<String, dynamic>.from(raw),
                               );
                             },
                           ),
@@ -665,29 +822,41 @@ class _PosScreenState extends State<PosScreen> {
   ) {
     final scheme = _schemeOf(context);
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.fromLTRB(9, 7, 9, 7),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+          const SizedBox(height: 1),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
           ),
           Text(
             sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
           ),
         ],
