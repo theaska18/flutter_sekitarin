@@ -930,8 +930,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ? theme.resources.subtleFillColorSecondary
                       : Colors.transparent,
                   padding: const EdgeInsetsDirectional.only(
-                    start: 24,
-                    end: 12,
+                    start: 28,
+                    end: 16,
                     top: 8,
                     bottom: 8,
                   ),
@@ -990,7 +990,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (UpdateService.instance.phase == UpdatePhase.queued ||
                   UpdateService.instance.phase == UpdatePhase.downloading)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                  padding: const EdgeInsets.fromLTRB(28, 0, 16, 10),
                   child: ProgressBar(
                     value: UpdateService.instance.phase ==
                             UpdatePhase.downloading
