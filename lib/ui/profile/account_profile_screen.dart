@@ -1047,6 +1047,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
     final account = _account;
     final name = _displayName(context, account);
     return AppScaffold(
+      backgroundColor: sekitarSolidSurface(context),
       appBar: AppBar(
         leading: IconButton(
           iconButtonMode: IconButtonMode.small,

@@ -1618,9 +1618,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               message: UiText.t(sheetContext, 'Lihat akun'),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(sheetContext).pop(
-                  type == 'personal' ? 'profile' : 'view',
-                ),
+                onTap: () => Navigator.of(sheetContext).pop('profile'),
                 child: Row(
                   children: [
                     AccountTypeAvatar(
