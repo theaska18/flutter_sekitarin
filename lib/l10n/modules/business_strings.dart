@@ -328,6 +328,13 @@ final Map<String, Map<String, String>> businessStrings = {
     'Filiale gelöscht.', 'Succursale supprimée.', 'Filial excluída.',
     'Vestiging verwijderd.', 'Natanggal ang outlet.',
   ),
+  'Tautan disalin.': _entry(
+    'Tautan disalin.', 'Link copied.', 'Pautan disalin.', 'คัดลอกลิงก์แล้ว',
+    'Enlace copiado.', '链接已复制。', 'تم نسخ الرابط.', 'リンクをコピーしました。',
+    '링크를 복사했습니다.', 'लिंक कॉपी हो गया।', 'Đã sao chép liên kết.',
+    'Link kopiert.', 'Lien copié.', 'Link copiado.', 'Link gekopieerd.',
+    'Nakopya ang link.',
+  ),
   'Periode': _entry(
     'Periode', 'Period', 'Tempoh', 'ช่วงเวลา', 'Periodo', '周期',
     'الفترة', '期間', '기간', 'अवधि', 'Kỳ', 'Zeitraum', 'Période',

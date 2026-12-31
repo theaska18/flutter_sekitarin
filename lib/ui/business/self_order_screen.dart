@@ -33,8 +33,10 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
   bool _loading = true;
   bool _busy = false;
   bool _enabled = false;
+  Object? _error;
   String? _url;
   List<Map<String, dynamic>> _orders = [];
+  final Set<int> _updating = {};
   Timer? _timer;
 
   String _t(String text) => UiText.t(context, text);
@@ -56,7 +58,13 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool silent = false}) async {
+    if (!silent && mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final api = context.read<AuthStore>().api;
       final data = await api.get('accounts/${widget.accountId}/self-order');
@@ -66,10 +74,18 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
         _url = data['url'] is String && '${data['url']}'.isNotEmpty
             ? '${data['url']}'
             : null;
+        _error = null;
       });
       await _loadOrders(silent: true);
     } catch (error) {
-      if (mounted) showErrorSnack(context, error);
+      if (!mounted) return;
+      if (silent) {
+        showErrorSnack(context, error);
+      } else {
+        setState(() {
+          _error = error;
+        });
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -77,10 +93,9 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
 
   Future<void> _loadOrders({bool silent = false}) async {
     try {
-      final data = await context
-          .read<AuthStore>()
-          .api
-          .get('accounts/${widget.accountId}/self-orders');
+      final data = await context.read<AuthStore>().api.get(
+            'accounts/${widget.accountId}/self-orders',
+          );
       final rows = (data['data'] as List? ?? [])
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
@@ -98,9 +113,9 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
     setState(() => _busy = true);
     try {
       final data = await context.read<AuthStore>().api.post(
-        'accounts/${widget.accountId}/self-order',
-        {'enabled': value},
-      );
+            'accounts/${widget.accountId}/self-order',
+            {'enabled': value},
+          );
       if (!mounted) return;
       setState(() {
         _enabled = data['enabled'] == true;
@@ -116,21 +131,34 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
   }
 
   Future<void> _setStatus(Map<String, dynamic> order, String status) async {
+    final id = order['order_id'];
+    if (id is int && _updating.contains(id)) return;
+    if (id is int) setState(() => _updating.add(id));
     try {
-      await context
-          .read<AuthStore>()
-          .api
-          .post('self-orders/${order['order_id']}/status', {'status': status});
+      await context.read<AuthStore>().api.post(
+            'self-orders/${order['order_id']}/status',
+            {'status': status},
+          );
       await _loadOrders(silent: true);
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
+    } finally {
+      if (id is int && mounted) setState(() => _updating.remove(id));
+    }
+  }
+
+  Future<void> _copy() async {
+    final url = _url;
+    if (url == null) return;
+    await Clipboard.setData(ClipboardData(text: url));
+    if (mounted) {
+      showAppToast(context, _t('Tautan disalin.'));
     }
   }
 
   Future<void> _share() async {
     final url = _url;
     if (url == null) return;
-    await Clipboard.setData(ClipboardData(text: url));
     await Share.share(url, subject: widget.accountName);
     if (mounted) {
       showAppToast(context, _t('Tautan self-order siap dibagikan.'));
@@ -153,11 +181,11 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
       'ready' => palette.info,
       'done' => palette.success,
       'cancelled' => scheme.error,
-      _ => scheme.outline,
+      _ => scheme.onSurfaceVariant,
     };
   }
 
-  Widget _qr(String data) {
+  Widget _qr(String data, double size) {
     try {
       final code = QrCode.fromData(
         data: data,
@@ -165,297 +193,759 @@ class _SelfOrderScreenState extends State<SelfOrderScreen> {
       );
       return CustomPaint(
         painter: _QrPainter(QrImage(code)),
-        size: const Size(170, 170),
+        size: Size.square(size),
       );
     } catch (_) {
       return const SizedBox.shrink();
     }
   }
 
+  Widget _qrCard(BuildContext context) {
+    final scheme = _Scheme(context);
+    final media = MediaQuery.sizeOf(context);
+    final qrSize = media.width > media.height ? 124.0 : 170.0;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      padding: const EdgeInsets.fromLTRB(11, 10, 11, 11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    scheme.primary.withValues(alpha: 0.12),
+                    scheme.surfaceContainerHigh,
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  FluentIcons.q_r_code,
+                  size: 16,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  _t('Aktifkan self-order'),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (_busy)
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: ProgressRing(strokeWidth: 2),
+                )
+              else
+                ToggleSwitch(
+                  checked: _enabled,
+                  onChanged: _toggle,
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_url != null) ...[
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: _qr(_url!, qrSize),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: Color.alphaBlend(
+                  scheme.controlFill,
+                  scheme.surfaceContainerHigh,
+                ),
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(
+                      FluentIcons.link,
+                      size: 12,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: SelectableText(
+                      _url!,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 34,
+                    child: Button(
+                      onPressed: _copy,
+                      style: ButtonStyle(
+                        padding: const WidgetStatePropertyAll(
+                          EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        backgroundColor: WidgetStatePropertyAll(
+                          scheme.surfaceContainerHigh,
+                        ),
+                        shape: WidgetStatePropertyAll(
+                          RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(7),
+                            side: BorderSide(color: scheme.outline),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(FluentIcons.copy, size: 14),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              _t('Salin tautan'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SizedBox(
+                    height: 34,
+                    child: FilledButton(
+                      onPressed: _share,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(FluentIcons.share, size: 14),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              _t('Bagikan tautan'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ] else
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+              decoration: BoxDecoration(
+                color: Color.alphaBlend(
+                  scheme.primary.withValues(alpha: 0.06),
+                  scheme.surfaceContainerHigh,
+                ),
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(
+                      FluentIcons.info,
+                      size: 12,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      _t('Aktifkan untuk membuat QR menu self-order.'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.3,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _actionButton({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+    bool filled = false,
+    Color? color,
+  }) {
+    final scheme = _Scheme(context);
+    final tint = color ?? scheme.primary;
+    return SizedBox(
+      height: 30,
+      child: Button(
+        onPressed: onTap,
+        style: ButtonStyle(
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 9),
+          ),
+          backgroundColor: WidgetStatePropertyAll(
+            filled
+                ? tint
+                : Color.alphaBlend(
+                    tint.withValues(alpha: 0.1),
+                    scheme.surfaceContainerHigh,
+                  ),
+          ),
+          foregroundColor: WidgetStatePropertyAll(
+            filled ? tint.basedOnLuminance() : tint,
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(7),
+              side: BorderSide(
+                color: filled ? tint : tint.withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 12),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _orderCard(BuildContext context, Map<String, dynamic> order) {
+    final scheme = _Scheme(context);
+    final palette = context.sekitar;
+    final status = '${order['status'] ?? 'new'}';
+    final items = (order['items'] as List? ?? []).whereType<Map>().toList();
+    final color = _statusColor(scheme, palette, status);
+    final id = order['order_id'];
+    final updating = id is int && _updating.contains(id);
+    final table = '${order['table_label'] ?? ''}'.trim();
+    final customer = '${order['customer_name'] ?? ''}'.trim();
+    final note = '${order['note'] ?? ''}'.trim();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      padding: const EdgeInsets.fromLTRB(10, 9, 8, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    color.withValues(alpha: 0.12),
+                    scheme.surfaceContainerHigh,
+                  ),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Icon(
+                  FluentIcons.receipt_check,
+                  size: 13,
+                  color: color,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Wrap(
+                  spacing: 5,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '#${order['code'] ?? ''}',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (table.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Color.alphaBlend(
+                            scheme.primary.withValues(alpha: 0.1),
+                            scheme.surfaceContainerHigh,
+                          ),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '${_t('Meja')} $table',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 2.5,
+                ),
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    color.withValues(alpha: 0.12),
+                    scheme.surfaceContainerHigh,
+                  ),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: color.withValues(alpha: 0.35)),
+                ),
+                child: Text(
+                  _statusLabel(status),
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (items.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            for (final it in items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 1),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 24,
+                      child: Text(
+                        '${it['quantity']}×',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${it['name'] ?? ''}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          if (customer.isNotEmpty || note.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            if (customer.isNotEmpty)
+              Text(
+                customer,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            if (note.isNotEmpty)
+              Text(
+                '${_t('Catatan (opsional)')}: $note',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontStyle: FontStyle.italic,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+          const SizedBox(height: 6),
+          Container(height: 1, color: scheme.outlineVariant),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    formatMoney(
+                      '${order['currency_code'] ?? 'IDR'}',
+                      (order['total'] as num?) ?? 0,
+                    ),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+              if (updating)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: ProgressRing(strokeWidth: 2),
+                  ),
+                )
+              else ...[
+                if (status == 'new')
+                  _actionButton(
+                    context: context,
+                    icon: FluentIcons.play,
+                    label: _t('Proses'),
+                    filled: true,
+                    onTap: () => _setStatus(order, 'preparing'),
+                  ),
+                if (status == 'preparing')
+                  _actionButton(
+                    context: context,
+                    icon: FluentIcons.check_list,
+                    label: _t('Siap'),
+                    filled: true,
+                    color: palette.info,
+                    onTap: () => _setStatus(order, 'ready'),
+                  ),
+                if (status == 'ready')
+                  _actionButton(
+                    context: context,
+                    icon: FluentIcons.check_mark,
+                    label: _t('Selesai'),
+                    filled: true,
+                    color: scheme.success,
+                    onTap: () => _setStatus(order, 'done'),
+                  ),
+                if (['new', 'preparing', 'ready'].contains(status)) ...[
+                  const SizedBox(width: 4),
+                  Tooltip(
+                    message: _t('Batalkan'),
+                    child: IconButton(
+                      iconButtonMode: IconButtonMode.small,
+                      onPressed: () => _setStatus(order, 'cancelled'),
+                      icon: Icon(
+                        FluentIcons.cancel,
+                        size: 15,
+                        color: scheme.error,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyOrders(BuildContext context) {
+    final scheme = _Scheme(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: Color.alphaBlend(
+                scheme.primary.withValues(alpha: 0.12),
+                scheme.surfaceContainerHigh,
+              ),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              FluentIcons.receipt_check,
+              size: 20,
+              color: scheme.primary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _t('Belum ada pesanan self-order.'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _errorState(BuildContext context) {
+    final scheme = _Scheme(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                FluentIcons.error_badge,
+                size: 21,
+                color: scheme.onErrorContainer,
+              ),
+            ),
+            const SizedBox(height: 9),
+            Text(
+              _t('Gagal memuat data.'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 34,
+              child: OutlinedButton(
+                onPressed: _load,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(FluentIcons.refresh, size: 15),
+                    const SizedBox(width: 6),
+                    Text(
+                      _t('Coba lagi'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = _Scheme(context);
-    final palette = context.sekitar;
+    final activeCount = _orders
+        .where((o) => !['done', 'cancelled'].contains('${o['status']}'))
+        .length;
+
+    Widget body() {
+      if (_loading) {
+        return const Center(child: ProgressRing());
+      }
+      if (_error != null) {
+        return _errorState(context);
+      }
+      final ordersColumn = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                FluentIcons.receipt_check,
+                size: 14,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '${_t('Pesanan self-order')} ($activeCount)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (_updating.isNotEmpty)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: ProgressRing(strokeWidth: 2),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (_orders.isEmpty)
+            _emptyOrders(context)
+          else
+            Column(
+              children: [
+                for (var i = 0; i < _orders.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 6),
+                  _orderCard(context, _orders[i]),
+                ],
+              ],
+            ),
+        ],
+      );
+
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final wide = width >= 720 &&
+              (width > constraints.maxHeight || width >= 900);
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 960),
+                child: wide
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: _qrCard(context)),
+                          const SizedBox(width: 10),
+                          Expanded(child: ordersColumn),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _qrCard(context),
+                          const SizedBox(height: 12),
+                          ordersColumn,
+                        ],
+                      ),
+              ),
+            ),
+          );
+        },
+      );
+    }
+
     return AppScaffold(
       appBar: AppBar(
+        backgroundColor: scheme.surface,
         leading: businessBackButton(context),
-        title: Text(_t('Self-order QR & KDS'), maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(
+          _t('Self-order QR & KDS'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           if (_url != null)
             Tooltip(
               message: _t('Bagikan tautan'),
               child: IconButton(
+                iconButtonMode: IconButtonMode.small,
                 onPressed: _share,
-                icon: const Icon(FluentIcons.share),
+                icon: const Icon(FluentIcons.share, size: 18),
               ),
             ),
+          Tooltip(
+            message: _t('Muat ulang'),
+            child: IconButton(
+              iconButtonMode: IconButtonMode.small,
+              onPressed: _busy ? null : () => _load(silent: true),
+              icon: const Icon(FluentIcons.refresh, size: 18),
+            ),
+          ),
+          const SizedBox(width: 4),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        child: _loading
-            ? const Center(child: ProgressRing())
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                children: [
-                  Card(
-                    padding: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(FluentIcons.q_r_code, size: 20),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _t('Aktifkan self-order'),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13.5,
-                                  ),
-                                ),
-                              ),
-                              ToggleSwitch(
-                                checked: _enabled,
-                                onChanged: _busy ? null : _toggle,
-                              ),
-                            ],
-                          ),
-                          if (_url != null) ...[
-                            const SizedBox(height: 6),
-                            Center(
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: _qr(_url!),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            SelectableText(
-                              _url!,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: _share,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(FluentIcons.copy, size: 16),
-                                        const SizedBox(width: 6),
-                                        Text(_t('Salin tautan'),
-                                            style: const TextStyle(fontSize: 12)),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: FilledButton(
-                                    onPressed: _share,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(FluentIcons.share,
-                                            size: 16),
-                                        const SizedBox(width: 6),
-                                        Text(_t('Bagikan tautan'),
-                                            style: const TextStyle(fontSize: 12)),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ] else
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                _t('Aktifkan untuk membuat QR menu self-order.'),
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${_t('Pesanan self-order')} (${_orders.where((o) => !['done', 'cancelled'].contains('${o['status']}')).length})',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      Tooltip(
-                        message: _t('Muat ulang'),
-                        child: IconButton(
-                          onPressed: () => _loadOrders(),
-                          icon: const Icon(FluentIcons.refresh, size: 18),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_orders.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Center(
-                        child: Text(
-                          _t('Belum ada pesanan self-order.'),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    ..._orders.map((order) {
-                      final status = '${order['status'] ?? 'new'}';
-                      final items = (order['items'] as List? ?? [])
-                          .whereType<Map>()
-                          .toList();
-                      final color = _statusColor(scheme, palette, status);
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: EdgeInsets.zero,
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      '#${order['code'] ?? ''}'
-                                      '${'${order['table_label'] ?? ''}'.trim().isEmpty ? '' : ' · ${_t('Meja')} ${order['table_label']}'}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: color.withValues(alpha: 0.16),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      _statusLabel(status),
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: color,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              for (final it in items)
-                                Text(
-                                  '${it['quantity']}× ${it['name']}',
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                              if ('${order['customer_name'] ?? ''}'
-                                  .trim()
-                                  .isNotEmpty)
-                                Text(
-                                  '${order['customer_name']}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              if ('${order['note'] ?? ''}'.trim().isNotEmpty)
-                                Text(
-                                  '${_t('Catatan (opsional)')}: ${order['note']}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      formatMoney(
-                                        '${order['currency_code'] ?? 'IDR'}',
-                                        (order['total'] as num?) ?? 0,
-                                      ),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                  if (status == 'new')
-                                    Button(
-                                      onPressed: () =>
-                                          _setStatus(order, 'preparing'),
-                                      child: Text(_t('Proses'),
-                                          style: const TextStyle(fontSize: 11)),
-                                    ),
-                                  if (status == 'preparing')
-                                    Button(
-                                      onPressed: () =>
-                                          _setStatus(order, 'ready'),
-                                      child: Text(_t('Siap'),
-                                          style: const TextStyle(fontSize: 11)),
-                                    ),
-                                  if (status == 'ready')
-                                    FilledButton(
-                                      onPressed: () =>
-                                          _setStatus(order, 'done'),
-                                      child: Text(_t('Selesai'),
-                                          style: const TextStyle(fontSize: 11)),
-                                    ),
-                                  if (['new', 'preparing', 'ready']
-                                      .contains(status)) ...[
-                                    const SizedBox(width: 4),
-                                    Tooltip(
-                                      message: _t('Batalkan'),
-                                      child: IconButton(
-                                        onPressed: () =>
-                                            _setStatus(order, 'cancelled'),
-                                        icon: Icon(FluentIcons.cancel,
-                                            size: 18, color: scheme.error),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
-                ],
-              ),
-      ),
+      body: body(),
     );
   }
 }
@@ -494,30 +984,17 @@ class _Scheme {
   final FluentThemeData theme;
   final SekitarColors palette;
   Color get primary => theme.accentColor.normal;
-  Color get onPrimary => theme.accentColor.basedOnLuminance();
-  Color get primaryContainer => theme.accentColor.lightest;
-  Color get onPrimaryContainer => theme.accentColor.darkest;
-  Color get secondary => theme.accentColor.normal;
-  Color get onSecondary => theme.accentColor.basedOnLuminance();
-  Color get secondaryContainer => theme.accentColor.lighter;
-  Color get onSecondaryContainer => theme.accentColor.darkest;
-  Color get tertiary => palette.accent;
-  Color get tertiaryContainer => palette.accent.withValues(alpha: 0.16);
-  Color get onTertiaryContainer => palette.accent;
-  Color get surface => theme.micaBackgroundColor;
-  Color get onSurface => theme.resources.textFillColorPrimary;
   Color get onSurfaceVariant => theme.resources.textFillColorSecondary;
-  Color get surfaceContainerLowest => theme.micaBackgroundColor;
-  Color get surfaceContainerLow => theme.cardColor;
-  Color get surfaceContainer => theme.cardColor;
-  Color get surfaceContainerHigh => theme.cardColor;
-  Color get surfaceContainerHighest => theme.cardColor;
+  Color get surface => Color.alphaBlend(
+        theme.cardColor,
+        theme.resources.solidBackgroundFillColorBase,
+      );
+  Color get surfaceContainerHigh => surface;
+  Color get controlFill => theme.resources.controlFillColorDefault;
   Color get outline => theme.resources.controlStrokeColorDefault;
   Color get outlineVariant => theme.resources.dividerStrokeColorDefault;
   Color get error => palette.danger;
-  Color get onError => palette.danger.basedOnLuminance();
+  Color get success => palette.success;
   Color get errorContainer => palette.dangerContainer;
   Color get onErrorContainer => palette.onDangerContainer;
-  Color get shadow => Colors.black;
-  Brightness get brightness => theme.brightness;
 }
