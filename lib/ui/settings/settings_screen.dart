@@ -207,7 +207,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: ProgressRing(strokeWidth: 2),
         );
       case UpdatePhase.idle:
-        return const Icon(FluentIcons.chevron_right, size: 18);
+        return const Icon(FluentIcons.chevron_right, size: 20);
     }
   }
 
@@ -929,8 +929,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   color: states.isHovered
                       ? theme.resources.subtleFillColorSecondary
                       : Colors.transparent,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsetsDirectional.only(
+                    start: 24,
+                    end: 12,
+                    top: 8,
+                    bottom: 8,
+                  ),
                   child: Row(
                     children: [
                       if (UpdateService.instance.phase == UpdatePhase.queued ||
@@ -949,7 +953,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         )
                       else
                         const Icon(FluentIcons.download, size: 20),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
