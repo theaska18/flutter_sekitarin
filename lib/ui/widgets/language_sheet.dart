@@ -1,12 +1,19 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/ui_text.dart';
 import '../../state/locale_controller.dart';
 import 'fluent/app_dialogs.dart';
 
 /// Reusable language picker used before login (onboarding/login).
-Future<String?> showLanguageSheet(BuildContext context) {
-  final current = LocaleController.instance.effectiveLanguage;
+Future<String?> showLanguageSheet(
+  BuildContext context, {
+  bool includeSystem = false,
+}) {
+  final current = includeSystem
+      ? LocaleController.instance.code
+      : LocaleController.instance.effectiveLanguage;
+  final l10n = AppLocalizations.of(context);
   return showAppSheet<String>(
     context: context,
     isScrollControlled: true,
@@ -22,8 +29,9 @@ Future<String?> showLanguageSheet(BuildContext context) {
         builder: (context, constraints) {
           final width = constraints.maxWidth;
           final columns = width >= 520 ? 3 : (width >= 260 ? 2 : 1);
-          final rows =
-              (LocaleController.languages.length / columns).ceil();
+          final itemCount =
+              LocaleController.languages.length + (includeSystem ? 1 : 0);
+          final rows = (itemCount / columns).ceil();
           final gap = 4.0;
           final gridHeight = rows * tileExtent + (rows - 1) * gap;
           final maxHeight = media.height * (landscape ? 0.9 : 0.8);
@@ -89,21 +97,31 @@ Future<String?> showLanguageSheet(BuildContext context) {
                       mainAxisSpacing: gap,
                       crossAxisSpacing: gap,
                     ),
-                    itemCount: LocaleController.languages.length,
+                    itemCount: itemCount,
                     itemBuilder: (context, index) {
-                      final language = LocaleController.languages[index];
-                      final selected = current == language.$1;
+                      final systemItem = includeSystem && index == 0;
+                      final language = systemItem
+                          ? null
+                          : LocaleController.languages[
+                              index - (includeSystem ? 1 : 0)];
+                      final label = systemItem
+                          ? l10n.languageSystem
+                          : language!.$2;
+                      final code = systemItem
+                          ? LocaleController.systemCode
+                          : language!.$1;
+                      final selected = current == code;
                       final accent = theme.accentColor.normal;
                       return Semantics(
                         button: true,
                         selected: selected,
-                        label: language.$2,
+                        label: label,
                         excludeSemantics: true,
                         child: SizedBox(
                           height: tileExtent,
                           child: Button(
                             onPressed: () =>
-                                Navigator.of(context).pop(language.$1),
+                                Navigator.of(context).pop(code),
                             style: ButtonStyle(
                               padding: const WidgetStatePropertyAll(
                                 EdgeInsets.symmetric(horizontal: 10),
@@ -133,9 +151,20 @@ Future<String?> showLanguageSheet(BuildContext context) {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                if (systemItem) ...[
+                                  Icon(
+                                    FluentIcons.phone,
+                                    size: 14,
+                                    color: selected
+                                        ? accent
+                                        : theme
+                                            .resources.textFillColorPrimary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
                                 Expanded(
                                   child: Text(
-                                    language.$2,
+                                    label,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
