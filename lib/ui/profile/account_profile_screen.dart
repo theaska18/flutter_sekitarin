@@ -643,7 +643,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen>
         const SizedBox(width: 5),
         Flexible(
           child: Text(
-            UiText.t(context, 'Kirim pesan'),
+            UiText.t(context, 'Pesan'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12.5),
