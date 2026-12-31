@@ -784,6 +784,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get catalogNoMatch => 'इस फ़िल्टर से कोई आइटम मेल नहीं खाता।';
 
   @override
+  String get catalogClearFilter => 'फ़िल्टर साफ़ करें';
+
+  @override
   String get catalogSectionInfo => 'बुनियादी जानकारी';
 
   @override

@@ -244,6 +244,7 @@
   "catalogLowStock": "Nog {count}",
   "catalogEmptyHint": "Voeg je eerste product of dienst toe zodat klanten kunnen bestellen.",
   "catalogNoMatch": "Geen items voldoen aan dit filter.",
+  "catalogClearFilter": "Filters wissen",
   "catalogSectionInfo": "Basisinformatie",
   "catalogSectionPricing": "Prijs & voorraad",
   "catalogSectionMedia": "Foto",

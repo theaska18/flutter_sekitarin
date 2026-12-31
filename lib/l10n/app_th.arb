@@ -244,6 +244,7 @@
   "catalogLowStock": "เหลือ {count}",
   "catalogEmptyHint": "เพิ่มสินค้าหรือบริการรายการแรกเพื่อให้ลูกค้าสั่งซื้อได้",
   "catalogNoMatch": "ไม่มีรายการที่ตรงกับตัวกรองนี้",
+  "catalogClearFilter": "ล้างตัวกรอง",
   "catalogSectionInfo": "ข้อมูลพื้นฐาน",
   "catalogSectionPricing": "ราคาและสต็อก",
   "catalogSectionMedia": "รูปภาพ",

@@ -282,6 +282,7 @@
   "@catalogLowStock": {"placeholders": {"count": {"type": "int"}}},
   "catalogEmptyHint": "Add your first product or service so customers can order.",
   "catalogNoMatch": "No items match this filter.",
+  "catalogClearFilter": "Clear filters",
   "catalogSectionInfo": "Basic information",
   "catalogSectionPricing": "Price & stock",
   "catalogSectionMedia": "Photo",

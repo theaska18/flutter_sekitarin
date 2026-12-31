@@ -781,6 +781,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get catalogNoMatch => 'ไม่มีรายการที่ตรงกับตัวกรองนี้';
 
   @override
+  String get catalogClearFilter => 'ล้างตัวกรอง';
+
+  @override
   String get catalogSectionInfo => 'ข้อมูลพื้นฐาน';
 
   @override

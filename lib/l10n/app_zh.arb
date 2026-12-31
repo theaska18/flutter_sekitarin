@@ -244,6 +244,7 @@
   "catalogLowStock": "仅剩 {count}",
   "catalogEmptyHint": "添加第一个商品或服务，让顾客可以下单。",
   "catalogNoMatch": "没有符合此筛选条件的项目。",
+  "catalogClearFilter": "清除筛选",
   "catalogSectionInfo": "基本信息",
   "catalogSectionPricing": "价格与库存",
   "catalogSectionMedia": "照片",

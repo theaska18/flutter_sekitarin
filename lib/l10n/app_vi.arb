@@ -244,6 +244,7 @@
   "catalogLowStock": "Còn {count}",
   "catalogEmptyHint": "Thêm sản phẩm hoặc dịch vụ đầu tiên để khách có thể đặt hàng.",
   "catalogNoMatch": "Không có mục nào khớp với bộ lọc này.",
+  "catalogClearFilter": "Xóa bộ lọc",
   "catalogSectionInfo": "Thông tin cơ bản",
   "catalogSectionPricing": "Giá & tồn kho",
   "catalogSectionMedia": "Ảnh",

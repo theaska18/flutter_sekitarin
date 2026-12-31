@@ -244,6 +244,7 @@
   "catalogLowStock": "متبقي {count}",
   "catalogEmptyHint": "أضف أول منتج أو خدمة ليتمكن العملاء من الطلب.",
   "catalogNoMatch": "لا توجد عناصر تطابق هذا الفلتر.",
+  "catalogClearFilter": "مسح عوامل التصفية",
   "catalogSectionInfo": "المعلومات الأساسية",
   "catalogSectionPricing": "السعر والمخزون",
   "catalogSectionMedia": "الصورة",

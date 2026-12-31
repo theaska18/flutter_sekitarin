@@ -244,6 +244,7 @@
   "catalogLowStock": "Sisa {count}",
   "catalogEmptyHint": "Tambahkan barang atau jasa pertama agar pelanggan bisa memesan.",
   "catalogNoMatch": "Tidak ada barang yang cocok dengan filter ini.",
+  "catalogClearFilter": "Hapus filter",
   "catalogSectionInfo": "Informasi dasar",
   "catalogSectionPricing": "Harga & stok",
   "catalogSectionMedia": "Foto",

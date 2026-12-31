@@ -758,6 +758,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get catalogNoMatch => '没有符合此筛选条件的项目。';
 
   @override
+  String get catalogClearFilter => '清除筛选';
+
+  @override
   String get catalogSectionInfo => '基本信息';
 
   @override

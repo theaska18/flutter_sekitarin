@@ -792,6 +792,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get catalogNoMatch => 'Keine Artikel entsprechen diesem Filter.';
 
   @override
+  String get catalogClearFilter => 'Filter löschen';
+
+  @override
   String get catalogSectionInfo => 'Grundinformationen';
 
   @override

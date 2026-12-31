@@ -244,6 +244,7 @@
   "catalogLowStock": "残り{count}",
   "catalogEmptyHint": "最初の商品やサービスを追加すると、お客様が注文できます。",
   "catalogNoMatch": "このフィルターに一致する項目はありません。",
+  "catalogClearFilter": "フィルターをクリア",
   "catalogSectionInfo": "基本情報",
   "catalogSectionPricing": "価格と在庫",
   "catalogSectionMedia": "写真",

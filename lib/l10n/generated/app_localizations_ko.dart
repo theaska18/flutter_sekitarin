@@ -764,6 +764,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get catalogNoMatch => '이 필터에 맞는 항목이 없습니다.';
 
   @override
+  String get catalogClearFilter => '필터 지우기';
+
+  @override
   String get catalogSectionInfo => '기본 정보';
 
   @override

@@ -211,6 +211,70 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     return _statusFilter == value;
   }
 
+  void _clearFilters() {
+    _filterController.clear();
+    _filterFocus.unfocus();
+    setState(() {
+      _query = '';
+      _searching = false;
+      _kindFilter = 'all';
+      _statusFilter = 'all';
+      _categoryFilter = 'all';
+    });
+  }
+
+  Widget _filterChip(
+    _Scheme scheme, {
+    required String label,
+    required bool checked,
+    required VoidCallback onTap,
+  }) {
+    final radius = BorderRadius.circular(17);
+    return SizedBox(
+      height: 34,
+      child: ToggleButton(
+        checked: checked,
+        onChanged: (_) => onTap(),
+      style: ToggleButtonThemeData(
+        checkedButtonStyle: ButtonStyle(
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 9),
+          ),
+          backgroundColor: WidgetStatePropertyAll(scheme.primary),
+          foregroundColor: WidgetStatePropertyAll(
+            scheme.primary.basedOnLuminance(),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: radius),
+          ),
+        ),
+        uncheckedButtonStyle: ButtonStyle(
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 9),
+          ),
+          backgroundColor: WidgetStatePropertyAll(
+            Color.alphaBlend(
+              scheme.theme.cardColor,
+              scheme.theme.resources.solidBackgroundFillColorBase,
+            ),
+          ),
+          foregroundColor: WidgetStatePropertyAll(scheme.onSurfaceVariant),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: radius,
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+          ),
+        ),
+      ),
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+
   /// Splits [text] into spans, highlighting every match of [query].
   static List<InlineSpan> _markSpans(
     String text,
@@ -1302,7 +1366,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+          padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
           child: Row(
             children: [
               Expanded(
@@ -1311,11 +1375,12 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 11,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
               ),
+              const SizedBox(width: 6),
               Tooltip(
                 message: l10n.catalogSort,
                 child: GestureDetector(
@@ -1353,29 +1418,34 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                       setState(() => _sort = value);
                     }
                   },
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 6),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            FluentIcons.sort,
-                            size: 17,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            sortLabel,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+                  child: Container(
+                    height: 34,
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                    decoration: BoxDecoration(
+                      color: Color.alphaBlend(
+                        scheme.theme.cardColor,
+                        scheme.theme.resources.solidBackgroundFillColorBase,
                       ),
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          FluentIcons.sort,
+                          size: 14,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          sortLabel,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1383,62 +1453,46 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
             ],
           ),
         ),
-        Padding(
+        const SizedBox(height: 6),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 4,
+          child: Row(
             children: [
-              for (final item in items)
-                ToggleButton(
-                  checked: _chipSelected(item.value),
-                  onChanged: (_) => _selectChip(item.value),
-                  child: Text(
-                    item.label,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) const SizedBox(width: 5),
+                _filterChip(
+                  scheme,
+                  label: items[i].label,
+                  checked: _chipSelected(items[i].value),
+                  onTap: () => _selectChip(items[i].value),
                 ),
+              ],
             ],
           ),
         ),
         if (_categories.isNotEmpty) ...[
           const SizedBox(height: 5),
-          Padding(
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 4,
+            child: Row(
               children: [
-                ToggleButton(
+                _filterChip(
+                  scheme,
+                  label: l10n.catalogAllCategories,
                   checked: _categoryFilter == 'all',
-                  onChanged: (_) => setState(() {
-                    _categoryFilter = 'all';
-                  }),
-                  child: Text(
-                    l10n.catalogAllCategories,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  onTap: () => setState(() => _categoryFilter = 'all'),
                 ),
-                for (final value in _categories)
-                  ToggleButton(
+                for (final value in _categories) ...[
+                  const SizedBox(width: 5),
+                  _filterChip(
+                    scheme,
+                    label: value,
                     checked: _categoryFilter == value,
-                    onChanged: (_) => setState(() {
-                      _categoryFilter = value;
-                    }),
-                    child: Text(
-                      value,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    onTap: () => setState(() => _categoryFilter = value),
                   ),
+                ],
               ],
             ),
           ),
@@ -1576,47 +1630,82 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
   }
 
   Widget _emptyState(AppLocalizations l10n, _Scheme scheme) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 48, 28, 24),
-      child: Column(
-        children: [
-          Icon(
-            FluentIcons.package,
-            size: 46,
-            color: scheme.primary,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.emptyServices,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
+          decoration: BoxDecoration(
+            color: Color.alphaBlend(
+              scheme.theme.cardColor,
+              scheme.theme.resources.solidBackgroundFillColorBase,
             ),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: scheme.outlineVariant),
           ),
-          const SizedBox(height: 6),
-          Text(
-            l10n.catalogEmptyHint,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12.5,
-              height: 1.4,
-              color: scheme.onSurfaceVariant,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    scheme.primary.withValues(alpha: 0.12),
+                    scheme.theme.resources.solidBackgroundFillColorBase,
+                  ),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  FluentIcons.package,
+                  size: 22,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                l10n.emptyServices,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                l10n.catalogEmptyHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.35,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 34,
+                child: FilledButton(
+                  onPressed: () => _editService(),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(FluentIcons.add, size: 14),
+                      const SizedBox(width: 5),
+                      Text(
+                        l10n.addService,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => _editService(),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(FluentIcons.add, size: 18),
-                const SizedBox(width: 6),
-                Text(l10n.addService),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -1698,19 +1787,80 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     bool wide,
   ) {
     if (_services.isEmpty) {
-      return ListView(children: [_emptyState(l10n, scheme)]);
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+        children: [_emptyState(l10n, scheme)],
+      );
     }
     if (services.isEmpty) {
       return ListView(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 44),
-            child: Center(
-              child: Text(
-                l10n.catalogNoMatch,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: scheme.onSurfaceVariant,
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    scheme.theme.cardColor,
+                    scheme.theme.resources.solidBackgroundFillColorBase,
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: Color.alphaBlend(
+                          scheme.primary.withValues(alpha: 0.12),
+                          scheme.theme.resources
+                              .solidBackgroundFillColorBase,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        FluentIcons.filter,
+                        size: 20,
+                        color: scheme.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    Text(
+                      l10n.catalogNoMatch,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 34,
+                      child: OutlinedButton(
+                        onPressed: _clearFilters,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(FluentIcons.clear, size: 14),
+                            const SizedBox(width: 5),
+                            Text(
+                              l10n.catalogClearFilter,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1720,7 +1870,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
     }
     if (wide) {
       return MasonryGridView.count(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 110),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 72),
         crossAxisCount: 2,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
@@ -1730,7 +1880,7 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
       );
     }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 110),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 72),
       children: [
         for (final service in services)
           Padding(
@@ -2034,17 +2184,36 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                 ),
               ],
             ),
-      floatingActionButton: (_loading || isDriver)
+      floatingActionButton: (_loading || isDriver || _services.isEmpty)
           ? null
-          : FilledButton(
-              onPressed: () => _editService(),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(FluentIcons.add, size: 18),
-                  const SizedBox(width: 6),
-                  Text(l10n.addService),
-                ],
+          : SizedBox(
+              height: 38,
+              child: FilledButton(
+                onPressed: () => _editService(),
+                style: ButtonStyle(
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  shape: WidgetStatePropertyAll(
+                    RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(FluentIcons.add, size: 16),
+                    const SizedBox(width: 5),
+                    Text(
+                      l10n.addService,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
       body: isDriver

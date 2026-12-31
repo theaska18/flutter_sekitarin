@@ -790,6 +790,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get catalogNoMatch => 'Nenhum item corresponde a este filtro.';
 
   @override
+  String get catalogClearFilter => 'Limpar filtros';
+
+  @override
   String get catalogSectionInfo => 'Informações básicas';
 
   @override

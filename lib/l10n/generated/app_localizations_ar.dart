@@ -779,6 +779,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get catalogNoMatch => 'لا توجد عناصر تطابق هذا الفلتر.';
 
   @override
+  String get catalogClearFilter => 'مسح عوامل التصفية';
+
+  @override
   String get catalogSectionInfo => 'المعلومات الأساسية';
 
   @override

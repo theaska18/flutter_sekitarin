@@ -244,6 +244,7 @@
   "catalogLowStock": "Restam {count}",
   "catalogEmptyHint": "Adicione seu primeiro produto ou serviço para que os clientes possam pedir.",
   "catalogNoMatch": "Nenhum item corresponde a este filtro.",
+  "catalogClearFilter": "Limpar filtros",
   "catalogSectionInfo": "Informações básicas",
   "catalogSectionPricing": "Preço e estoque",
   "catalogSectionMedia": "Foto",

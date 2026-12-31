@@ -785,6 +785,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get catalogNoMatch => 'Tidak ada barang yang cocok dengan filter ini.';
 
   @override
+  String get catalogClearFilter => 'Hapus filter';
+
+  @override
   String get catalogSectionInfo => 'Informasi dasar';
 
   @override

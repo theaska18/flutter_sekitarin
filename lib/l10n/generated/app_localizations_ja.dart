@@ -765,6 +765,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get catalogNoMatch => 'このフィルターに一致する項目はありません。';
 
   @override
+  String get catalogClearFilter => 'フィルターをクリア';
+
+  @override
   String get catalogSectionInfo => '基本情報';
 
   @override

@@ -785,6 +785,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get catalogNoMatch => 'Không có mục nào khớp với bộ lọc này.';
 
   @override
+  String get catalogClearFilter => 'Xóa bộ lọc';
+
+  @override
   String get catalogSectionInfo => 'Thông tin cơ bản';
 
   @override

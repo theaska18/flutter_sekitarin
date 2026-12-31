@@ -244,6 +244,7 @@
   "catalogLowStock": "Tinggal {count}",
   "catalogEmptyHint": "Tambah produk atau perkhidmatan pertama supaya pelanggan boleh membuat pesanan.",
   "catalogNoMatch": "Tiada item sepadan dengan penapis ini.",
+  "catalogClearFilter": "Kosongkan penapis",
   "catalogSectionInfo": "Maklumat asas",
   "catalogSectionPricing": "Harga & stok",
   "catalogSectionMedia": "Foto",

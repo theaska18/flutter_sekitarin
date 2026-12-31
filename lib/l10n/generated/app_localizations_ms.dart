@@ -788,6 +788,9 @@ class AppLocalizationsMs extends AppLocalizations {
   String get catalogNoMatch => 'Tiada item sepadan dengan penapis ini.';
 
   @override
+  String get catalogClearFilter => 'Kosongkan penapis';
+
+  @override
   String get catalogSectionInfo => 'Maklumat asas';
 
   @override

@@ -1590,6 +1590,12 @@ abstract class AppLocalizations {
   /// **'No items match this filter.'**
   String get catalogNoMatch;
 
+  /// No description provided for @catalogClearFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get catalogClearFilter;
+
   /// No description provided for @catalogSectionInfo.
   ///
   /// In en, this message translates to:

@@ -244,6 +244,7 @@
   "catalogLowStock": "{count} बचे",
   "catalogEmptyHint": "पहला उत्पाद या सेवा जोड़ें ताकि ग्राहक ऑर्डर कर सकें।",
   "catalogNoMatch": "इस फ़िल्टर से कोई आइटम मेल नहीं खाता।",
+  "catalogClearFilter": "फ़िल्टर साफ़ करें",
   "catalogSectionInfo": "बुनियादी जानकारी",
   "catalogSectionPricing": "कीमत और स्टॉक",
   "catalogSectionMedia": "फ़ोटो",

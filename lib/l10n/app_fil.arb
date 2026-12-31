@@ -244,6 +244,7 @@
   "catalogLowStock": "{count} ang natitira",
   "catalogEmptyHint": "Magdagdag ng unang produkto o serbisyo para makapag-order ang mga customer.",
   "catalogNoMatch": "Walang item na tumutugma sa filter na ito.",
+  "catalogClearFilter": "I-clear ang filter",
   "catalogSectionInfo": "Pangunahing impormasyon",
   "catalogSectionPricing": "Presyo at stock",
   "catalogSectionMedia": "Larawan",

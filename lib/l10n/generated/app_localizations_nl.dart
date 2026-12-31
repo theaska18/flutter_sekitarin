@@ -788,6 +788,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get catalogNoMatch => 'Geen items voldoen aan dit filter.';
 
   @override
+  String get catalogClearFilter => 'Filters wissen';
+
+  @override
   String get catalogSectionInfo => 'Basisinformatie';
 
   @override
