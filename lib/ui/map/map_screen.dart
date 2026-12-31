@@ -1837,7 +1837,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   if (place['is_own'] != true) ...[
                     Expanded(
                       child: SizedBox(
-                        height: 44,
+                        height: 36,
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(sheetContext)
                               .pop('chat'),
@@ -1852,7 +1852,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   ],
                   Expanded(
                     child: SizedBox(
-                      height: 44,
+                      height: 36,
                       child: FilledButton(
                         onPressed: () => Navigator.of(sheetContext)
                             .pop(isDriver && !isOwn ? 'order' : 'view'),
@@ -1862,14 +1862,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                               : TypeGlyph.usesMotorbike(type)
                                   ? TypeGlyph(
                                       type: type,
-                                      size: 18,
+                                      size: 16,
                                       color: sheetScheme.onPrimary,
                                     )
                                   : Icon(
                                       isDriver
                                           ? FluentIcons.taxi
                                           : FluentIcons.shop,
-                                      size: 18,
+                                      size: 16,
                                     ),
                           Text(
                             isOwn
@@ -1890,7 +1890,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   children: [
                     Expanded(
                       child: SizedBox(
-                        height: 44,
+                        height: 36,
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(sheetContext)
                               .pop('route'),
@@ -1905,12 +1905,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     Tooltip(
                       message: UiText.t(sheetContext, 'Simpan favorit'),
                       child: SizedBox(
-                        height: 44,
+                        height: 36,
                         child: OutlinedButton(
                           onPressed: () =>
                               Navigator.of(sheetContext).pop('favorite'),
                           child: _btnChild(
-                            const Icon(FluentIcons.add_bookmark, size: 16),
+                            const Icon(FluentIcons.add_bookmark, size: 15),
                             Text(
                               UiText.t(sheetContext, 'Simpan'),
                               style: const TextStyle(fontSize: 12.5),
@@ -1921,8 +1921,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     ),
                     const SizedBox(width: 6),
                     Container(
-                      width: 44,
-                      height: 44,
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
@@ -4046,7 +4046,7 @@ class _SheetMenuButtonState extends State<_SheetMenuButton> {
       child: Tooltip(
         message: widget.tooltip,
         child: IconButton(
-          icon: const Icon(FluentIcons.more, size: 20),
+          icon: const Icon(FluentIcons.more, size: 18),
           onPressed: () {
             _controller.showFlyout<void>(
               builder: (flyoutContext) => appMenuFlyout(
