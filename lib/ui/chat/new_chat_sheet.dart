@@ -236,122 +236,165 @@ class _NewChatSheetState extends State<NewChatSheet> {
     // Keep the sheet fully on screen when the keyboard is open so the search
     // results are not pushed below it.
     final available = media.size.height - media.padding.top - bottom - 24;
-    final height = available.clamp(210.0, 360.0);
+    final loading = _loading || _searching;
+    // Size to content (max ~6 rows) instead of a fixed 360dp sheet so few
+    // contacts do not leave a large empty area, especially in landscape.
+    final rows = visible.length > 6 ? 6 : visible.length;
+    final listHeight = loading
+        ? 64.0
+        : visible.isEmpty
+            ? 118.0
+            : rows * 46.0;
+    final desired = 22.0 + 32.0 + 6.0 + 34.0 + 6.0 + listHeight + 8.0;
+    final maxHeight = available > 380.0 ? 380.0 : available;
+    final height = desired > maxHeight ? maxHeight : desired;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       child: SizedBox(
-        height: height,
+        height: height < 150.0 ? (available < 150.0 ? available : 150.0) : height,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
               child: Container(
-                width: 40,
+                width: 36,
                 height: 4,
-                margin: const EdgeInsets.only(top: 4, bottom: 6),
+                margin: const EdgeInsets.only(top: 3, bottom: 4),
                 decoration: BoxDecoration(
-                  color: _schemeOf(context).onSurfaceVariant
-                      .withValues(alpha: 0.4),
+                  color: _schemeOf(context).outlineVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(UiText.t(context, widget.title),
+            SizedBox(
+              height: 32,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      UiText.t(context, widget.title),
                       style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w700)),
-                ),
-                Button(style: _buttonStyle(
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    visualDensity: VisualDensity.compact,
-                    textStyle: const TextStyle(fontSize: 12.5),
-                  ), onPressed: () async {
-                    final conversation =
-                        await Navigator.of(context).push<Map<String, dynamic>>(
-                      FluentPageRoute(
-                        builder: (_) => const GroupCreateScreen(),
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
                       ),
-                    );
-                    if (conversation != null && context.mounted) {
-                      Navigator.of(context).pop(conversation);
-                    }
-                  }, child: _btnChild(const Icon(FluentIcons.add_group, size: 17), Text(UiText.t(context, 'Buat grup')))),
-              ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 32,
+                    child: Button(
+                      style: _buttonStyle(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        textStyle: const TextStyle(fontSize: 12),
+                      ),
+                      onPressed: () async {
+                        final conversation =
+                            await Navigator.of(context)
+                                .push<Map<String, dynamic>>(
+                          FluentPageRoute(
+                            builder: (_) => const GroupCreateScreen(),
+                          ),
+                        );
+                        if (conversation != null && context.mounted) {
+                          Navigator.of(context).pop(conversation);
+                        }
+                      },
+                      child: _btnChild(
+                        const Icon(FluentIcons.add_group, size: 15),
+                        Text(UiText.t(context, 'Buat grup')),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 6),
-            TextBox(controller: _search, style: const TextStyle(fontSize: 13), onChanged: _onQueryChanged, onSubmitted: (value) {
-                FocusScope.of(context).unfocus();
-                if (value.trim().startsWith('@')) _lookupExact();
-              }, placeholder: UiText.t(context, 'Cari kontak atau @username…'), prefix: const Padding(padding: EdgeInsetsDirectional.only(start: 10), child: Icon(FluentIcons.search, size: 18))),
+            SizedBox(
+              height: 34,
+              child: TextBox(
+                controller: _search,
+                style: const TextStyle(fontSize: 12.5),
+                onChanged: _onQueryChanged,
+                onSubmitted: (value) {
+                  FocusScope.of(context).unfocus();
+                  if (value.trim().startsWith('@')) _lookupExact();
+                },
+                placeholder: UiText.t(context, 'Cari kontak atau @username…'),
+                prefix: const Padding(
+                  padding: EdgeInsetsDirectional.only(start: 9),
+                  child: Icon(FluentIcons.search, size: 16),
+                ),
+              ),
+            ),
             const SizedBox(height: 6),
-            if (_loading || _searching)
-              const Center(child: ProgressRing())
+            if (loading)
+              const Expanded(child: Center(child: ProgressRing(strokeWidth: 2)))
             else if (visible.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 40),
+              Expanded(
                 child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: _schemeOf(context)
-                              .surfaceContainerHighest,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          _showingSearch
-                              ? FluentIcons.contact
-                              : FluentIcons.people,
-                          size: 26,
-                          color:
-                              _schemeOf(context).onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (_showingSearch) ...[
-                        Text(
-                          UiText.t(context, 'Akun tidak ditemukan'),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14.5,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Color.alphaBlend(
+                              _schemeOf(context).surfaceContainerHighest,
+                              _schemeOf(context).surface,
+                            ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            _showingSearch
+                                ? FluentIcons.contact
+                                : FluentIcons.people,
+                            size: 22,
+                            color: _schemeOf(context).onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          UiText.t(
-                            context,
-                            'Periksa kembali username-nya. Pencarian harus '
-                            'sama persis dan tidak perlu menulis @.',
+                        const SizedBox(height: 8),
+                        if (_showingSearch) ...[
+                          Text(
+                            UiText.t(context, 'Akun tidak ditemukan'),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13.5,
+                            ),
                           ),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.35,
-                            color: _schemeOf(context)
-                                .onSurfaceVariant,
+                          const SizedBox(height: 3),
+                          Text(
+                            UiText.t(
+                              context,
+                              'Periksa kembali username-nya. Pencarian harus '
+                              'sama persis dan tidak perlu menulis @.',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              height: 1.3,
+                              color: _schemeOf(context).onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ] else
-                        Text(
-                          UiText.t(
-                            context,
-                            'Belum ada kontak personal.\nKetik nama atau @username untuk mencari.',
+                        ] else
+                          Text(
+                            UiText.t(
+                              context,
+                              'Belum ada kontak personal.\nKetik nama atau @username untuk mencari.',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12),
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               )
             else
               Expanded(
                 child: ListView.builder(
+                  padding: EdgeInsets.zero,
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   itemCount: visible.length,
@@ -362,43 +405,99 @@ class _NewChatSheetState extends State<NewChatSheet> {
                         : item;
                     final type = account['type_code'] as String?;
                     final online = _isOnline(account);
-                    return ListTile(contentPadding:
-                          const EdgeInsets.only(left: 10, right: 2), onPressed: () {
+                    return HoverButton(
+                      onPressed: () {
                         FocusScope.of(context).unfocus();
                         _start(item);
-                      }, leading: AccountTypeAvatar(
-                        account: account,
-                        radius: 19,
-                        token: context.read<AuthStore>().api.accessToken,
-                        showStatusDot: online,
-                        backgroundColor:
-                            typeColor(context, type).withValues(alpha: 0.15),
-                        foregroundColor: typeColor(context, type),
-                      ), title: Text(
-                        '${item['alias'] ?? account['display_name'] ?? ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13.5),
-                      ), subtitle: Text(
-                        '@${account['handle'] ?? ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11),
-                      ), trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(
-                                minWidth: 32, minHeight: 32), tooltip: UiText.t(context, 'Panggilan suara'), icon: const Icon(FluentIcons.phone, size: 19), onPressed:
-                                _calling ? null : () => _call(item, 'voice')),
-                          _iconBtn(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(
-                                minWidth: 32, minHeight: 32), tooltip: UiText.t(context, 'Panggilan video'), icon: const Icon(FluentIcons.video, size: 20), onPressed:
-                                _calling ? null : () => _call(item, 'video')),
-                        ],
-                      ));
+                      },
+                      builder: (context, states) => Container(
+                        height: 46,
+                        padding: const EdgeInsets.only(left: 8, right: 0),
+                        color: states.isHovered
+                            ? FluentTheme.of(context)
+                                .resources
+                                .subtleFillColorSecondary
+                            : Colors.transparent,
+                        child: Row(
+                          children: [
+                            AccountTypeAvatar(
+                              account: account,
+                              radius: 17,
+                              token:
+                                  context.read<AuthStore>().api.accessToken,
+                              showStatusDot: online,
+                              backgroundColor: typeColor(context, type)
+                                  .withValues(alpha: 0.15),
+                              foregroundColor: typeColor(context, type),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${item['alias'] ?? account['display_name'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13.5),
+                                  ),
+                                  Text(
+                                    '@${account['handle'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            _callAction(
+                              context,
+                              tooltip: UiText.t(context, 'Panggilan suara'),
+                              icon: FluentIcons.phone,
+                              onPressed:
+                                  _calling ? null : () => _call(item, 'voice'),
+                            ),
+                            _callAction(
+                              context,
+                              tooltip: UiText.t(context, 'Panggilan video'),
+                              icon: FluentIcons.video,
+                              onPressed:
+                                  _calling ? null : () => _call(item, 'video'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
                   },
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _callAction(
+    BuildContext context, {
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback? onPressed,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 34,
+        height: 34,
+        child: IconButton(
+          icon: Icon(icon, size: 18),
+          onPressed: onPressed,
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+          ),
         ),
       ),
     );
@@ -443,7 +542,7 @@ _Cs _schemeOf(BuildContext context) => _Cs(context);
 
 
 ButtonStyle _buttonStyle({
-  Size? minimumSize, EdgeInsetsGeometry? padding, TextStyle? textStyle, VisualDensity? visualDensity,
+  EdgeInsetsGeometry? padding, TextStyle? textStyle,
 }) {
   return ButtonStyle(
     padding: padding != null ? WidgetStatePropertyAll(padding) : null,
@@ -460,17 +559,4 @@ Widget _btnChild(Widget? icon, Widget? label) {
       if (label != null) Flexible(child: label),
     ],
   );
-}
-
-Widget _iconBtn({
-  BoxConstraints? constraints, required Widget icon, VoidCallback? onPressed, EdgeInsetsGeometry? padding, String? tooltip, VisualDensity? visualDensity,
-}) {
-  Widget themed = icon;
-  final button = IconButton(
-    icon: themed,
-    onPressed: onPressed,
-  );
-  return tooltip != null && tooltip.isNotEmpty
-      ? Tooltip(message: tooltip, child: button)
-      : button;
 }
