@@ -27,6 +27,7 @@ import '../map/directions_screen.dart';
 import '../orders/order_detail_screen.dart';
 import 'order_track_screen.dart';
 import '../widgets/account_type_avatar.dart';
+import '../widgets/type_glyph.dart';
 import '../widgets/app_search_field.dart';
 import '../widgets/cancel_reason_dialog.dart';
 import '../widgets/countdown_text.dart';
@@ -882,7 +883,8 @@ class _BusinessAccountsState extends State<_BusinessAccounts> {
                   ),
                 ],
                   title: '${account['display_name'] ?? ''}',
-                  subtitle: '@${account['handle'] ?? ''}',
+                  subtitle: '@${account['handle'] ?? ''} · $typeLabel',
+                  typeCode: '${account['type_code'] ?? ''}',
                 );
                 if (value == null || accountId is! int) return;
                 switch (value) {
@@ -7482,6 +7484,7 @@ Future<T?> _showActionMenu<T>(
   List<({T value, Widget child})> items, {
   String? title,
   String? subtitle,
+  String? typeCode,
 }) {
   return showAppSheet<T>(
     context: context,
@@ -7555,8 +7558,28 @@ Future<T?> _showActionMenu<T>(
                   padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
                   child: Row(
                     children: [
-                      Icon(FluentIcons.shop, size: 17, color: accent),
-                      const SizedBox(width: 7),
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Center(
+                          child: typeCode != null && typeCode.isNotEmpty
+                              ? TypeGlyph(
+                                  type: typeCode,
+                                  size: 17,
+                                  color: accent,
+                                )
+                              : Icon(
+                                  FluentIcons.shop,
+                                  size: 17,
+                                  color: accent,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 9),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
