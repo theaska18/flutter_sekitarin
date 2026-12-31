@@ -1521,10 +1521,17 @@ class _GlobalFloatingActions extends StatefulWidget {
 }
 
 class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
+  final GlobalKey _groupKey = GlobalKey();
   Offset? _offset;
   Offset? _dragDown;
   Offset? _dragStart;
   bool _dragging = false;
+
+  double _measureWidth() {
+    final box = _groupKey.currentContext?.findRenderObject();
+    if (box is RenderBox && box.hasSize) return box.size.width;
+    return 160;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1539,14 +1546,52 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
         return LayoutBuilder(
           builder: (context, constraints) {
             final size = Size(constraints.maxWidth, constraints.maxHeight);
-            final double groupHeight = (showOrder ? 82.0 : 0) +
-                (showRoute ? 82.0 : 0) +
-                (showOrder && showRoute ? 10.0 : 0);
-            // Keep clear of the map attribution line at the bottom-left.
-            final defaultPos = Offset(16, size.height - groupHeight - 170);
+            final both = showOrder && showRoute;
+            final horizontal = both && size.width > size.height;
+            final groupHeight = horizontal ? 44.0 : (both ? 96.0 : 44.0);
+            // Landscape has no bottom navigation: keep the pill below the
+            // map zoom controls and above the attribution line. Portrait
+            // leaves room for the bottom navigation.
+            final isLandscape = size.width > size.height;
+            final defaultPos = Offset(
+              12,
+              size.height - groupHeight - (isLandscape ? 28 : 170),
+            );
             final pos = _offset ?? defaultPos;
-            final dx = pos.dx.clamp(8.0, size.width - 64);
-            final dy = pos.dy.clamp(8.0, size.height - groupHeight - 8);
+            final measured = _measureWidth();
+            final safeMaxDx = size.width - measured - 8;
+            final maxDx = safeMaxDx < 8 ? 8.0 : safeMaxDx;
+            final safeMaxDy = size.height - groupHeight - 8;
+            final maxDy = safeMaxDy < 8 ? 8.0 : safeMaxDy;
+            final dx = pos.dx.clamp(8.0, maxDx).toDouble();
+            final dy = pos.dy.clamp(8.0, maxDy).toDouble();
+
+            final orderButton = showOrder
+                ? _floatButton(
+                    icon: FluentIcons.receipt_check,
+                    label: UiText.t(context, 'Order aktif'),
+                    tooltip: UiText.t(context, 'Order aktif'),
+                    badge: widget.orderCount,
+                    highlight: widget.orderOffer,
+                    onTap: widget.onOrder,
+                  )
+                : null;
+            final routeButton = showRoute
+                ? _floatButton(
+                    icon: FluentIcons.map_directions,
+                    label: UiText.t(context, 'Rute aktif'),
+                    tooltip: UiText.t(
+                      context,
+                      'Rute aktif ke {0}',
+                      [activeRoute.name],
+                    ),
+                    onTap: () => widget.onRoute(),
+                  )
+                : null;
+            final gap = horizontal
+                ? const SizedBox(width: 8)
+                : const SizedBox(height: 8);
+
             return Stack(
               children: [
                 AnimatedPositioned(
@@ -1557,6 +1602,7 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
                   left: dx,
                   top: dy,
                   child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onPanDown: (down) {
                       _dragDown = down.globalPosition;
                       _dragStart = Offset(dx, dy);
@@ -1567,42 +1613,40 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
                       final origin = _dragDown;
                       if (start == null || origin == null) return;
                       final next = start + (drag.globalPosition - origin);
-                      final maxDx = size.width - 64;
-                      final maxDy = size.height - groupHeight - 8;
+                      final measuredNow = _measureWidth();
+                      final safeMaxX = size.width - measuredNow - 8;
+                      final maxX = safeMaxX < 8 ? 8.0 : safeMaxX;
+                      final safeMaxY = size.height - groupHeight - 8;
+                      final maxY = safeMaxY < 8 ? 8.0 : safeMaxY;
                       setState(() {
                         _offset = Offset(
-                          next.dx
-                              .clamp(8.0, maxDx < 8.0 ? 8.0 : maxDx)
-                              .toDouble(),
-                          next.dy
-                              .clamp(8.0, maxDy < 8.0 ? 8.0 : maxDy)
-                              .toDouble(),
+                          next.dx.clamp(8.0, maxX).toDouble(),
+                          next.dy.clamp(8.0, maxY).toDouble(),
                         );
                       });
                     },
                     onPanEnd: (_) => _snap(size, groupHeight),
                     onPanCancel: () => _snap(size, groupHeight),
-                    child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (showOrder)
-                            _floatButton(
-                              icon: FluentIcons.receipt_check,
-                              label: 'Order aktif',
-                              badge: widget.orderCount,
-                              highlight: widget.orderOffer,
-                              onTap: widget.onOrder,
+                    child: KeyedSubtree(
+                      key: _groupKey,
+                      child: horizontal
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                orderButton!,
+                                gap,
+                                routeButton!,
+                              ],
+                            )
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (orderButton != null) orderButton,
+                                if (both) gap,
+                                if (routeButton != null) routeButton,
+                              ],
                             ),
-                          if (showOrder && showRoute)
-                            const SizedBox(height: 10),
-                          if (showRoute)
-                            _floatButton(
-                              icon: FluentIcons.map_directions,
-                              label: 'Rute aktif',
-                              onTap: () => widget.onRoute(),
-                            ),
-                        ],
-                      ),
+                    ),
                   ),
                 ),
               ],
@@ -1620,12 +1664,15 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
       _dragStart = null;
       return;
     }
-    final maxDx = size.width - 64;
-    final maxDy = size.height - groupHeight - 8;
-    final centerX = pos.dx + 28;
+    final measured = _measureWidth();
+    final safeMaxDx = size.width - measured - 8;
+    final maxDx = safeMaxDx < 8 ? 8.0 : safeMaxDx;
+    final safeMaxDy = size.height - groupHeight - 8;
+    final maxDy = safeMaxDy < 8 ? 8.0 : safeMaxDy;
+    final centerX = pos.dx + measured / 2;
     final snappedDx =
-        maxDx < 8.0 ? 8.0 : (centerX < size.width / 2 ? 8.0 : maxDx);
-    final snappedDy = maxDy < 8.0 ? 8.0 : pos.dy.clamp(8.0, maxDy);
+        maxDx <= 8.0 ? 8.0 : (centerX < size.width / 2 ? 8.0 : maxDx);
+    final snappedDy = maxDy <= 8.0 ? 8.0 : pos.dy.clamp(8.0, maxDy).toDouble();
     setState(() {
       _offset = Offset(snappedDx, snappedDy);
       _dragging = false;
@@ -1637,87 +1684,88 @@ class _GlobalFloatingActionsState extends State<_GlobalFloatingActions> {
   Widget _floatButton({
     required IconData icon,
     required String label,
+    required String tooltip,
     int badge = 0,
     bool highlight = false,
     required VoidCallback onTap,
   }) {
     final theme = FluentTheme.of(context);
     final palette = context.sekitar;
-    final background =
-        highlight ? palette.warningBright : theme.accentColor.normal;
+    final dark = theme.brightness == Brightness.dark;
+    final background = highlight ? palette.warningBright : theme.accentColor.normal;
     final foreground = highlight
         ? Colors.black
-        : theme.resources.textOnAccentFillColorPrimary;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Tooltip(
-          message: UiText.t(context, label),
+        : theme.accentColor.basedOnLuminance();
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        excludeSemantics: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
           child: GestureDetector(
             onTap: onTap,
             child: Container(
-              width: 56,
-              height: 56,
+              height: 44,
+              constraints: const BoxConstraints(minWidth: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: background,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: foreground.withValues(alpha: 0.16),
+                  width: 1,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: background.withValues(alpha: 0.35),
-                    blurRadius: 14,
-                    spreadRadius: 1,
-                    offset: const Offset(0, 5),
+                    color: Colors.black.withValues(alpha: dark ? 0.38 : 0.22),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              child: Stack(
-                clipBehavior: Clip.none,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Center(
-                    child: Icon(icon, color: foreground, size: 26),
+                  Icon(icon, color: foreground, size: 17),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: foreground,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      height: 1.1,
+                    ),
                   ),
-                  if (badge > 0)
-                    Positioned(
-                      right: -6,
-                      top: -6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: palette.danger,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          badge > 99 ? '99+' : '$badge',
-                          style: TextStyle(
-                            color: palette.danger.basedOnLuminance(),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
+                  if (badge > 0) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: palette.danger,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(
+                        badge > 99 ? '99+' : '$badge',
+                        style: TextStyle(
+                          color: palette.danger.basedOnLuminance(),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
                         ),
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
           ),
         ),
-        const SizedBox(height: 2),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: theme.cardColor.withValues(alpha: 0.85),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-            child: Text(
-              UiText.t(context, label),
-              style:
-                  const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
