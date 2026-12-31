@@ -3264,7 +3264,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         });
                         _schedulePickResolve();
                       },
-                      icon: FluentIcons.focus,
+                      icon: FluentIcons.map_directions,
                       color: scheme.primary,
                       size: 32,
                       iconSize: 16,
