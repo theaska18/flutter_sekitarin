@@ -111,27 +111,145 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _pickAvatar() async {
     final personal = _personalAccount;
     if (personal == null || _avatarBusy) return;
-    final source = await showAppSheet(
+    final source = await showAppSheet<ImageSource>(
       context: context,
-      builder: (context) => SafeArea(
-        top: false,
-        bottom: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(FluentIcons.picture_library),
-              title: Text(UiText.t(context, 'Pilih dari galeri')),
-              onPressed: () => Navigator.of(context).pop(ImageSource.gallery),
+      isScrollControlled: true,
+      maxWidth: 480,
+      builder: (sheetContext) {
+        final theme = FluentTheme.of(sheetContext);
+        final accent = theme.accentColor.normal;
+        final muted = theme.resources.textFillColorSecondary;
+        final cardColor = Color.alphaBlend(
+          theme.cardColor,
+          theme.resources.solidBackgroundFillColorBase,
+        );
+        final borderColor = theme.resources.dividerStrokeColorDefault;
+
+        Widget option(ImageSource value, IconData icon, String label) {
+          return SizedBox(
+            height: 46,
+            child: Button(
+              onPressed: () => Navigator.of(sheetContext).pop(value),
+              style: ButtonStyle(
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                backgroundColor: WidgetStatePropertyAll(cardColor),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: BorderSide(color: borderColor),
+                  ),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Icon(icon, size: 16, color: accent),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.start,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(FluentIcons.chevron_right, size: 14, color: muted),
+                    ],
+                  ),
+                ),
+              ),
             ),
-            ListTile(
-              leading: const Icon(FluentIcons.camera),
-              title: Text(UiText.t(context, 'Ambil foto')),
-              onPressed: () => Navigator.of(context).pop(ImageSource.camera),
+          );
+        }
+
+        final gallery = option(
+          ImageSource.gallery,
+          FluentIcons.picture_library,
+          UiText.t(sheetContext, 'Pilih dari galeri'),
+        );
+        final camera = option(
+          ImageSource.camera,
+          FluentIcons.camera,
+          UiText.t(sheetContext, 'Ambil foto'),
+        );
+
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 4),
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: borderColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+                  child: Row(
+                    children: [
+                      Icon(FluentIcons.photo2, size: 17, color: accent),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          UiText.t(sheetContext, 'Ganti foto profil'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth >= 400) {
+                      return Row(
+                        children: [
+                          Expanded(child: gallery),
+                          const SizedBox(width: 8),
+                          Expanded(child: camera),
+                        ],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [gallery, const SizedBox(height: 6), camera],
+                    );
+                  },
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
     if (source == null || !mounted) return;
     final picked = await ImagePicker().pickImage(
