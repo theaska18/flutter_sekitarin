@@ -309,8 +309,8 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                               (item['lat'] as num).toDouble(),
                               (item['lng'] as num).toDouble(),
                             ),
-                            width: 110,
-                            height: 56,
+                            width: 104,
+                            height: 48,
                             alignment: Alignment.topCenter,
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
@@ -335,7 +335,7 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 9,
+                                      fontSize: 10,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -343,8 +343,8 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                 Icon(
                                   FluentIcons.location,
                                   size: item['user_id'] == _selectedUserId
-                                      ? 40
-                                      : 34,
+                                      ? 30
+                                      : 26,
                                   color: item['user_id'] == myId
                                       ? context.sekitar.info
                                       : item['user_id'] == _selectedUserId
@@ -361,19 +361,22 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                 Positioned(
                   left: 12,
                   right: 12,
-                  top: 10,
-                  child: realtimeOn
-                      ? _Surface(color: _schemeOf(context).surface, elevation: 2, shadowColor: const Color(0x42000000), borderRadius: BorderRadius.circular(22), child: GestureDetector(onTap: _showMembers, child: Padding(
-                              padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+                  top: 8,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: realtimeOn
+                      ? _Surface(color: _schemeOf(context).surface, elevation: 2, shadowColor: const Color(0x42000000), borderRadius: BorderRadius.circular(10), child: GestureDetector(onTap: _showMembers, child: Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
                               child: Row(
                                 children: [
                                   Icon(
                                     FluentIcons.people,
-                                    size: 18,
+                                    size: 16,
                                     color:
                                         _schemeOf(context).primary,
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 7),
                                   Expanded(
                                     child: Text(
                                       UiText.t(
@@ -384,87 +387,159 @@ class _GroupMapScreenState extends State<GroupMapScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        fontSize: 12.5,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 4),
-                                  const Icon(FluentIcons.chevron_right, size: 18),
+                                  const Icon(FluentIcons.chevron_right, size: 16),
                                 ],
                               ),
                             )))
-                      : Card(backgroundColor: warningTone(context).bg, child: Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
-                            child: Column(
+                      : Container(
+                            decoration: BoxDecoration(
+                              color: warningTone(context).bg,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: warningTone(context).border,
+                              ),
+                            ),
+                            padding: const EdgeInsets.fromLTRB(10, 7, 6, 7),
+                            child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(FluentIcons.warning,
-                                        size: 20,
-                                        color: warningTone(context).icon),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        l10n.groupMapRealtimeOff,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          height: 1.4,
-                                          color: warningTone(context).title,
-                                          fontWeight: FontWeight.w500,
+                                Icon(FluentIcons.warning,
+                                    size: 17,
+                                    color: warningTone(context).icon),
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                    l10n.groupMapRealtimeOff,
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      height: 1.3,
+                                      color: warningTone(context).title,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                SizedBox(
+                                  height: 30,
+                                  child: Button(
+                                    onPressed: _openRealtimeSettings,
+                                    style: ButtonStyle(
+                                      foregroundColor: WidgetStatePropertyAll(
+                                        warningTone(context).icon,
+                                      ),
+                                      padding: const WidgetStatePropertyAll(
+                                        EdgeInsets.symmetric(horizontal: 8),
+                                      ),
+                                      shape: WidgetStatePropertyAll(
+                                        RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(6),
                                         ),
                                       ),
                                     ),
-                                  ],
-                                ),
-                                Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: Button(onPressed: _openRealtimeSettings, style: _buttonStyle(
-                                      foregroundColor:
-                                          warningTone(context).icon,
-                                      minimumSize: const Size(0, 44),
-                                    ), child: _btnChild(const Icon(FluentIcons.settings,
-                                        size: 18), Text(l10n.openSettings))),
+                                    child: _btnChild(
+                                      const Icon(FluentIcons.settings, size: 14),
+                                      Text(
+                                        l10n.openSettings,
+                                        style: const TextStyle(fontSize: 11),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
-                          )),
-                ),
-                Positioned(
-                  right: 16,
-                  bottom: 82 + MediaQuery.paddingOf(context).bottom,
-                  child: Tooltip(
-                    message: UiText.t(context, 'Kembali ke lokasi saya'),
-                    child: IconButton(
-                      icon: const Icon(FluentIcons.location),
-                      onPressed: _centerOnMe,
+                          ),
                     ),
                   ),
                 ),
                 Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 20 + MediaQuery.paddingOf(context).bottom,
-                  child: FilledButton(onPressed: (_busy || !realtimeOn)
-                        ? (realtimeOn ? null : _openRealtimeSettings)
-                        : _toggleShare, child: _btnChild(Icon(
-                      !realtimeOn
-                          ? FluentIcons.settings
-                          : _sharing
-                              ? FluentIcons.location
-                              : FluentIcons.location,
-                    ), Text(
-                      !realtimeOn
-                          ? l10n.groupMapEnableRealtimeFirst
-                          : UiText.t(
-                              context,
-                              _sharing
-                                  ? 'Berhenti bagikan lokasi'
-                                  : 'Bagikan lokasi saya (1 jam)',
+                  right: 14,
+                  bottom: 64 + MediaQuery.paddingOf(context).bottom,
+                  child: Tooltip(
+                    message: UiText.t(context, 'Kembali ke lokasi saya'),
+                    child: _Surface(
+                      color: _schemeOf(context).surface,
+                      elevation: 2,
+                      shadowColor: const Color(0x42000000),
+                      borderRadius: BorderRadius.circular(21),
+                      child: SizedBox(
+                        width: 42,
+                        height: 42,
+                        child: IconButton(
+                          icon: const Icon(FluentIcons.location, size: 19),
+                          onPressed: _centerOnMe,
+                          style: ButtonStyle(
+                            padding:
+                                const WidgetStatePropertyAll(EdgeInsets.zero),
+                            shape: WidgetStatePropertyAll(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(21),
+                              ),
                             ),
-                    ))),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: 14 + MediaQuery.paddingOf(context).bottom,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 280),
+                      child: SizedBox(
+                        height: 36,
+                        child: FilledButton(
+                          onPressed: (_busy || !realtimeOn)
+                              ? (realtimeOn ? null : _openRealtimeSettings)
+                              : _toggleShare,
+                          style: ButtonStyle(
+                            padding: const WidgetStatePropertyAll(
+                              EdgeInsets.symmetric(horizontal: 14),
+                            ),
+                            shape: WidgetStatePropertyAll(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
+                          child: _btnChild(
+                            Icon(
+                              !realtimeOn
+                                  ? FluentIcons.settings
+                                  : FluentIcons.location,
+                              size: 15,
+                            ),
+                            Flexible(
+                              child: Text(
+                                !realtimeOn
+                                    ? l10n.groupMapEnableRealtimeFirst
+                                    : UiText.t(
+                                        context,
+                                        _sharing
+                                            ? 'Berhenti bagikan lokasi'
+                                            : 'Bagikan lokasi saya (1 jam)',
+                                      ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ));
@@ -507,14 +582,6 @@ class _Cs {
 
 _Cs _schemeOf(BuildContext context) => _Cs(context);
 
-
-ButtonStyle _buttonStyle({
-  Color? foregroundColor, Size? minimumSize,
-}) {
-  return ButtonStyle(
-    foregroundColor: WidgetStatePropertyAll(foregroundColor),
-  );
-}
 
 Widget _btnChild(Widget? icon, Widget? label) {
   return Row(
