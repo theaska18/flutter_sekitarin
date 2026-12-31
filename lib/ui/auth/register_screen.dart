@@ -147,7 +147,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           );
       if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     } on ApiException catch (error) {
-      setState(() => _error = error.message);
+      setState(() => _error = apiErrorMessage(context, error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -310,7 +310,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final palette = context.sekitar;
     final accent = theme.accentColor.normal;
     final muted = theme.resources.textFillColorSecondary;
-    final gap = compactLandscape ? 8.0 : (wide ? 10.0 : 14.0);
+    final gap = compactLandscape ? 8.0 : 10.0;
     final statusText = switch (_handleStatus) {
       _HandleStatus.checking => UiText.t(context, 'Memeriksa…'),
       _HandleStatus.available => UiText.t(context, 'Username tersedia'),
@@ -563,9 +563,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                '${UiText.t(context, 'Saya setuju dengan')} ',
-                style: TextStyle(fontSize: 11, color: muted),
+              GestureDetector(
+                onTap: () => setState(() => _accepted = !_accepted),
+                child: Text(
+                  '${UiText.t(context, 'Saya setuju dengan')} ',
+                  style: TextStyle(fontSize: 11, color: muted),
+                ),
               ),
               GestureDetector(
                 onTap: () => _open(AppConfig.privacyUrl),
@@ -711,7 +714,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               style: TextStyle(fontSize: 13, color: muted),
             ),
           ],
-          SizedBox(height: wide ? 14 : 18),
+          SizedBox(height: wide ? 12 : 14),
           nameField,
           SizedBox(height: gap),
           usernameField,
@@ -723,18 +726,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
           passwordField,
           SizedBox(height: gap),
           confirmField,
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           consentRow,
           if (_error != null) ...[
             const SizedBox(height: 10),
             InlineMessage(_error!, isError: true),
           ],
-          SizedBox(height: wide ? 10 : 14),
+          SizedBox(height: wide ? 8 : 10),
           submitButton,
           if (!wide) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             Center(child: backLink),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             _footer(context),
           ],
         ],
