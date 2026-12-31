@@ -39,6 +39,7 @@ import 'staff_shift_screen.dart';
 import '../profile/business_location_screen.dart';
 import '../widgets/app_network_image.dart';
 import '../widgets/app_search_field.dart';
+import '../widgets/type_glyph.dart';
 import '../widgets/app_dialog.dart';
 import '../fluent/theme.dart';
 import '../widgets/fluent/app_dialogs.dart';
@@ -1345,6 +1346,8 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                             ),
                           ),
                       ],
+                      title: l10n.catalogSort,
+                      icon: FluentIcons.sort,
                     );
                     if (value != null && mounted) {
                       setState(() => _sort = value);
@@ -1534,6 +1537,18 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                   ),
                 ),
             ],
+            title: '${service['name'] ?? ''}',
+            subtitle: [
+              '${service['kind']}' == 'product'
+                  ? l10n.serviceProduct
+                  : l10n.serviceService,
+              if ('${service['category'] ?? ''}'.trim().isNotEmpty)
+                '${service['category']}'.trim(),
+            ].join(' · '),
+            icon: '${service['kind']}' == 'product'
+                ? FluentIcons.package
+                : FluentIcons.toolbox,
+            destructiveValue: 'delete',
           );
           if (value == null) return;
           if (value == 'edit') {
@@ -1973,6 +1988,12 @@ class _BusinessManageScreenState extends State<BusinessManageScreen> {
                                 ),
                               ),
                           ],
+                          title: name.isEmpty ? null : name,
+                          subtitle:
+                              '${_account?['handle'] ?? ''}'.isEmpty
+                                  ? null
+                                  : '@${_account?['handle']}',
+                          typeCode: typeCode,
                         );
                         if (value == null || !mounted) return;
                         await _handleAppMenu(value);
@@ -3621,25 +3642,212 @@ Widget _labeledField(
 
 Future<T?> _showActionMenu<T>(
   BuildContext context,
-  List<({T value, Widget child})> items,
-) {
+  List<({T value, Widget child})> items, {
+  String? title,
+  String? subtitle,
+  IconData? icon,
+  String? typeCode,
+  T? destructiveValue,
+}) {
+  final media = MediaQuery.sizeOf(context);
+  final danger = context.sekitar.danger;
   return showAppSheet<T>(
     context: context,
-    builder: (sheetContext) => SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final item in items)
-              ListTile(
-                title: item.child,
-                onPressed: () => Navigator.of(sheetContext).pop(item.value),
+    isScrollControlled: true,
+    maxWidth: 520,
+    builder: (sheetContext) {
+      final theme = FluentTheme.of(sheetContext);
+      final accent = theme.accentColor.normal;
+      final muted = theme.resources.textFillColorSecondary;
+      final cardColor = Color.alphaBlend(
+        theme.cardColor,
+        theme.resources.solidBackgroundFillColorBase,
+      );
+      final borderColor = theme.resources.dividerStrokeColorDefault;
+
+      Widget tile(({T value, Widget child}) item) {
+        final destructive = destructiveValue != null &&
+            item.value == destructiveValue;
+        final fg = destructive ? danger : theme.resources.textFillColorPrimary;
+        return SizedBox(
+          height: 42,
+          child: Button(
+            onPressed: () => Navigator.of(sheetContext).pop(item.value),
+            style: ButtonStyle(
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 10),
               ),
-          ],
+              foregroundColor: WidgetStatePropertyAll(fg),
+              backgroundColor: WidgetStatePropertyAll(
+                destructive
+                    ? Color.alphaBlend(
+                        danger.withValues(alpha: 0.08),
+                        cardColor,
+                      )
+                    : cardColor,
+              ),
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(
+                    color: destructive
+                        ? danger.withValues(alpha: 0.35)
+                        : borderColor,
+                  ),
+                ),
+              ),
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: IconTheme.merge(
+                  data: IconThemeData(color: fg, size: 18),
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(color: fg),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    child: item.child,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      Widget list() {
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final twoCol = constraints.maxWidth >= 380 && items.length > 1;
+            if (!twoCol) {
+              return Column(
+                children: [
+                  for (var i = 0; i < items.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 6),
+                    tile(items[i]),
+                  ],
+                ],
+              );
+            }
+            final rows = <Widget>[];
+            for (var i = 0; i < items.length; i += 2) {
+              rows.add(
+                Padding(
+                  padding: EdgeInsets.only(
+                    bottom: i + 2 < items.length ? 6 : 0,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(child: tile(items[i])),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: i + 1 < items.length
+                            ? tile(items[i + 1])
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+            return Column(children: rows);
+          },
+        );
+      }
+
+      return SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: media.height * 0.86),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 4),
+                  child: Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: borderColor,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+                if (title != null && title.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Center(
+                            child: typeCode != null && typeCode.isNotEmpty
+                                ? TypeGlyph(
+                                    type: typeCode,
+                                    size: 17,
+                                    color: accent,
+                                  )
+                                : Icon(
+                                    icon ?? FluentIcons.shop,
+                                    size: 17,
+                                    color: accent,
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              if (subtitle != null &&
+                                  subtitle.trim().isNotEmpty)
+                                Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: muted,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.zero,
+                    child: list(),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
