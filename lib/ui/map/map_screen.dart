@@ -1597,16 +1597,6 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final ratingFuture = api.get('accounts/${place['account_id']}/reviews');
     final result = await showAppSheet(context: context, isScrollControlled: true, builder: (sheetContext) {
         final sheetScheme = _schemeOf(sheetContext);
-        final secondaryActionStyle = _buttonStyle(
-          minimumSize: const Size(44, 44),
-          fixedSize: const Size(44, 44),
-          padding: EdgeInsets.zero,
-          shape: const CircleBorder(),
-          side: BorderSide(
-            color: sheetScheme.outlineVariant.withValues(alpha: 0.8),
-          ),
-          foregroundColor: sheetScheme.onSurfaceVariant,
-        );
         final type = place['type_code'] as String?;
         final isDriver =
             type != null && (type.startsWith('driver_') || type == 'courier');
@@ -1912,12 +1902,22 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    _iconBtnOutlined(
-                      tooltip: UiText.t(sheetContext, 'Simpan favorit'),
-                      style: secondaryActionStyle,
-                      onPressed: () =>
-                          Navigator.of(sheetContext).pop('favorite'),
-                      icon: const Icon(FluentIcons.add_bookmark, size: 18),
+                    Tooltip(
+                      message: UiText.t(sheetContext, 'Simpan favorit'),
+                      child: SizedBox(
+                        height: 44,
+                        child: OutlinedButton(
+                          onPressed: () =>
+                              Navigator.of(sheetContext).pop('favorite'),
+                          child: _btnChild(
+                            const Icon(FluentIcons.add_bookmark, size: 16),
+                            Text(
+                              UiText.t(sheetContext, 'Simpan'),
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Container(
@@ -2499,7 +2499,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       return Column(mainAxisSize: MainAxisSize.min, children: buttons);
     }
     return SizedBox(
-      width: 72,
+      width: 64,
       child: Wrap(
         children: buttons,
       ),
@@ -3174,16 +3174,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       onPressed: _openBroadcast,
                       icon: FluentIcons.taxi,
                       color: scheme.primary,
-                      size: 36,
-                      iconSize: 18,
+                      size: 32,
+                      iconSize: 16,
                     ),
                     _mapToolButton(
                       context,
                       tooltip: UiText.t(context, 'Titik favorit'),
                       onPressed: _showFavorites,
                       icon: FluentIcons.single_bookmark,
-                      size: 36,
-                      iconSize: 18,
+                      size: 32,
+                      iconSize: 16,
                     ),
                     _mapToolButton(
                       context,
@@ -3198,16 +3198,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       },
                       icon: FluentIcons.location,
                       color: scheme.primary,
-                      size: 36,
-                      iconSize: 18,
+                      size: 32,
+                      iconSize: 16,
                     ),
                     _mapToolButton(
                       context,
                       tooltip: UiText.t(context, 'Fokus ke lokasi saya'),
                       onPressed: _focusLocation,
                       icon: FluentIcons.focus,
-                      size: 36,
-                      iconSize: 18,
+                      size: 32,
+                      iconSize: 16,
                     ),
                   ],
                 ),
@@ -3239,32 +3239,32 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       tooltip: UiText.t(context, 'Perbesar'),
                       onPressed: () => _zoomBy(1),
                       icon: FluentIcons.add,
-                      size: 36,
-                      iconSize: 18,
+                      size: 32,
+                      iconSize: 16,
                     ),
                     _mapToolButton(
                       context,
                       tooltip: UiText.t(context, 'Perkecil'),
                       onPressed: () => _zoomBy(-1),
                       icon: FluentIcons.remove,
-                      size: 36,
-                      iconSize: 18,
+                      size: 32,
+                      iconSize: 16,
                     ),
                     _mapToolButton(
                       context,
                       tooltip: UiText.t(context, 'Legenda'),
                       onPressed: _showLegend,
                       icon: FluentIcons.list,
-                      size: 36,
-                      iconSize: 18,
+                      size: 32,
+                      iconSize: 16,
                     ),
                     _mapToolButton(
                       context,
                       tooltip: UiText.t(context, 'Unduh peta offline'),
                       onPressed: _downloadOfflineMap,
                       icon: FluentIcons.download,
-                      size: 36,
-                      iconSize: 18,
+                      size: 32,
+                      iconSize: 16,
                     ),
                   ],
                 ),
@@ -4107,7 +4107,7 @@ _Cs _schemeOf(BuildContext context) => _Cs(context);
 
 
 ButtonStyle _buttonStyle({
-  Color? backgroundColor, Object? fixedSize, Color? foregroundColor, Size? minimumSize, EdgeInsetsGeometry? padding, OutlinedBorder? shape, BorderSide? side, VisualDensity? visualDensity,
+  Color? backgroundColor, Color? foregroundColor, Size? minimumSize, EdgeInsetsGeometry? padding, OutlinedBorder? shape, BorderSide? side, VisualDensity? visualDensity,
 }) {
   return ButtonStyle(
     foregroundColor: WidgetStatePropertyAll(foregroundColor),
@@ -4126,33 +4126,6 @@ Widget _btnChild(Widget? icon, Widget? label) {
       if (label != null) Flexible(child: label),
     ],
   );
-}
-
-Widget _iconBtn({
-  required Widget icon, VoidCallback? onPressed, ButtonStyle? style, String? tooltip,
-}) {
-  Widget themed = icon;
-  final button = IconButton(
-    icon: themed,
-    onPressed: onPressed,
-    style: style,
-  );
-  return tooltip != null && tooltip.isNotEmpty
-      ? Tooltip(message: tooltip, child: button)
-      : button;
-}
-
-Widget _iconBtnOutlined({
-  required Widget icon, VoidCallback? onPressed, ButtonStyle? style, String? tooltip,
-}) {
-  return Builder(builder: (context) {
-    final theme = FluentTheme.of(context);
-    final base = ButtonStyle(
-      backgroundColor: WidgetStatePropertyAll(Colors.transparent),
-      foregroundColor: WidgetStatePropertyAll(theme.resources.textFillColorPrimary),
-    );
-    return _iconBtn(icon: icon, onPressed: onPressed, tooltip: tooltip, style: base.merge(style));
-  });
 }
 
 class _Surface extends StatelessWidget {
