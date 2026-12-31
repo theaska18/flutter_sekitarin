@@ -71,27 +71,121 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
   Future<void> _unblock(Map<String, dynamic> account) async {
     final accountId = account['account_id'];
     if (accountId is! int) return;
-    final name = '${account['display_name'] ?? account['handle'] ?? ''}';
-    final confirmed = await showAppDialog(context: context, builder: (dialogContext) => AppAlertDialog(
-        title: Text(UiText.t(dialogContext, 'Buka blokir akun ini?')),
-        content: Text(
-          '$name\n${UiText.t(dialogContext, 'Akun ini akan bisa mengirim pesan lagi.')}',
-        ),
-        actions: [
-          Button(
-            style: _buttonStyle(
-              minimumSize: const Size(0, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(UiText.t(dialogContext, 'Batal')),
+    final token = context.read<AuthStore>().api.accessToken;
+    final type = account['type_code'] as String?;
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final dTheme = FluentTheme.of(dialogContext);
+        return AppAlertDialog(
+          title: Text(UiText.t(dialogContext, 'Buka blokir akun ini?')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  AccountTypeAvatar(
+                    account: account,
+                    radius: 17,
+                    token: token,
+                    showStatusDot: false,
+                    backgroundColor: Color.alphaBlend(
+                      typeColor(dialogContext, type).withValues(alpha: 0.16),
+                      dTheme.menuColor,
+                    ),
+                    foregroundColor: typeColor(dialogContext, type),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${account['display_name'] ?? account['handle'] ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          '@${account['handle'] ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: dTheme.resources.textFillColorSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                UiText.t(
+                  dialogContext,
+                  'Akun ini akan bisa mengirim pesan lagi.',
+                ),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.3,
+                  color: dTheme.resources.textFillColorSecondary,
+                ),
+              ),
+            ],
           ),
-          FilledButton(style: _buttonStyle(
-              minimumSize: const Size(0, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-            ), onPressed: () => Navigator.of(dialogContext).pop(true), child: _btnChild(const Icon(FluentIcons.unlock, size: 18), Text(UiText.t(dialogContext, 'Buka blokir')))),
-        ],
-      ));
+          actions: [
+            SizedBox(
+              height: 34,
+              child: Button(
+                style: ButtonStyle(
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  shape: WidgetStatePropertyAll(
+                    RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(
+                  UiText.t(dialogContext, 'Batal'),
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 34,
+              child: FilledButton(
+                style: ButtonStyle(
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  shape: WidgetStatePropertyAll(
+                    RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: _btnChild(
+                  const Icon(FluentIcons.unlock, size: 15),
+                  Text(
+                    UiText.t(dialogContext, 'Buka blokir'),
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
     if (confirmed != true || !mounted) return;
     try {
       await context.read<AuthStore>().api.delete('blocks/$accountId');
@@ -366,14 +460,6 @@ class _BlockedAccountsScreenState extends State<BlockedAccountsScreen> {
       ),
     );
   }
-}
-
-ButtonStyle _buttonStyle({
-  Size? minimumSize, EdgeInsetsGeometry? padding,
-}) {
-  return ButtonStyle(
-    padding: padding != null ? WidgetStatePropertyAll(padding) : null,
-  );
 }
 
 Widget _btnChild(Widget? icon, Widget? label) {
