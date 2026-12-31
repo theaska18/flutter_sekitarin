@@ -1509,14 +1509,9 @@ class _FeedScreenState extends State<FeedScreen> {
                                   if (postIndex >= posts.length) {
                                     return _loadMoreTile(context);
                                   }
-                                  return Column(
-                                    children: [
-                                      if (postIndex > 0) const Divider(),
-                                      _buildPostCard(
-                                        posts[postIndex],
-                                        fullBleed: true,
-                                      ),
-                                    ],
+                                  return _buildPostCard(
+                                    posts[postIndex],
+                                    fullBleed: true,
                                   );
                                 },
                               ),
@@ -2255,13 +2250,30 @@ class _PostCard extends StatelessWidget {
         ),
       );
     }
-    return fullBleed
-        ? content
-        : Card(
-            margin: EdgeInsets.zero,
-            padding: EdgeInsets.zero,
+    if (fullBleed) {
+      final scheme = _tone(context);
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.45),
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
             child: content,
-          );
+          ),
+        ),
+      );
+    }
+    return Card(
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.zero,
+      child: content,
+    );
   }
 }
 
