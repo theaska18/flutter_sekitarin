@@ -288,11 +288,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   Widget _sectionTitle(BuildContext context, String text) {
     final scheme = _schemeOf(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 12.5,
           fontWeight: FontWeight.w700,
           color: scheme.onSurfaceVariant,
         ),
@@ -303,47 +303,120 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = _schemeOf(context);
+    final theme = FluentTheme.of(context);
+    final media = MediaQuery.sizeOf(context);
+    final wide = media.width >= 640 && media.width > media.height;
+    final bottomPad = (wide ? 14 : 20) + MediaQuery.viewPaddingOf(context).bottom;
+    final cardColor = Color.alphaBlend(
+      theme.cardColor,
+      theme.resources.solidBackgroundFillColorBase,
+    );
+
+    final typeField = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          UiText.t(context, 'Tipe akun'),
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        ComboBox<String>(
+          value: _type,
+          isExpanded: true,
+          items: _typeItems(context),
+          onChanged: (value) {
+            if (value != null && !value.startsWith('__group_')) {
+              setState(() => _type = value);
+            }
+          },
+        ),
+      ],
+    );
+    final nameField = _TField(
+      controller: _name,
+      textCapitalization: TextCapitalization.words,
+      label: UiText.t(context, 'Nama usaha/layanan'),
+      prefixIcon: const Icon(FluentIcons.shop, size: 18),
+      errorText: _nameError,
+      onChanged: (_) {
+        if (_nameError != null) setState(() => _nameError = null);
+      },
+    );
+    final handleField = _TField(
+      controller: _handle,
+      label: UiText.t(context, 'Handle (opsional)'),
+      prefixText: '@',
+      helperText: UiText.t(
+        context,
+        'Hanya huruf kecil, angka, titik, atau garis bawah.',
+      ),
+      errorText: _handleError,
+      onChanged: (_) {
+        if (_handleError != null) setState(() => _handleError = null);
+      },
+    );
+    final descriptionField = _TField(
+      controller: _description,
+      maxLines: wide ? 2 : 3,
+      maxLength: 500,
+      textCapitalization: TextCapitalization.sentences,
+      label: UiText.t(context, 'Deskripsi (opsional)'),
+      helperText: UiText.t(
+        context,
+        'Kata kunci agar mudah ditemukan di peta.',
+      ),
+      prefixIcon: const Icon(FluentIcons.document, size: 18),
+    );
+
     final info = <Widget>[
       Row(
         children: [
-          GestureDetector(
-            onTap: _avatarBusy ? null : _pickAvatar,
-            child: Stack(
-              alignment: Alignment.bottomRight,
-              children: [
-                AccountAvatar(
-                  account: {'avatar_media_id': _avatarMediaId},
-                  radius: 26,
-                  token: context.read<AuthStore>().api.accessToken,
-                  fallbackIcon: typeIcon(_type),
-                    fallbackType: _type,
+          Semantics(
+            button: true,
+            label: UiText.t(context, 'Ganti foto usaha'),
+            child: Tooltip(
+              message: UiText.t(context, 'Ganti foto usaha'),
+              child: GestureDetector(
+                onTap: _avatarBusy ? null : _pickAvatar,
+                child: Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    AccountAvatar(
+                      account: {'avatar_media_id': _avatarMediaId},
+                      radius: 24,
+                      token: context.read<AuthStore>().api.accessToken,
+                      fallbackIcon: typeIcon(_type),
+                      fallbackType: _type,
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: cardColor, width: 2),
+                      ),
+                      child: _avatarBusy
+                          ? SizedBox(
+                              width: 9,
+                              height: 9,
+                              child: ProgressRing(
+                                strokeWidth: 2,
+                                activeColor: scheme.onPrimary,
+                              ),
+                            )
+                          : Icon(
+                              FluentIcons.camera,
+                              size: 10,
+                              color: scheme.onPrimary,
+                            ),
+                    ),
+                  ],
                 ),
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: scheme.primary,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: scheme.surface, width: 2),
-                  ),
-                  child: _avatarBusy
-                      ? SizedBox(
-                          width: 10,
-                          height: 10,
-                          child: ProgressRing(
-                            strokeWidth: 2,
-                            activeColor: scheme.onPrimary,
-                          ),
-                        )
-                      : Icon(
-                          FluentIcons.camera,
-                          size: 11,
-                          color: scheme.onPrimary,
-                        ),
-                ),
-              ],
+              ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,95 +454,69 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               ],
             ),
           ),
-          Tooltip(
-            message: UiText.t(context, 'Ganti foto usaha'),
-            child: IconButton(
-              onPressed: _avatarBusy ? null : _pickAvatar,
-              icon: const Icon(FluentIcons.camera, size: 18),
-              style: ButtonStyle(
-                backgroundColor: WidgetStatePropertyAll(
-                  FluentTheme.of(
-                    context,
-                  ).accentColor.normal.withValues(alpha: 0.14),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 10),
       _sectionTitle(context, UiText.t(context, 'Informasi usaha')),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            UiText.t(context, 'Tipe akun'),
-            style: const TextStyle(fontSize: 12),
-          ),
-          const SizedBox(height: 4),
-          ComboBox<String>(
-            value: _type,
-            isExpanded: true,
-            items: _typeItems(context),
-            onChanged: (value) {
-              if (value != null && !value.startsWith('__group_')) {
-                setState(() => _type = value);
-              }
-            },
-          ),
-        ],
-      ),
-      const SizedBox(height: 10),
-      _TField(
-        controller: _name,
-        textCapitalization: TextCapitalization.words,
-        label: UiText.t(context, 'Nama usaha/layanan'),
-        prefixIcon: const Icon(FluentIcons.shop),
-        errorText: _nameError,
-        onChanged: (_) {
-          if (_nameError != null) setState(() => _nameError = null);
-        },
-      ),
-      const SizedBox(height: 10),
-      _TField(
-        controller: _handle,
-        label: UiText.t(context, 'Handle (opsional)'),
-        prefixText: '@',
-        helperText: UiText.t(
-          context,
-          'Hanya huruf kecil, angka, titik, atau garis bawah.',
-        ),
-        errorText: _handleError,
-        onChanged: (_) {
-          if (_handleError != null) setState(() => _handleError = null);
-        },
-      ),
-      const SizedBox(height: 10),
-      _TField(
-        controller: _description,
-        maxLines: 3,
-        maxLength: 500,
-        textCapitalization: TextCapitalization.sentences,
-        label: UiText.t(context, 'Deskripsi (opsional)'),
-        helperText: UiText.t(
-          context,
-          'Kata kunci agar mudah ditemukan di peta.',
-        ),
-        prefixIcon: const Icon(FluentIcons.document),
-      ),
+      if (wide)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 4, child: typeField),
+            const SizedBox(width: 8),
+            Expanded(flex: 5, child: nameField),
+          ],
+        )
+      else ...[
+        typeField,
+        const SizedBox(height: 8),
+        nameField,
+      ],
+      const SizedBox(height: 8),
+      handleField,
+      const SizedBox(height: 8),
+      descriptionField,
     ];
+
+    final locationTile = Card(
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.zero,
+      backgroundColor: Color.alphaBlend(
+        theme.resources.controlFillColorDefault,
+        cardColor,
+      ),
+      borderRadius: const BorderRadius.all(Radius.circular(6)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+        onPressed: _pickLocation,
+        leading: const Icon(FluentIcons.map_pin, size: 18),
+        title: Text(
+          UiText.t(context, 'Titik lokasi tetap'),
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          _location == null
+              ? UiText.t(context, 'Ketuk untuk memilih di peta')
+              : '${_location!.latitude.toStringAsFixed(5)}, '
+                    '${_location!.longitude.toStringAsFixed(5)}',
+          style: const TextStyle(fontSize: 10.5),
+        ),
+        trailing: const Icon(FluentIcons.chevron_right, size: 16),
+      ),
+    );
+
     final status = <Widget>[
       _sectionTitle(context, UiText.t(context, 'Lokasi & status')),
       _TField(
         controller: _address,
         label: UiText.t(context, 'Alamat (opsional)'),
-        prefixIcon: const Icon(FluentIcons.home),
+        prefixIcon: const Icon(FluentIcons.home, size: 18),
       ),
       const SizedBox(height: 8),
       Row(
         children: [
-          const Icon(FluentIcons.location),
-          const SizedBox(width: 10),
+          Icon(FluentIcons.location, size: 18, color: scheme.onSurface),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,8 +524,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 Text(
                   UiText.t(context, 'Realtime GPS'),
                   style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
@@ -488,7 +535,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           'Posisi mengikuti GPS selama aplikasi aktif.',
                         )
                       : UiText.t(context, 'Titik lokasi dibekukan di peta.'),
-                  style: const TextStyle(fontSize: 10.5),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -508,31 +558,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
             style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
           ),
         )
-      else
-        Card(
-          margin: EdgeInsets.zero,
-          padding: EdgeInsets.zero,
-          child: ListTile(
-            onPressed: _pickLocation,
-            leading: const Icon(FluentIcons.map_pin),
-            title: Text(
-              UiText.t(context, 'Titik lokasi tetap'),
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            subtitle: Text(
-              _location == null
-                  ? UiText.t(context, 'Ketuk untuk memilih di peta')
-                  : '${_location!.latitude.toStringAsFixed(5)}, '
-                        '${_location!.longitude.toStringAsFixed(5)}',
-              style: const TextStyle(fontSize: 10.5),
-            ),
-            trailing: const Icon(FluentIcons.chevron_right),
-          ),
-        ),
-      const SizedBox(height: 10),
+      else ...[
+        const SizedBox(height: 4),
+        locationTile,
+      ],
+      const SizedBox(height: 8),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -549,19 +579,20 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           ),
         ],
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 12),
       AnimatedBuilder(
         animation: _name,
         builder: (context, _) {
           final ready = _type != null && _name.text.trim().isNotEmpty;
           return SizedBox(
             width: double.infinity,
+            height: 40,
             child: FilledButton(
               onPressed: _busy || !ready ? null : _submit,
               child: _busy
                   ? const SizedBox(
-                      width: 20,
-                      height: 20,
+                      width: 18,
+                      height: 18,
                       child: ProgressRing(strokeWidth: 2),
                     )
                   : Text(UiText.t(context, 'Buat akun usaha')),
@@ -570,6 +601,13 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         },
       ),
     ];
+
+    Widget card(Widget child) => Card(
+      backgroundColor: cardColor,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      child: child,
+    );
+
     return AppScaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -577,54 +615,75 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           icon: const Icon(FluentIcons.back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-
         title: Text(UiText.t(context, 'Akun usaha baru')),
       ),
       body: _loading
           ? const Center(child: ProgressRing())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-              children: [
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    if (constraints.maxWidth >= 900) {
-                      return Center(
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                if (wide) {
+                  return ListView(
+                    padding: EdgeInsets.fromLTRB(12, 8, 12, bottomPad),
+                    children: [
+                      Center(
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1100),
+                          constraints: const BoxConstraints(maxWidth: 1000),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: info,
+                                child: card(
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: info,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 24),
+                              const SizedBox(width: 12),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: status,
+                                child: card(
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: status,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ...info,
-                        const SizedBox(height: 16),
-                        ...status,
-                      ],
-                    );
-                  },
-                ),
-              ],
+                      ),
+                    ],
+                  );
+                }
+                final sidePadding = constraints.maxWidth > 720
+                    ? (constraints.maxWidth - 720) / 2
+                    : 12.0;
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    sidePadding,
+                    8,
+                    sidePadding,
+                    bottomPad,
+                  ),
+                  children: [
+                    card(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: info,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    card(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: status,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
     );
   }
@@ -727,16 +786,19 @@ class _TField extends StatelessWidget {
       placeholder: placeholder,
       prefix: prefixText == null && prefixIcon == null
           ? null
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (prefixIcon != null) prefixIcon!,
-                if (prefixText != null)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Text(prefixText!),
-                  ),
-              ],
+          : Padding(
+              padding: const EdgeInsetsDirectional.only(start: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (prefixIcon != null) prefixIcon!,
+                  if (prefixText != null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 2, end: 4),
+                      child: Text(prefixText!),
+                    ),
+                ],
+              ),
             ),
       suffix: suffixIcon,
       maxLines: maxLines,
@@ -763,7 +825,10 @@ class _TField extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (label != null) ...[
-          Text(label!, style: const TextStyle(fontSize: 12)),
+          Text(
+            label!,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 4),
         ],
         field,

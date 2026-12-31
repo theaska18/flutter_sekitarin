@@ -862,6 +862,9 @@ When designing, reviewing, or modifying UI, prioritize compact and space-efficie
 - Use available screen space efficiently without sacrificing readability or usability.
 - Avoid excessive whitespace and unnecessary decorative elements.
 - Maintain consistent sizing and spacing across the application.
+- Text inputs with a prefix icon or prefix text (e.g. `@`) must keep the
+  prefix at least ~10 dp from the left border and a small gap before the typed
+  value; never let prefix icons/addons touch the field edge.
 
 **Important:**
 Compact does not mean cramped. Preserve readability, accessibility, visual hierarchy, and usability.
