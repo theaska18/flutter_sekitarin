@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -2345,35 +2346,19 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                       if (user != null)
                         Marker(
                           point: user,
-                          width: _navigating ? 38 : 44,
-                          height: _navigating ? 38 : 44,
-                          alignment: _navigating
-                              ? Alignment.center
-                              : Alignment.topCenter,
-                          child: Icon(
-                            _navigating ? FluentIcons.navigation_flipper : FluentIcons.location,
-                            size: _navigating ? 30 : 44,
-                            color: context.sekitar.info,
-                            shadows: const [
-                              Shadow(color: Colors.white, blurRadius: 3),
-                              Shadow(color: const Color(0x61000000), blurRadius: 6),
-                            ],
-                          ),
+                          width: _navigating ? 36 : 30,
+                          height: _navigating ? 36 : 30,
+                          alignment: Alignment.center,
+                          child: _navigating
+                              ? const _GMapNavigationMarker()
+                              : const _GMapOriginMarker(),
                         ),
                       Marker(
                         point: _target,
-                        width: 46,
-                        height: 46,
-                        alignment: Alignment.topCenter,
-                        child: Icon(
-                          FluentIcons.location,
-                          size: 46,
-                          color: context.sekitar.accent,
-                          shadows: [
-                            Shadow(color: Colors.white, blurRadius: 3),
-                            Shadow(color: const Color(0x61000000), blurRadius: 6),
-                          ],
-                        ),
+                        width: 40,
+                        height: 52,
+                        alignment: Alignment.bottomCenter,
+                        child: const _GMapDestinationPin(),
                       ),
                     ],
                   );
@@ -2509,6 +2494,55 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                                   width: 40, height: 40), padding: EdgeInsets.zero, iconSize: 19, onPressed: _showStepsSheet, icon: const Icon(FluentIcons.list)),
                           _iconBtn(tooltip: UiText.t(context, 'Fokus rute'), visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(
                                 width: 44, height: 44), padding: EdgeInsets.zero, iconSize: 21, onPressed: _recenter, icon: const Icon(FluentIcons.focus)),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF1A73E8),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            UiText.t(context, 'Titik awal'),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            child: Icon(
+                              FluentIcons.chevron_right,
+                              size: 10,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          SizedBox(
+                            width: 10,
+                            height: 13,
+                            child: CustomPaint(
+                              painter: _GMapDestinationPinPainter(),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              '${UiText.t(context, 'Tujuan')}: ${_currentTarget.name}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -3336,3 +3370,130 @@ class _Surface extends StatelessWidget {
   }
 }
 
+
+/// Google-Maps-style origin marker: white halo around a blue dot.
+class _GMapOriginMarker extends StatelessWidget {
+  const _GMapOriginMarker();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 22,
+        height: 22,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x55000000),
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Container(
+            width: 15,
+            height: 15,
+            decoration: const BoxDecoration(
+              color: Color(0xFF1A73E8),
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Google-Maps-style navigation marker: blue arrow with white outline.
+class _GMapNavigationMarker extends StatelessWidget {
+  const _GMapNavigationMarker();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(34, 34),
+      painter: _GMapNavigationPainter(),
+    );
+  }
+}
+
+class _GMapNavigationPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final cx = w / 2;
+    final path = ui.Path()
+      ..moveTo(cx, 3)
+      ..lineTo(w - 4, h - 5)
+      ..lineTo(cx, h - 11)
+      ..lineTo(4, h - 5)
+      ..close();
+    canvas.drawShadow(path, const Color(0x8A000000), 3, false);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFF1A73E8)
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Google-Maps-style destination pin (red teardrop with white center).
+class _GMapDestinationPin extends StatelessWidget {
+  const _GMapDestinationPin();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(40, 52),
+      painter: _GMapDestinationPinPainter(),
+    );
+  }
+}
+
+class _GMapDestinationPinPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final cx = w / 2;
+    final radius = w * 0.42;
+    final cy = radius + 2;
+    final head = Rect.fromCircle(center: Offset(cx, cy), radius: radius);
+    final tail = ui.Path()
+      ..moveTo(cx - radius * 0.74, cy + radius * 0.42)
+      ..lineTo(cx, h - 2)
+      ..lineTo(cx + radius * 0.74, cy + radius * 0.42)
+      ..close();
+    final pin = ui.Path.combine(
+      ui.PathOperation.union,
+      ui.Path()..addOval(head),
+      tail,
+    );
+    canvas.drawShadow(pin, const Color(0x8A000000), 4, false);
+    canvas.drawPath(pin, Paint()..color = const Color(0xFFEA4335));
+    canvas.drawCircle(
+      Offset(cx, cy),
+      radius * 0.4,
+      Paint()..color = Colors.white,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
